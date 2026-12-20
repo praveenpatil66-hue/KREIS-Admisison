@@ -54,13 +54,14 @@ Special seat still vacant after the last special round → converted to regular
   allotment number not used before. Any problem: nothing is saved.
 - **Vacant seats** export (CSV) to send back to the allotment system for the next round.
 
-## Rules chosen during the build (please confirm)
+## Admission rules (confirmed by KREIS, 20-12-2026)
 
 - SATS ID: 6–12 digits, unique among students currently admitted or allotted.
 - Income certificate: always required. Caste certificate: required except for GM.
   Special-category certificate: required for a special (A–E) seat.
 - Admission date: not in the future, not before the round opened.
-- The number of applications received is not held in this website (it is in the allotment system).
+- Open question, to decide later: whether the website should also hold the number of applications
+  received (today it starts at allotment; applications are in the allotment system).
 
 ## Technology
 
