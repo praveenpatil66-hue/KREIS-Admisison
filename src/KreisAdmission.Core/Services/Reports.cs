@@ -53,24 +53,33 @@ public sealed class Reports(AdmissionDb db, TimeProvider clock)
 
     public async Task<List<SeatFact>> FactsAsync(string year, AreaScope scope)
     {
-        var raw = await scope.Seats(db.Seats).Where(s => s.Year == year)
+        // Two flat reads, joined in memory. Asking the database about each seat's students one seat
+        // at a time took over a minute for a full year (43,000 seats).
+        var seats = await scope.Seats(db.Seats).Where(s => s.Year == year)
             .Select(s => new
             {
                 s.Id, s.SchoolCode, SchoolName = s.School!.Name, s.School.District, s.School.Division,
                 s.Category, s.ScInternal, s.Gender, s.Locality, s.Group, s.OriginalGroup,
-                Holder = s.Allotments
-                    .Where(a => a.Status == AllotmentStatus.Allotted || a.Status == AllotmentStatus.Admitted)
-                    .Select(a => new { a.Status, a.SubGroup, a.RoundId }).FirstOrDefault(),
-                Left = s.Allotments.Count(a => a.Status == AllotmentStatus.Left),
-                NotJoined = s.Allotments.Count(a => a.Status == AllotmentStatus.NotReported || a.Status == AllotmentStatus.Declined),
             })
             .ToListAsync();
-        return raw.Select(s => new SeatFact(
-            s.Id, s.SchoolCode, s.SchoolName, s.District, s.Division,
-            s.Category == "SC" && s.ScInternal != null ? $"SC-{s.ScInternal}" : s.Category,
-            s.Gender, s.Locality, s.Group, s.OriginalGroup,
-            s.Holder == null ? SeatState.Vacant : s.Holder.Status == AllotmentStatus.Admitted ? SeatState.Admitted : SeatState.Allotted,
-            s.Holder?.SubGroup, s.Holder?.RoundId, s.Left, s.NotJoined)).ToList();
+        var allotments = (await scope.Seats(db.Seats).Where(s => s.Year == year)
+            .SelectMany(s => s.Allotments)
+            .Select(a => new { a.SeatId, a.Id, a.Status, a.SubGroup, a.RoundId })
+            .ToListAsync())
+            .ToLookup(a => a.SeatId);
+        return seats.Select(s =>
+        {
+            var list = allotments[s.Id];
+            var holder = list.Where(a => a.Status is AllotmentStatus.Allotted or AllotmentStatus.Admitted).OrderBy(a => a.Id).FirstOrDefault();
+            return new SeatFact(
+                s.Id, s.SchoolCode, s.SchoolName, s.District, s.Division,
+                s.Category == "SC" && s.ScInternal != null ? $"SC-{s.ScInternal}" : s.Category,
+                s.Gender, s.Locality, s.Group, s.OriginalGroup,
+                holder == null ? SeatState.Vacant : holder.Status == AllotmentStatus.Admitted ? SeatState.Admitted : SeatState.Allotted,
+                holder?.SubGroup, holder?.RoundId,
+                list.Count(a => a.Status == AllotmentStatus.Left),
+                list.Count(a => a.Status is AllotmentStatus.NotReported or AllotmentStatus.Declined));
+        }).ToList();
     }
 
     public async Task<HashSet<int>> ClosedRoundIdsAsync(string year)
