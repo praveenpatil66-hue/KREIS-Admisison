@@ -81,6 +81,21 @@ if (OperatingSystem.IsWindows()) protection.ProtectKeysWithDpapi(protectToLocalM
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AdmissionService>();
+
+// SMS for admission OTPs: KREIS's provider when "Sms:Url" is set, otherwise OTPs are written to the log.
+var smsOptions = builder.Configuration.GetSection("Sms").Get<SmsOptions>() ?? new SmsOptions();
+builder.Services.AddSingleton(smsOptions);
+if (!string.IsNullOrWhiteSpace(smsOptions.Url))
+    builder.Services.AddHttpClient<ISmsSender, HttpSmsSender>(c => c.Timeout = TimeSpan.FromSeconds(20));
+else
+    builder.Services.AddSingleton<ISmsSender, LogSmsSender>();
+
+// Photos and scans: on disk, outside wwwroot. The IIS app pool needs Modify rights on this folder.
+var uploads = builder.Configuration["Uploads:Folder"] is { Length: > 0 } uf
+    ? uf : Path.Combine(builder.Environment.ContentRootPath, "App_Data", "uploads");
+Directory.CreateDirectory(uploads);
+builder.Services.AddSingleton(new FileStoreOptions { Folder = uploads });
+builder.Services.AddScoped<StudentFiles>();
 builder.Services.AddScoped<Reports>();
 builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<YearSetting>();

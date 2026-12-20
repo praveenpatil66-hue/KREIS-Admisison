@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using KreisAdmission.Core.Data;
 using KreisAdmission.Core.Domain;
@@ -13,15 +15,46 @@ public sealed record AdmitDetails(
     bool CasteCertificateChecked,
     bool IncomeCertificateChecked,
     bool SpecialCertificateChecked,
-    string ParentMobile);
+    string ParentMobile)
+{
+    public DateOnly? DateOfBirth { get; init; }
+    public string? FatherName { get; init; }
+    public string? MotherName { get; init; }
+    public string? GuardianName { get; init; }
+    public string? GuardianMobile { get; init; }
+    public string? AddressLine { get; init; }
+    public string? Village { get; init; }
+    public string? Taluk { get; init; }
+    public string? AddressDistrict { get; init; }
+    public string? Pin { get; init; }
+    public string? CasteCertificateNo { get; init; }
+    public string? IncomeCertificateNo { get; init; }
+    public long? AnnualIncome { get; init; }
+    /// <summary>The principal's tick: all original documents verified and found correct.</summary>
+    public bool Declaration { get; init; }
+    /// <summary>The OTP the parent received, or the code head office issued.</summary>
+    public string? Otp { get; init; }
+}
+
+public sealed record FollowUp(DateOnly? HostelJoinedOn, bool TcReceived, string? TcNumber);
 
 /// <summary>Records what happened to each allotted student, enforcing the admission rules.</summary>
-public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock)
+public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock, ISmsSender sms, SmsOptions smsOptions)
 {
     private DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+    private DateTime Now => clock.GetUtcNow().UtcDateTime;
+
+    public static readonly TimeSpan OtpLifetime = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan OtpResendAfter = TimeSpan.FromSeconds(60);
+    public static readonly TimeSpan HeadOfficeCodeLifetime = TimeSpan.FromHours(24);
+    public const int OtpMaxWrongTries = 3;
+    public const int HeadOfficeCodeMaxWrongTries = 5;
+    public const int OtpMaxPerDay = 5;
 
     [GeneratedRegex(@"^[0-9]{6,12}$")] private static partial Regex SatsPattern();
     [GeneratedRegex(@"^[6-9][0-9]{9}$")] private static partial Regex MobilePattern();
+    [GeneratedRegex(@"^[1-9][0-9]{5}$")] private static partial Regex PinPattern();
+    [GeneratedRegex(@"^[0-9]{6}$")] private static partial Regex OtpPattern();
 
     public static string? NormaliseMobile(string? m)
     {
@@ -50,7 +83,15 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock)
             throw new AdmissionRuleException($"{a.Round.Name} is closed. Ask head office to correct this student's status.");
     }
 
-    public async Task AdmitAsync(int allotmentId, AdmitDetails d, AreaScope who)
+    private static string Required(string? value, string message, int max = 150)
+    {
+        var v = (value ?? "").Trim();
+        if (v.Length == 0) throw new AdmissionRuleException(message);
+        return v.Length > max ? v[..max] : v;
+    }
+
+    /// <summary>Checks every admission rule except the OTP. Returns the student, loaded for change.</summary>
+    private async Task<(Allotment Student, string Sats, string Mobile, string GuardianMobile)> ValidateAsync(int allotmentId, AdmitDetails d, AreaScope who)
     {
         var a = await LoadForChange(allotmentId, who);
         RequireOpenRound(a, who);
@@ -76,18 +117,59 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock)
         if (d.AdmittedOn > Today) throw new AdmissionRuleException("The admission date cannot be in the future.");
         if (d.AdmittedOn < a.Round!.OpensOn) throw new AdmissionRuleException("The admission date is before this round started.");
 
+        if (d.DateOfBirth is not { } dob) throw new AdmissionRuleException("Enter the student's date of birth.");
+        if (dob > d.AdmittedOn) throw new AdmissionRuleException("The date of birth cannot be after the admission date.");
+        var age = d.AdmittedOn.Year - dob.Year - (d.AdmittedOn < dob.AddYears(d.AdmittedOn.Year - dob.Year) ? 1 : 0);
+        if (age < 5 || age > 20) throw new AdmissionRuleException("Check the date of birth: the student would be " + age + " years old.");
+
+        Required(d.FatherName, "Enter the father's name.");
+        Required(d.MotherName, "Enter the mother's name.");
         var mobile = NormaliseMobile(d.ParentMobile);
         if (mobile is null || !MobilePattern().IsMatch(mobile))
             throw new AdmissionRuleException("Enter the parent's 10-digit mobile number.");
+        Required(d.GuardianName, "Enter the guardian's name.");
+        var guardianMobile = NormaliseMobile(d.GuardianMobile);
+        if (guardianMobile is null || !MobilePattern().IsMatch(guardianMobile))
+            throw new AdmissionRuleException("Enter the guardian's 10-digit mobile number.");
+
+        Required(d.AddressLine, "Enter the house / street of the address.", 200);
+        Required(d.Village, "Enter the village or town.", 100);
+        Required(d.Taluk, "Enter the taluk.", 60);
+        Required(d.AddressDistrict, "Enter the district of the address.", 60);
+        if (!PinPattern().IsMatch((d.Pin ?? "").Trim())) throw new AdmissionRuleException("Enter the 6-digit PIN code.");
 
         var seat = a.Seat!;
-        if (seat.Category != "GM" && !d.CasteCertificateChecked)
-            throw new AdmissionRuleException("Check the caste certificate before admitting.");
+        if (seat.Category != "GM")
+        {
+            if (!d.CasteCertificateChecked) throw new AdmissionRuleException("Check the caste certificate before admitting.");
+            Required(d.CasteCertificateNo, "Enter the caste certificate (RD) number.", 40);
+        }
         if (!d.IncomeCertificateChecked)
             throw new AdmissionRuleException("Check the income certificate before admitting.");
+        Required(d.IncomeCertificateNo, "Enter the income certificate number.", 40);
+        if (d.AnnualIncome is not { } income || income < 0) throw new AdmissionRuleException("Enter the annual family income in rupees.");
         if (seat.OriginalGroup != SeatCode.Regular && seat.Group != SeatCode.Regular && !d.SpecialCertificateChecked)
             throw new AdmissionRuleException($"Check the special category {seat.Group} certificate before admitting.");
 
+        if (!await db.StudentFiles.AnyAsync(f => f.AllotmentId == a.Id && f.Kind == FileKind.Photo))
+            throw new AdmissionRuleException("Upload the student's photo before admitting.");
+        if (!d.Declaration)
+            throw new AdmissionRuleException("Tick the declaration that all original documents were verified and found correct.");
+        return (a, sats, mobile, guardianMobile);
+    }
+
+    /// <summary>
+    /// Admits the student. A school must give the OTP sent to the parent's mobile (or a code head office issued);
+    /// head office itself can admit without one.
+    /// </summary>
+    public async Task AdmitAsync(int allotmentId, AdmitDetails d, AreaScope who)
+    {
+        var (a, sats, mobile, guardianMobile) = await ValidateAsync(allotmentId, d, who);
+        string confirmedBy;
+        if (who.IsHeadOffice && string.IsNullOrWhiteSpace(d.Otp)) confirmedBy = "HeadOffice";
+        else confirmedBy = await ConsumeOtpAsync(a, mobile, d.Otp);
+
+        var seat = a.Seat!;
         var before = Describe(a);
         a.Status = AllotmentStatus.Admitted;
         a.SatsId = sats;
@@ -96,9 +178,182 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock)
         a.IncomeCertificateChecked = d.IncomeCertificateChecked;
         a.SpecialCertificateChecked = d.SpecialCertificateChecked;
         a.ParentMobile = mobile;
+        a.DateOfBirth = d.DateOfBirth;
+        a.FatherName = d.FatherName!.Trim();
+        a.MotherName = d.MotherName!.Trim();
+        a.GuardianName = d.GuardianName!.Trim();
+        a.GuardianMobile = guardianMobile;
+        a.AddressLine = d.AddressLine!.Trim();
+        a.Village = d.Village!.Trim();
+        a.Taluk = d.Taluk!.Trim();
+        a.AddressDistrict = d.AddressDistrict!.Trim();
+        a.Pin = d.Pin!.Trim();
+        a.CasteCertificateNo = seat.Category == "GM" ? d.CasteCertificateNo?.Trim() : d.CasteCertificateNo!.Trim();
+        a.IncomeCertificateNo = d.IncomeCertificateNo!.Trim();
+        a.AnnualIncome = d.AnnualIncome;
+        a.DeclarationConfirmed = true;
+        a.ConfirmedBy = confirmedBy;
         a.Reason = null;
         a.LeftOn = null;
-        await SaveChange(a, who, "Admitted", before);
+        await SaveChange(a, who, "Admitted", before, $" (confirmed by {confirmedBy})");
+    }
+
+    private static string Hash(string salt, int allotmentId, string code) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{salt}:{allotmentId}:{code}")));
+
+    private static (string Code, string Salt, string HashValue) NewCode(int allotmentId)
+    {
+        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+        var salt = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+        return (code, salt, Hash(salt, allotmentId, code));
+    }
+
+    /// <summary>Checks the code against this student's live OTPs; marks the matching one used. Returns how it was confirmed.</summary>
+    private async Task<string> ConsumeOtpAsync(Allotment a, string parentMobile, string? code)
+    {
+        code = (code ?? "").Trim();
+        if (!OtpPattern().IsMatch(code))
+            throw new AdmissionRuleException("Enter the 6-digit OTP sent to the parent's mobile.");
+        var now = Now;
+        var live = await db.AdmissionOtps.Where(o => o.AllotmentId == a.Id && o.UsedAt == null && o.ExpiresAt > now).ToListAsync();
+        live = live.Where(o => o.WrongTries < (o.Source == OtpSource.Sms ? OtpMaxWrongTries : HeadOfficeCodeMaxWrongTries)).ToList();
+        if (live.Count == 0)
+            throw new AdmissionRuleException("There is no valid OTP for this student. Send a new OTP, or request one from head office.");
+        var match = live.FirstOrDefault(o => CryptographicOperations.FixedTimeEquals(
+            Encoding.ASCII.GetBytes(o.CodeHash), Encoding.ASCII.GetBytes(Hash(o.Salt, a.Id, code))));
+        if (match is null)
+        {
+            foreach (var o in live) o.WrongTries++;
+            await db.SaveChangesAsync();
+            var left = live.Max(o => (o.Source == OtpSource.Sms ? OtpMaxWrongTries : HeadOfficeCodeMaxWrongTries) - o.WrongTries);
+            throw new AdmissionRuleException(left > 0
+                ? $"The OTP is wrong. {left} {(left == 1 ? "try" : "tries")} left."
+                : "The OTP is wrong and can no longer be used. Send a new OTP, or request one from head office.");
+        }
+        if (match.Source == OtpSource.Sms && match.SentTo != parentMobile)
+            throw new AdmissionRuleException("The OTP was sent to a different mobile number. Send a new OTP to the number entered.");
+        match.UsedAt = now;
+        foreach (var r in await db.OtpRequests.Where(r => r.AllotmentId == a.Id && r.Status == OtpRequestStatus.Open).ToListAsync())
+            r.Status = OtpRequestStatus.Cancelled;
+        return match.Source == OtpSource.Sms ? "ParentOtp" : "HeadOfficeCode";
+    }
+
+    /// <summary>
+    /// Checks the admission details, then sends a 6-digit OTP by SMS to the parent's mobile.
+    /// Returns the mobile number it was sent to, partly hidden.
+    /// </summary>
+    public async Task<string> SendAdmissionOtpAsync(int allotmentId, AdmitDetails d, AreaScope who, CancellationToken ct = default)
+    {
+        var (a, _, mobile, _) = await ValidateAsync(allotmentId, d, who);
+        var now = Now;
+        var sent = await db.AdmissionOtps.Where(o => o.AllotmentId == a.Id && o.Source == OtpSource.Sms && o.CreatedAt > now.AddDays(-1))
+            .Select(o => o.CreatedAt).ToListAsync();
+        if (sent.Count > 0 && now - sent.Max() < OtpResendAfter)
+            throw new AdmissionRuleException("An OTP was just sent. Wait a minute before sending another.");
+        if (sent.Count >= OtpMaxPerDay)
+            throw new AdmissionRuleException($"{OtpMaxPerDay} OTPs have been sent for this student today. Request an OTP from head office.");
+
+        var (code, salt, hash) = NewCode(a.Id);
+        var message = smsOptions.OtpMessage.Replace("{otp}", code).Replace("{student}", a.StudentName).Replace("{school}", a.Seat!.SchoolCode.ToString());
+        try { await sms.SendAsync(mobile, message, ct); }
+        catch (SmsException)
+        {
+            throw new AdmissionRuleException("The OTP SMS could not be sent. Try again in a few minutes, or request an OTP from head office.");
+        }
+        db.AdmissionOtps.Add(new AdmissionOtp
+        {
+            AllotmentId = a.Id, Source = OtpSource.Sms, CodeHash = hash, Salt = salt, SentTo = mobile,
+            CreatedAt = now, ExpiresAt = now + OtpLifetime, CreatedBy = who.UserName,
+        });
+        db.Audit.Add(new AuditEntry
+        {
+            At = now, User = who.UserName, Action = "OtpSent", Entity = "Allotment", EntityId = a.AllotmentNo,
+            SchoolCode = a.Seat.SchoolCode, Details = $"to {AreaScope.MaskMobile(mobile)}",
+        });
+        await db.SaveChangesAsync();
+        return AreaScope.MaskMobile(mobile);
+    }
+
+    /// <summary>The school asks head office for a code because the parent's OTP did not work.</summary>
+    public async Task<OtpRequest> RequestHeadOfficeCodeAsync(int allotmentId, string? note, AreaScope who)
+    {
+        var a = await LoadForChange(allotmentId, who);
+        if (!who.IsSchool) throw new AdmissionRuleException("Only the school can request an OTP from head office.");
+        RequireOpenRound(a, who);
+        if (a.Status is not (AllotmentStatus.Allotted or AllotmentStatus.NotReported or AllotmentStatus.Declined))
+            throw new AdmissionRuleException("This student is already admitted or has left.");
+        var open = await db.OtpRequests.FirstOrDefaultAsync(r => r.AllotmentId == a.Id && r.Status == OtpRequestStatus.Open);
+        if (open is not null) return open;
+        var r = new OtpRequest
+        {
+            AllotmentId = a.Id, SchoolCode = a.Seat!.SchoolCode, RequestedAt = Now, RequestedBy = who.UserName,
+            Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()[..Math.Min(note.Trim().Length, 300)], Status = OtpRequestStatus.Open,
+        };
+        db.OtpRequests.Add(r);
+        db.Audit.Add(new AuditEntry
+        {
+            At = r.RequestedAt, User = who.UserName, Action = "OtpRequested", Entity = "Allotment", EntityId = a.AllotmentNo,
+            SchoolCode = r.SchoolCode, Details = r.Note ?? "",
+        });
+        await db.SaveChangesAsync();
+        return r;
+    }
+
+    /// <summary>Head office issues a one-time code for one student. The code is returned once and never stored in plain text.</summary>
+    public async Task<string> IssueHeadOfficeCodeAsync(int allotmentId, string reason, AreaScope who)
+    {
+        if (!who.IsHeadOffice) throw new AdmissionRuleException("Only head office can issue an admission code.");
+        if (string.IsNullOrWhiteSpace(reason)) throw new AdmissionRuleException("Enter the reason for issuing the code.");
+        var a = await LoadForChange(allotmentId, who);
+        if (a.Status is not (AllotmentStatus.Allotted or AllotmentStatus.NotReported or AllotmentStatus.Declined))
+            throw new AdmissionRuleException("This student is already admitted or has left.");
+        var now = Now;
+        // Only one head office code is live at a time for a student.
+        foreach (var old in await db.AdmissionOtps.Where(o => o.AllotmentId == a.Id && o.Source == OtpSource.HeadOffice && o.UsedAt == null).ToListAsync())
+            old.ExpiresAt = now;
+        var (code, salt, hash) = NewCode(a.Id);
+        db.AdmissionOtps.Add(new AdmissionOtp
+        {
+            AllotmentId = a.Id, Source = OtpSource.HeadOffice, CodeHash = hash, Salt = salt, CreatedAt = now,
+            ExpiresAt = now + HeadOfficeCodeLifetime, CreatedBy = who.UserName, Reason = reason.Trim()[..Math.Min(reason.Trim().Length, 300)],
+        });
+        foreach (var r in await db.OtpRequests.Where(r => r.AllotmentId == a.Id && r.Status == OtpRequestStatus.Open).ToListAsync())
+        {
+            r.Status = OtpRequestStatus.Issued; r.IssuedAt = now; r.IssuedBy = who.UserName;
+        }
+        db.Audit.Add(new AuditEntry
+        {
+            At = now, User = who.UserName, Action = "OtpIssuedByHeadOffice", Entity = "Allotment", EntityId = a.AllotmentNo,
+            SchoolCode = a.Seat!.SchoolCode, Details = reason.Trim(),
+        });
+        await db.SaveChangesAsync();
+        return code;
+    }
+
+    /// <summary>Hostel joining date and TC: the school can record these any time in the year, also after the round closes.</summary>
+    public async Task UpdateFollowUpAsync(int allotmentId, FollowUp f, AreaScope who)
+    {
+        var a = await LoadForChange(allotmentId, who);
+        if (a.Status != AllotmentStatus.Admitted) throw new AdmissionRuleException("Hostel and TC details can be recorded only for an admitted student.");
+        if (f.HostelJoinedOn is { } h)
+        {
+            if (h > Today) throw new AdmissionRuleException("The hostel joining date cannot be in the future.");
+            if (a.AdmittedOn is { } on && h < on) throw new AdmissionRuleException("The hostel joining date is before the admission date.");
+        }
+        var tc = string.IsNullOrWhiteSpace(f.TcNumber) ? null : f.TcNumber.Trim()[..Math.Min(f.TcNumber.Trim().Length, 40)];
+        if (f.TcReceived && tc is null) throw new AdmissionRuleException("Enter the TC number.");
+        var before = $"hostel {a.HostelJoinedOn:yyyy-MM-dd}, TC {(a.TcReceived ? a.TcNumber : "not received")}";
+        a.HostelJoinedOn = f.HostelJoinedOn;
+        a.TcReceived = f.TcReceived;
+        a.TcNumber = f.TcReceived ? tc : null;
+        var after = $"hostel {a.HostelJoinedOn:yyyy-MM-dd}, TC {(a.TcReceived ? a.TcNumber : "not received")}";
+        a.UpdatedAt = Now; a.UpdatedBy = who.UserName;
+        db.Audit.Add(new AuditEntry
+        {
+            At = a.UpdatedAt, User = who.UserName, Action = "FollowUpUpdated", Entity = "Allotment", EntityId = a.AllotmentNo,
+            SchoolCode = a.Seat!.SchoolCode, Details = $"{before} → {after}",
+        });
+        await db.SaveChangesAsync();
     }
 
     public Task MarkNotReportedAsync(int allotmentId, string? reason, AreaScope who) =>
@@ -156,14 +411,14 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock)
         $"{a.Status}" + (a.SatsId is null ? "" : $", SATS {a.SatsId}") + (a.AdmittedOn is null ? "" : $", admitted {a.AdmittedOn:yyyy-MM-dd}") +
         (a.LeftOn is null ? "" : $", left {a.LeftOn:yyyy-MM-dd}") + (a.Reason is null ? "" : $", reason: {a.Reason}");
 
-    private async Task SaveChange(Allotment a, AreaScope who, string action, string before)
+    private async Task SaveChange(Allotment a, AreaScope who, string action, string before, string extra = "")
     {
         a.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         a.UpdatedBy = who.UserName;
         db.Audit.Add(new AuditEntry
         {
             At = a.UpdatedAt, User = who.UserName, Action = action, Entity = "Allotment", EntityId = a.AllotmentNo,
-            SchoolCode = a.Seat!.SchoolCode, Details = $"{before} → {Describe(a)}",
+            SchoolCode = a.Seat!.SchoolCode, Details = $"{before} → {Describe(a)}{extra}",
         });
         await db.SaveChangesAsync();
     }
@@ -181,11 +436,13 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock)
             .ToListAsync();
         if (dryRun) return seats.Count;
         var now = clock.GetUtcNow().UtcDateTime;
+        var lastRound = await db.Rounds.Where(r => r.Year == year).MaxAsync(r => (int?)r.Number);
         foreach (var s in seats)
         {
             s.Group = SeatCode.Regular;
             s.ConvertedAt = now;
             s.ConvertedBy = who.UserName;
+            s.ConvertedAfterRound = lastRound;
         }
         db.Audit.Add(new AuditEntry
         {

@@ -12,6 +12,9 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
     public DbSet<Allotment> Allotments => Set<Allotment>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
     public DbSet<Setting> Settings => Set<Setting>();
+    public DbSet<StudentFile> StudentFiles => Set<StudentFile>();
+    public DbSet<AdmissionOtp> AdmissionOtps => Set<AdmissionOtp>();
+    public DbSet<OtpRequest> OtpRequests => Set<OtpRequest>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -37,6 +40,7 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
         {
             e.Ignore(s => s.Code);
             e.Ignore(s => s.ReportCategory);
+            e.Ignore(s => s.OriginalCode);
             e.Property(s => s.Year).HasMaxLength(9);
             e.Property(s => s.Category).HasMaxLength(2);
             e.Property(s => s.ScInternal).HasMaxLength(1);
@@ -68,11 +72,57 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
             e.Property(a => a.Reason).HasMaxLength(300);
             e.Property(a => a.UpdatedBy).HasMaxLength(100);
             e.Property(a => a.Status).HasConversion<int>();
+            e.Property(a => a.FatherName).HasMaxLength(150);
+            e.Property(a => a.MotherName).HasMaxLength(150);
+            e.Property(a => a.GuardianName).HasMaxLength(150);
+            e.Property(a => a.GuardianMobile).HasMaxLength(15);
+            e.Property(a => a.AddressLine).HasMaxLength(200);
+            e.Property(a => a.Village).HasMaxLength(100);
+            e.Property(a => a.Taluk).HasMaxLength(60);
+            e.Property(a => a.AddressDistrict).HasMaxLength(60);
+            e.Property(a => a.Pin).HasMaxLength(6);
+            e.Property(a => a.CasteCertificateNo).HasMaxLength(40);
+            e.Property(a => a.IncomeCertificateNo).HasMaxLength(40);
+            e.Property(a => a.ConfirmedBy).HasMaxLength(20);
+            e.Property(a => a.TcNumber).HasMaxLength(40);
             e.HasOne(a => a.Round).WithMany().HasForeignKey(a => a.RoundId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(a => a.Seat).WithMany(s => s.Allotments).HasForeignKey(a => a.SeatId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(a => new { a.Year, a.AllotmentNo }).IsUnique();
             e.HasIndex(a => a.SatsId);
             e.HasIndex(a => a.Status);
+        });
+
+        b.Entity<StudentFile>(e =>
+        {
+            e.Property(f => f.Kind).HasConversion<int>();
+            e.Property(f => f.FileName).HasMaxLength(200);
+            e.Property(f => f.ContentType).HasMaxLength(50);
+            e.Property(f => f.StoredName).HasMaxLength(200);
+            e.Property(f => f.UploadedBy).HasMaxLength(100);
+            e.HasOne(f => f.Allotment).WithMany(a => a.Files).HasForeignKey(f => f.AllotmentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(f => new { f.AllotmentId, f.Kind }).IsUnique();
+        });
+
+        b.Entity<AdmissionOtp>(e =>
+        {
+            e.Property(o => o.Source).HasConversion<int>();
+            e.Property(o => o.CodeHash).HasMaxLength(64);
+            e.Property(o => o.Salt).HasMaxLength(40);
+            e.Property(o => o.SentTo).HasMaxLength(15);
+            e.Property(o => o.CreatedBy).HasMaxLength(100);
+            e.Property(o => o.Reason).HasMaxLength(300);
+            e.HasOne<Allotment>().WithMany().HasForeignKey(o => o.AllotmentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(o => o.AllotmentId);
+        });
+
+        b.Entity<OtpRequest>(e =>
+        {
+            e.Property(r => r.Status).HasConversion<int>();
+            e.Property(r => r.RequestedBy).HasMaxLength(100);
+            e.Property(r => r.IssuedBy).HasMaxLength(100);
+            e.Property(r => r.Note).HasMaxLength(300);
+            e.HasOne(r => r.Allotment).WithMany().HasForeignKey(r => r.AllotmentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(r => r.Status);
         });
 
         b.Entity<AuditEntry>(e =>

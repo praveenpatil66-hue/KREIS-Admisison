@@ -76,7 +76,7 @@ public class AdmissionRuleTests
     {
         using var t = await WithRoundAsync();
         var a = await t.AllotmentAsync("A1");
-        await t.Service.AdmitAsync(a.Id, t.GoodAdmission(), TestDb.School(202));
+        await t.AdmitAsync(a.Id, t.GoodAdmission(), TestDb.School(202));
         a = await t.AllotmentAsync("A1");
         Assert.Equal(AllotmentStatus.Admitted, a.Status);
         Assert.Equal("9845012345", a.ParentMobile);
@@ -91,7 +91,7 @@ public class AdmissionRuleTests
     {
         using var t = await WithRoundAsync();
         var a = await t.AllotmentAsync("A1");
-        var ex = await Assert.ThrowsAsync<AdmissionRuleException>(() => t.Service.AdmitAsync(a.Id, t.GoodAdmission(), TestDb.School(101)));
+        var ex = await Assert.ThrowsAsync<AdmissionRuleException>(() => t.AdmitAsync(a.Id, t.GoodAdmission(), TestDb.School(101)));
         Assert.Equal("Student not found.", ex.Message);
     }
 
@@ -100,7 +100,7 @@ public class AdmissionRuleTests
     {
         using var t = await WithRoundAsync();
         var a = await t.AllotmentAsync("A1");
-        await Assert.ThrowsAsync<AdmissionRuleException>(() => t.Service.AdmitAsync(a.Id, t.GoodAdmission(), TestDb.District("MYSURU")));
+        await Assert.ThrowsAsync<AdmissionRuleException>(() => t.AdmitAsync(a.Id, t.GoodAdmission(), TestDb.District("MYSURU")));
         await Assert.ThrowsAsync<AdmissionRuleException>(() => t.Service.MarkNotReportedAsync(a.Id, null, TestDb.Division("Mysuru")));
     }
 
@@ -115,7 +115,7 @@ public class AdmissionRuleTests
         using var t = await WithRoundAsync();
         var a = await t.AllotmentAsync("A1");
         var ex = await Assert.ThrowsAsync<AdmissionRuleException>(() =>
-            t.Service.AdmitAsync(a.Id, new AdmitDetails(sats, t.Today, caste, income, special, mobile), TestDb.School(202)));
+            t.AdmitAsync(a.Id, t.Profile(new AdmitDetails(sats, t.Today, caste, income, special, mobile)), TestDb.School(202)));
         Assert.Contains(expected, ex.Message);
     }
 
@@ -124,20 +124,20 @@ public class AdmissionRuleTests
     {
         using var t = await WithRoundAsync();
         var gm = await t.AllotmentAsync("A4");
-        var ex = await Assert.ThrowsAsync<AdmissionRuleException>(() => t.Service.AdmitAsync(gm.Id,
-            new AdmitDetails("111111111", t.Today, false, true, false, "9845012345"), TestDb.School(101)));
+        var ex = await Assert.ThrowsAsync<AdmissionRuleException>(() => t.AdmitAsync(gm.Id,
+            t.Profile(new AdmitDetails("111111111", t.Today, false, true, false, "9845012345")), TestDb.School(101)));
         Assert.Contains("special category C certificate", ex.Message);
-        await t.Service.AdmitAsync(gm.Id, new AdmitDetails("111111111", t.Today, false, true, true, "9845012345"), TestDb.School(101));
+        await t.AdmitAsync(gm.Id, t.Profile(new AdmitDetails("111111111", t.Today, false, true, true, "9845012345")), TestDb.School(101));
     }
 
     [Fact]
     public async Task The_same_SATS_ID_cannot_be_admitted_twice()
     {
         using var t = await WithRoundAsync();
-        await t.Service.AdmitAsync((await t.AllotmentAsync("A1")).Id, t.GoodAdmission("555555555"), TestDb.School(202));
+        await t.AdmitAsync((await t.AllotmentAsync("A1")).Id, t.GoodAdmission("555555555"), TestDb.School(202));
         var a3 = (await t.AllotmentAsync("A3")).Id;
         var ex = await Assert.ThrowsAsync<AdmissionRuleException>(() =>
-            t.Service.AdmitAsync(a3, t.GoodAdmission("555555555"), TestDb.School(101)));
+            t.AdmitAsync(a3, t.GoodAdmission("555555555"), TestDb.School(101)));
         Assert.Contains("already used for a student admitted in school 202", ex.Message);
     }
 
@@ -146,8 +146,8 @@ public class AdmissionRuleTests
     {
         using var t = await WithRoundAsync();
         var id = (await t.AllotmentAsync("A1")).Id;
-        await Assert.ThrowsAsync<AdmissionRuleException>(() => t.Service.AdmitAsync(id, t.GoodAdmission() with { AdmittedOn = t.Today.AddDays(1) }, TestDb.School(202)));
-        await Assert.ThrowsAsync<AdmissionRuleException>(() => t.Service.AdmitAsync(id, t.GoodAdmission() with { AdmittedOn = t.Today.AddDays(-1) }, TestDb.School(202)));
+        await Assert.ThrowsAsync<AdmissionRuleException>(() => t.AdmitAsync(id, t.GoodAdmission() with { AdmittedOn = t.Today.AddDays(1) }, TestDb.School(202)));
+        await Assert.ThrowsAsync<AdmissionRuleException>(() => t.AdmitAsync(id, t.GoodAdmission() with { AdmittedOn = t.Today.AddDays(-1) }, TestDb.School(202)));
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public class AdmissionRuleTests
         round.ClosedByHeadOffice = true;
         await t.Db.SaveChangesAsync();
         await Assert.ThrowsAsync<AdmissionRuleException>(async () =>
-            await t.Service.AdmitAsync((await t.AllotmentAsync("A1")).Id, t.GoodAdmission(), TestDb.School(202)));
+            await t.AdmitAsync((await t.AllotmentAsync("A1")).Id, t.GoodAdmission(), TestDb.School(202)));
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public class AdmissionRuleTests
 
         // A1 cannot be admitted later: their seat now belongs to B1.
         var ex = await Assert.ThrowsAsync<AdmissionRuleException>(async () =>
-            await t.Service.AdmitAsync((await t.AllotmentAsync("A1")).Id, t.GoodAdmission(), TestDb.School(202)));
+            await t.AdmitAsync((await t.AllotmentAsync("A1")).Id, t.GoodAdmission(), TestDb.School(202)));
         Assert.Contains("given to another student", ex.Message);
     }
 
@@ -198,7 +198,7 @@ public class AdmissionRuleTests
         using var t = await WithRoundAsync();
         var id = (await t.AllotmentAsync("A1")).Id;
         await Assert.ThrowsAsync<AdmissionRuleException>(() => t.Service.MarkLeftAsync(id, t.Today, "Moved", TestDb.School(202)));
-        await t.Service.AdmitAsync(id, t.GoodAdmission(), TestDb.School(202));
+        await t.AdmitAsync(id, t.GoodAdmission(), TestDb.School(202));
         await Assert.ThrowsAsync<AdmissionRuleException>(() => t.Service.MarkNotReportedAsync(id, null, TestDb.School(202)));
         await Assert.ThrowsAsync<AdmissionRuleException>(() => t.Service.MarkLeftAsync(id, t.Today, "", TestDb.School(202)));
         await t.Service.MarkLeftAsync(id, t.Today, "Family moved to another state", TestDb.School(202));
@@ -272,7 +272,7 @@ public class SeatConversionAndReportTests
         using var t = new TestDb();
         await t.SeedAsync();
         await t.ImportRoundAsync(("A1", "ANITHA", "F", 202, "C1F_REG_L", null), ("A2", "BHAVYA", "F", 202, "SCBFEL", "E1"), ("A3", "RAVI", "M", 101, "STMAL", "A6"));
-        await t.Service.AdmitAsync((await t.AllotmentAsync("A2")).Id, t.GoodAdmission(), TestDb.School(202));
+        await t.AdmitAsync((await t.AllotmentAsync("A2")).Id, t.GoodAdmission(), TestDb.School(202));
         await t.Service.MarkNotReportedAsync((await t.AllotmentAsync("A3")).Id, null, TestDb.School(101));
         t.Clock.Now = t.Clock.Now.AddDays(10); // round 1 closed; A1 is still waiting
         var closed = await t.Reports.ClosedRoundIdsAsync(TestDb.Year);

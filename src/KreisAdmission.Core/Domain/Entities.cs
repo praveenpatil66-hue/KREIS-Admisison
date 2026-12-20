@@ -38,6 +38,10 @@ public sealed class Seat
     public char Locality { get; set; }
     public DateTime? ConvertedAt { get; set; }
     public string? ConvertedBy { get; set; }
+    /// <summary>Number of the last allotment round before the seat was converted to regular.</summary>
+    public int? ConvertedAfterRound { get; set; }
+    /// <summary>The seat code before conversion (e.g. SCAFEL); null if never converted.</summary>
+    public SeatCode? OriginalCode => Group == OriginalGroup ? null : Code with { Group = OriginalGroup };
 
     public SeatCode Code => new(Category, ScInternal, Gender, Group, Locality);
     public string ReportCategory => Category == "SC" && ScInternal is not null ? $"SC-{ScInternal}" : Category;
@@ -102,6 +106,34 @@ public sealed class Allotment
     public string? Reason { get; set; }
     public DateOnly? LeftOn { get; set; }
 
+    // Student profile, recorded at admission.
+    public DateOnly? DateOfBirth { get; set; }
+    public string? FatherName { get; set; }
+    public string? MotherName { get; set; }
+    public string? GuardianName { get; set; }
+    public string? GuardianMobile { get; set; }
+    public string? AddressLine { get; set; }
+    public string? Village { get; set; }
+    public string? Taluk { get; set; }
+    public string? AddressDistrict { get; set; }
+    public string? Pin { get; set; }
+    /// <summary>Caste certificate (RD) number; not needed for GM.</summary>
+    public string? CasteCertificateNo { get; set; }
+    public string? IncomeCertificateNo { get; set; }
+    /// <summary>Annual family income in rupees.</summary>
+    public long? AnnualIncome { get; set; }
+    /// <summary>The principal certified that all original documents were verified and found correct.</summary>
+    public bool DeclarationConfirmed { get; set; }
+    /// <summary>How the admission was confirmed: parent's OTP, a head office code, or head office itself.</summary>
+    public string? ConfirmedBy { get; set; }
+
+    // Recorded after admission, any time in the year.
+    public DateOnly? HostelJoinedOn { get; set; }
+    public bool TcReceived { get; set; }
+    public string? TcNumber { get; set; }
+
+    public List<StudentFile> Files { get; set; } = [];
+
     public DateTime UpdatedAt { get; set; }
     public string UpdatedBy { get; set; } = "";
 
@@ -145,4 +177,68 @@ public sealed class Setting
 {
     public string Key { get; set; } = "";
     public string Value { get; set; } = "";
+}
+
+public enum FileKind
+{
+    Photo = 0,
+    CasteCertificate = 1,
+    IncomeCertificate = 2,
+    SpecialCertificate = 3,
+    TransferCertificate = 4,
+    BirthCertificate = 5,
+}
+
+/// <summary>A student's photo or scanned document. The file itself is kept on disk, outside the website folder.</summary>
+public sealed class StudentFile
+{
+    public int Id { get; set; }
+    public int AllotmentId { get; set; }
+    public Allotment? Allotment { get; set; }
+    public FileKind Kind { get; set; }
+    public string FileName { get; set; } = "";
+    public string ContentType { get; set; } = "";
+    public long Size { get; set; }
+    /// <summary>Path under the uploads folder, e.g. 2027-28/268/3f2a….jpg.</summary>
+    public string StoredName { get; set; } = "";
+    public DateTime UploadedAt { get; set; }
+    public string UploadedBy { get; set; } = "";
+}
+
+public enum OtpSource { Sms = 0, HeadOffice = 1 }
+
+/// <summary>A one-time code that confirms one student's admission. Only a hash of the code is kept.</summary>
+public sealed class AdmissionOtp
+{
+    public int Id { get; set; }
+    public int AllotmentId { get; set; }
+    public OtpSource Source { get; set; }
+    public string CodeHash { get; set; } = "";
+    public string Salt { get; set; } = "";
+    /// <summary>The parent's mobile the SMS went to (SMS codes only).</summary>
+    public string? SentTo { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public int WrongTries { get; set; }
+    public DateTime? UsedAt { get; set; }
+    public string CreatedBy { get; set; } = "";
+    /// <summary>Head office's reason for issuing a code.</summary>
+    public string? Reason { get; set; }
+}
+
+public enum OtpRequestStatus { Open = 0, Issued = 1, Cancelled = 2 }
+
+/// <summary>A school asking head office for a code because the parent's OTP did not work.</summary>
+public sealed class OtpRequest
+{
+    public int Id { get; set; }
+    public int AllotmentId { get; set; }
+    public Allotment? Allotment { get; set; }
+    public int SchoolCode { get; set; }
+    public DateTime RequestedAt { get; set; }
+    public string RequestedBy { get; set; } = "";
+    public string? Note { get; set; }
+    public OtpRequestStatus Status { get; set; }
+    public DateTime? IssuedAt { get; set; }
+    public string? IssuedBy { get; set; }
 }

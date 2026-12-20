@@ -43,6 +43,13 @@ public sealed class Tally
     }
 }
 
+/// <summary>Seats of one kind in a school: category, gender, local/non-local and group.</summary>
+public sealed record SeatKindRow(string Category, char Gender, char Locality, string Group, int Seats, int Admitted, int Allotted, int Vacant);
+
+/// <summary>A special seat converted to regular: where it is, and from which tag to which.</summary>
+public sealed record ConversionRow(int SchoolCode, string SchoolName, string District, string Division, int SeatNo,
+    SeatCode From, SeatCode To, DateTime ConvertedAt, string? ConvertedBy, int? AfterRound);
+
 public sealed record GroupReportRow(string District, string Division, string Group, int Seats, int Allotted, int Admitted, int Converted,
     IReadOnlyDictionary<string, int> AdmittedBySubGroup);
 
@@ -134,4 +141,24 @@ public sealed class Reports(AdmissionDb db, TimeProvider clock)
                 g.Where(f => f.State == SeatState.Admitted && !f.Converted && f.SubGroup != null)
                     .GroupBy(f => f.SubGroup!).ToDictionary(x => x.Key, x => x.Count())))
             .OrderBy(r => r.Division).ThenBy(r => r.District).ThenBy(r => r.Group).ToList();
+
+    /// <summary>Seats grouped by kind (category, gender, local/non-local, group), with how many are filled.</summary>
+    public static List<SeatKindRow> ByKind(IEnumerable<SeatFact> facts) => facts
+        .GroupBy(f => (f.Category, f.Gender, f.Locality, f.Group))
+        .Select(g => new SeatKindRow(g.Key.Category, g.Key.Gender, g.Key.Locality, g.Key.Group, g.Count(),
+            g.Count(f => f.State == SeatState.Admitted), g.Count(f => f.State == SeatState.Allotted), g.Count(f => f.State == SeatState.Vacant)))
+        .OrderBy(r => Array.IndexOf(Categories.ReportOrder, r.Category)).ThenBy(r => r.Group == SeatCode.Regular ? "" : r.Group)
+        .ThenBy(r => r.Gender).ThenBy(r => r.Locality)
+        .ToList();
+
+    public async Task<List<ConversionRow>> ConversionsAsync(string year, AreaScope scope, int? school = null, string? district = null, string? division = null)
+    {
+        var q = scope.Seats(db.Seats).Where(s => s.Year == year && s.ConvertedAt != null);
+        if (school is { } c) q = q.Where(s => s.SchoolCode == c);
+        if (!string.IsNullOrEmpty(district)) q = q.Where(s => s.School!.District == district);
+        if (!string.IsNullOrEmpty(division)) q = q.Where(s => s.School!.Division == division);
+        var seats = await q.Include(s => s.School).OrderBy(s => s.SchoolCode).ThenBy(s => s.MatrixNo).ToListAsync();
+        return seats.Select(s => new ConversionRow(s.SchoolCode, s.School!.Name, s.School.District, s.School.Division, s.MatrixNo,
+            s.OriginalCode ?? s.Code, s.Code, s.ConvertedAt!.Value, s.ConvertedBy, s.ConvertedAfterRound)).ToList();
+    }
 }

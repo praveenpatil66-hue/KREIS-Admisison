@@ -7,6 +7,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KreisAdmission.Tests;
 
+/// <summary>Records SMS instead of sending them; can be told to fail.</summary>
+public sealed class FakeSms : ISmsSender
+{
+    public List<(string Mobile, string Message)> Sent { get; } = [];
+    public bool Fail { get; set; }
+    public bool IsLive => true;
+    public Task SendAsync(string mobile, string message, CancellationToken ct = default)
+    {
+        if (Fail) throw new SmsException("down");
+        Sent.Add((mobile, message));
+        return Task.CompletedTask;
+    }
+    public string LastCode => Sent[^1].Message[..6];
+}
+
 public sealed class FixedClock(DateTimeOffset now) : TimeProvider
 {
     public DateTimeOffset Now { get; set; } = now;
@@ -28,6 +43,14 @@ public sealed class TestDb : IDisposable
     public static AreaScope District(string d) => new(Roles.District, null, d, null, $"dist-{d}");
     public static AreaScope Division(string d) => new(Roles.Division, null, null, d, $"div-{d}");
 
+    public FakeSms Sms { get; } = new();
+    public string UploadFolder { get; } = Path.Combine(Path.GetTempPath(), "kreis-test-uploads-" + Guid.NewGuid().ToString("N"));
+    public StudentFiles Files => new(Db, Clock, new FileStoreOptions { Folder = UploadFolder });
+
+    /// <summary>A tiny valid JPEG header followed by padding: enough for the type check.</summary>
+    public static byte[] Jpeg(int size = 1000) { var b = new byte[size]; b[0] = 0xFF; b[1] = 0xD8; b[2] = 0xFF; return b; }
+    public static byte[] Pdf(int size = 1000) { var b = new byte[size]; "%PDF-1.4"u8.CopyTo(b); return b; }
+
     public TestDb()
     {
         _conn = new SqliteConnection("DataSource=:memory:");
@@ -36,13 +59,14 @@ public sealed class TestDb : IDisposable
         Db.Database.EnsureCreated();
     }
 
-    public AdmissionService Service => new(Db, Clock);
+    public AdmissionService Service => new(Db, Clock, Sms, new SmsOptions());
     public Reports Reports => new(Db, Clock);
 
     public void Dispose()
     {
         Db.Dispose();
         _conn.Dispose();
+        if (Directory.Exists(UploadFolder)) Directory.Delete(UploadFolder, true);
     }
 
     /// <summary>
@@ -107,5 +131,36 @@ public sealed class TestDb : IDisposable
     public Task<Allotment> AllotmentAsync(string no) => Db.Allotments.Include(a => a.Seat).SingleAsync(a => a.AllotmentNo == no);
 
     public AdmitDetails GoodAdmission(string sats = "123456789") =>
-        new(sats, Today, CasteCertificateChecked: true, IncomeCertificateChecked: true, SpecialCertificateChecked: true, ParentMobile: "98450 12345");
+        Profile(new(sats, Today, CasteCertificateChecked: true, IncomeCertificateChecked: true, SpecialCertificateChecked: true, ParentMobile: "98450 12345"));
+
+    /// <summary>Fills the student profile, declaration included, leaving the core details as given.</summary>
+    public AdmitDetails Profile(AdmitDetails d) => d with
+    {
+        DateOfBirth = Today.AddYears(-11), FatherName = "RAMAPPA", MotherName = "LAKSHMAMMA",
+        GuardianName = "RAMAPPA", GuardianMobile = "9845054321", AddressLine = "Near temple", Village = "MUCHAKHANDI",
+        Taluk = "BAGALKOTE", AddressDistrict = "BAGALKOTE", Pin = "587101", CasteCertificateNo = "RD0123456789",
+        IncomeCertificateNo = "RD9876543210", AnnualIncome = 60000, Declaration = true,
+    };
+
+    public async Task UploadPhotoAsync(int allotmentId)
+    {
+        using var ms = new MemoryStream(Jpeg());
+        await Files.SaveAsync(allotmentId, FileKind.Photo, ms, "photo.jpg", HeadOffice);
+    }
+
+    /// <summary>
+    /// Admits the way the website does: photo uploaded, OTP sent to the parent, OTP entered.
+    /// Head office (and a call that already carries an OTP) goes straight to the service.
+    /// </summary>
+    public async Task AdmitAsync(int allotmentId, AdmitDetails d, AreaScope who)
+    {
+        if (!await Db.StudentFiles.AnyAsync(f => f.AllotmentId == allotmentId && f.Kind == FileKind.Photo))
+        {
+            try { await UploadPhotoAsync(allotmentId); } catch (AdmissionRuleException) { /* the service will report it */ }
+        }
+        if (who.IsHeadOffice || d.Otp is not null) { await Service.AdmitAsync(allotmentId, d, who); return; }
+        Clock.Now = Clock.Now.AddSeconds(61);   // past the resend wait
+        await Service.SendAdmissionOtpAsync(allotmentId, d, who);
+        await Service.AdmitAsync(allotmentId, d with { Otp = Sms.LastCode }, who);
+    }
 }
