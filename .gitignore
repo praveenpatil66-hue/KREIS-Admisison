@@ -1,0 +1,16 @@
+bin/
+obj/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.user
+.vs/
+publish/
+TestResults/
+# Never commit real KREIS data or login lists
+*.xlsx
+*.xls
+*.csv
+!tests/**/fixtures/*.csv
+appsettings.Production.json
