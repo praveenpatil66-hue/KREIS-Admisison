@@ -1,0 +1,27 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = T["Administration"]; }
+<h1 class="h3 mb-3">@T["Administration"] · @Model.Year</h1>
+<div class="tiles mb-4">
+    <div class="tile"><div class="tile-num">@Model.Schools</div><div class="tile-label">@T["Schools"]</div></div>
+    <div class="tile"><div class="tile-num">@Model.SchoolsWithSeats</div><div class="tile-label">@T.F("Schools with seats in {0}", Model.Year)</div></div>
+    <div class="tile"><div class="tile-num">@Model.Seats.ToString("N0")</div><div class="tile-label">@T["Seats"]</div></div>
+    <div class="tile"><div class="tile-num">@Model.Rounds</div><div class="tile-label">@T["Allotment rounds"]</div></div>
+    <div class="tile"><div class="tile-num">@Model.Students.ToString("N0")</div><div class="tile-label">@T["Students allotted"]</div></div>
+</div>
+
+<div class="row g-3 admin-cards">
+    <div class="col-md-6 col-xl-4"><a class="card card-body h-100" href="/Admin/SeatMatrix"><strong>1. @T["Upload the seat matrix"]</strong><span>@T["Load the year's seat matrix Excel file. Use the same upload to add new schools."]</span></a></div>
+    <div class="col-md-6 col-xl-4"><a class="card card-body h-100" href="/Admin/Users"><strong>2. @T["Logins"]</strong><span>@T.F("Create school logins ({0} schools have none), and logins for district and division officers.", Model.SchoolsWithoutLogin)</span></a></div>
+    <div class="col-md-6 col-xl-4"><a class="card card-body h-100" href="/Admin/Rounds"><strong>3. @T["Allotment rounds"]</strong><span>@T["Import each round's allotment list, set closing dates, and download vacant seats for the next round."]</span></a></div>
+    <div class="col-md-6 col-xl-4"><a class="card card-body h-100" href="/Admin/Convert"><strong>4. @T["Convert unfilled special seats"]</strong><span>@T["After the last special round, turn vacant A–E seats into regular seats."]</span></a></div>
+    <div class="col-md-6 col-xl-4"><a class="card card-body h-100" href="/Admin/Students"><strong>@T["Find a student or school"]</strong><span>@T["Search by name, allotment number, SATS ID or school code. Download all student records."]</span></a></div>
+    <div class="col-md-6 col-xl-4"><a class="card card-body h-100" href="/Admin/Audit"><strong>@T["Change history"]</strong><span>@T["Every change, sign-in, import and export, with who did it and when."]</span></a></div>
+</div>
+
+<form method="post" asp-page-handler="Year" class="card card-body mt-4 narrow-form">
+    <h2 class="h6">@T["Admission year"]</h2>
+    <p class="small text-muted mb-2">@T["Everyone works on this year. Change it only when a new admission season starts."]
+        @if (Model.YearsWithSeats.Count > 0) { @T.F("Years with seats loaded: {0}.", string.Join(", ", Model.YearsWithSeats)) }</p>
+    <div class="d-flex gap-2"><input class="form-control" name="NewYear" value="@Model.Year" pattern="\d{4}-\d{2}" /><button class="btn btn-outline-primary">@T["Change year"]</button></div>
+</form>

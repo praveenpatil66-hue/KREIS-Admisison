@@ -60,6 +60,9 @@ public sealed class Round
     public string? SourceFile { get; set; }
 
     public bool IsOpenOn(DateOnly today) => !ClosedByHeadOffice && today >= OpensOn && today <= ClosesOn;
+
+    /// <summary>Closed by head office, or past its last date. A round that has not opened yet is not closed.</summary>
+    public bool IsClosedOn(DateOnly today) => ClosedByHeadOffice || today > ClosesOn;
 }
 
 public enum AllotmentStatus

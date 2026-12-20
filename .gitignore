@@ -14,3 +14,6 @@ TestResults/
 *.csv
 !tests/**/fixtures/*.csv
 appsettings.Production.json
+
+# Runtime data (keys, local database)
+App_Data/

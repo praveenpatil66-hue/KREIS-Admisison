@@ -1,0 +1,20 @@
+@page
+@model ConvertModel
+@{ ViewData["Title"] = T["Convert unfilled special seats"]; }
+<p><a href="/Admin">← @T["Administration"]</a></p>
+<h1 class="h3">@T["Convert unfilled special seats"] · @Model.Year</h1>
+<p>@T["Do this after the last round for special categories. Every special (A–E) seat that no student holds becomes a regular seat of the same social category, gender and local/non-local. Reports keep showing these seats under their original group, marked as converted."]</p>
+<div class="card card-body narrow-form">
+    <p class="mb-2"><strong>@T.F("{0} special seats are vacant now.", Model.Count)</strong> @string.Join(" · ", Model.ByGroup.Select(g => $"{g.Group}: {g.N}"))</p>
+    @if (Model.Waiting > 0)
+    {
+        <div class="alert alert-warning">@T.F("{0} students allotted to special seats are still waiting. Their seats are not converted. If they do not join, convert again later.", Model.Waiting)</div>
+    }
+    @if (Model.Count > 0)
+    {
+        <form method="post">
+            <label class="form-label" for="confirm">@T["Type CONVERT to confirm. This cannot be undone."]</label>
+            <div class="d-flex gap-2"><input class="form-control" id="confirm" name="confirm" autocomplete="off" /><button class="btn btn-danger">@T["Convert seats"]</button></div>
+        </form>
+    }
+</div>

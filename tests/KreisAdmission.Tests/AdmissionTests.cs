@@ -250,6 +250,23 @@ public class SeatConversionAndReportTests
     }
 
     [Fact]
+    public async Task A_round_closed_by_head_office_on_its_first_day_counts_as_closed()
+    {
+        using var t = new TestDb();
+        await t.SeedAsync();
+        await t.ImportRoundAsync(("A1", "ANITHA", "F", 202, "C1F_REG_L", null));
+        var round = await t.Db.Rounds.SingleAsync();
+        Assert.Empty(await t.Reports.ClosedRoundIdsAsync(TestDb.Year));
+
+        round.OpensOn = DateOnly.FromDateTime(t.Clock.Now.UtcDateTime);   // opened today
+        round.ClosedByHeadOffice = true;
+        await t.Db.SaveChangesAsync();
+        Assert.Contains(round.Id, await t.Reports.ClosedRoundIdsAsync(TestDb.Year));
+        var facts = await t.Reports.FactsAsync(TestDb.Year, TestDb.HeadOffice);
+        Assert.Equal(1, Reports.Total(facts, await t.Reports.ClosedRoundIdsAsync(TestDb.Year)).Overdue);
+    }
+
+    [Fact]
     public async Task Totals_add_up_at_every_level_and_respect_the_users_area()
     {
         using var t = new TestDb();

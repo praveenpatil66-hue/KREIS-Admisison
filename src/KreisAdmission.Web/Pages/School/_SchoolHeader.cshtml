@@ -1,0 +1,11 @@
+@model SchoolPage
+<div class="school-head mb-3">
+    <div>
+        <div class="text-muted small">@T["School"] @Model.School.Code · @Model.School.District · @Model.School.Taluk · @T["Year"] @Model.Year</div>
+        <h1 class="h3 mb-0">@Model.School.Name</h1>
+    </div>
+    <nav class="sub-nav">
+        <a href="@Model.Link("/School/Index")">@T["Students"]</a>
+        <a href="@Model.Link("/School/Seats")">@T["Seats"]</a>
+    </nav>
+</div>

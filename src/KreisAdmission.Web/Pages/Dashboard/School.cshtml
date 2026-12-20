@@ -1,0 +1,39 @@
+@page
+@model SchoolModel
+@{ ViewData["Title"] = Model.School.Name; }
+<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+    <div>
+        <div class="text-muted small">@T["School"] @Model.School.Code · @Model.School.District · @Model.School.Taluk · @Model.School.Scheme · @Model.School.Type</div>
+        <h1 class="h3 mb-0">@Model.School.Name</h1>
+        @if (Model.School.Phone is not null) { <div>@T["Phone"]: @Model.School.Phone</div> }
+    </div>
+    <div class="ms-auto d-flex gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="@Url.Page("/Dashboard/Index", new { district = Model.School.District })">@T["Back to district"]</a>
+        @if (Model.Scope.IsHeadOffice)
+        {
+            <a class="btn btn-sm btn-primary" href="@Url.Page("/School/Index", new { code = Model.School.Code, show = "all" })">@T["Correct students (head office)"]</a>
+        }
+    </div>
+</div>
+<partial name="_TallyTiles" model="Model.Total" />
+<h2 class="h5">@T["Allotted students"]</h2>
+<table class="table table-sm align-middle data-table">
+    <thead><tr><th>@T["Allotment no."]</th><th>@T["Student"]</th><th>@T["Seat"]</th><th>@T["Round"]</th><th>@T["Status"]</th><th>@T["SATS ID"]</th><th>@T["Parent's mobile"]</th><th>@T["Last change"]</th></tr></thead>
+    <tbody>
+    @foreach (var a in Model.Students)
+    {
+        <tr>
+            <td>@a.AllotmentNo</td><td>@a.StudentName</td><td><code>@a.Seat!.Code</code>@(a.SubGroup is null ? "" : $" · {a.SubGroup}")</td><td>@a.Round!.Name</td>
+            <td><span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span></td>
+            <td>@a.SatsId</td>
+            <td>@(Model.Scope.SeesFullMobile ? a.ParentMobile : AreaScope.MaskMobile(a.ParentMobile))</td>
+            <td class="small text-muted">@a.UpdatedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
+        </tr>
+    }
+    @if (Model.Students.Count == 0) { <tr><td colspan="8" class="text-muted">@T["No students allotted yet."]</td></tr> }
+    </tbody>
+</table>
+@if (Model.Scope.IsHeadOffice)
+{
+    <p class="small text-muted">@T["School login"]: @(Model.Logins.Count == 0 ? T["none yet"] : string.Join(", ", Model.Logins.Select(l => l.UserName + (l.MustChangePassword ? " (" + T["temporary password not yet changed"] + ")" : ""))))</p>
+}

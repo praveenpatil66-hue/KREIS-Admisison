@@ -1,19 +1,17 @@
+using KreisAdmission.Core.Domain;
+using KreisAdmission.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KreisAdmission.Web.Pages;
 
+/// <summary>Sends each user to their own start page.</summary>
 public class IndexModel : PageModel
 {
-    private readonly ILogger<IndexModel> _logger;
-
-    public IndexModel(ILogger<IndexModel> logger)
+    public IActionResult OnGet() => User.FindFirst(AppClaims.Role)?.Value switch
     {
-        _logger = logger;
-    }
-
-    public void OnGet()
-    {
-
-    }
+        Roles.School => RedirectToPage("/School/Index"),
+        Roles.HeadOffice or Roles.Division or Roles.District => RedirectToPage("/Dashboard/Index"),
+        _ => RedirectToPage("/Account/Login"),
+    };
 }

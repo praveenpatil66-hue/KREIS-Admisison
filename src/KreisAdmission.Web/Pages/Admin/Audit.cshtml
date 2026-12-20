@@ -1,0 +1,20 @@
+@page
+@model AuditModel
+@{ ViewData["Title"] = T["Change history"]; }
+<p><a href="/Admin">← @T["Administration"]</a></p>
+<h1 class="h3">@T["Change history"]</h1>
+<form method="get" class="d-flex flex-wrap gap-2 mb-3">
+    <input class="form-control w-auto" name="school" value="@Model.School" placeholder="@T["School code"]" inputmode="numeric" />
+    <input class="form-control w-auto" name="who" value="@Model.Who" placeholder="@T["Login"]" />
+    <button class="btn btn-outline-secondary">@T["Filter"]</button>
+</form>
+<p class="small text-muted">@T["Latest 500 entries."]</p>
+<table class="table table-sm data-table small">
+    <thead><tr><th>@T["When"]</th><th>@T["Login"]</th><th>@T["Action"]</th><th>@T["School"]</th><th>@T["Record"]</th><th>@T["Details"]</th></tr></thead>
+    <tbody>
+    @foreach (var e in Model.Entries)
+    {
+        <tr><td class="text-nowrap">@e.At.ToLocalTime().ToString("dd-MM-yyyy HH:mm:ss")</td><td>@e.User</td><td>@e.Action</td><td>@e.SchoolCode</td><td>@e.EntityId</td><td>@e.Details</td></tr>
+    }
+    </tbody>
+</table>

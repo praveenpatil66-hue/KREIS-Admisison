@@ -1,0 +1,74 @@
+@page
+@model UsersModel
+@{ ViewData["Title"] = T["Logins"]; }
+<p><a href="/Admin">← @T["Administration"]</a></p>
+<h1 class="h3">@T["Logins"]</h1>
+
+@if (Model.Shown is { } shown)
+{
+    <div class="alert alert-warning">
+        <strong>@T["Temporary password, shown only once:"]</strong>
+        <div class="fs-5 my-2">@shown.User · <code class="fs-5">@shown.Password</code></div>
+        @T["Give it to the person privately (not in a group chat). They must choose their own password when they first sign in."]
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <form method="post" asp-page-handler="Schools" class="card card-body mb-4">
+            <h2 class="h6">@T["School logins"]</h2>
+            <p class="small mb-2">@T.F("{0} schools have no login. Each school's login name is its school code.", Model.SchoolsWithoutLogin)</p>
+            <p class="small text-muted">@T["This downloads a file of temporary passwords. Keep it private, send each principal only their own password, then delete the file."]</p>
+            <button class="btn btn-primary" @(Model.SchoolsWithoutLogin == 0 ? "disabled" : "")>@T["Create school logins and download passwords"]</button>
+        </form>
+    </div>
+    <div class="col-lg-6">
+        <form method="post" asp-page-handler="Create" class="card card-body mb-4">
+            <h2 class="h6">@T["New officer login"]</h2>
+            <div class="row g-2">
+                <div class="col-sm-6"><label class="form-label" for="NewUserName">@T["Login name"]</label><input class="form-control" asp-for="NewUserName" placeholder="ddo-mysuru" /></div>
+                <div class="col-sm-6"><label class="form-label" for="NewDisplayName">@T["Name and post"]</label><input class="form-control" asp-for="NewDisplayName" /></div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="NewRole">@T["Role"]</label>
+                    <select class="form-select" asp-for="NewRole">
+                        <option value="@Roles.District">@T["District officer"]</option>
+                        <option value="@Roles.Division">@T["Division officer"]</option>
+                        <option value="@Roles.HeadOffice">@T["Head office"]</option>
+                    </select>
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="NewArea">@T["Division or district"]</label>
+                    <select class="form-select" asp-for="NewArea">
+                        <option value="">@T["(head office: none)"]</option>
+                        <optgroup label="@T["Divisions"]">@foreach (var d in Divisions.Names) { <option>@d</option> }</optgroup>
+                        <optgroup label="@T["Districts"]">@foreach (var d in Divisions.DistrictToDivision.Keys.OrderBy(x => x)) { <option>@d</option> }</optgroup>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-outline-primary mt-3">@T["Create login"]</button>
+        </form>
+    </div>
+</div>
+
+<form method="get" class="d-flex gap-2 mb-2 narrow-form">
+    <input class="form-control" name="q" value="@Model.Q" placeholder="@T["Search logins (school code, name, district)"]" />
+    <button class="btn btn-outline-secondary">@T["Search"]</button>
+</form>
+<p class="small text-muted">@(string.IsNullOrWhiteSpace(Model.Q) ? T["Showing officer and head office logins. Search to find a school login."] : "")</p>
+<table class="table table-sm align-middle data-table">
+    <thead><tr><th>@T["Login"]</th><th>@T["Name"]</th><th>@T["Role"]</th><th>@T["Area"]</th><th>@T["State"]</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var u in Model.List)
+    {
+        <tr class="@(u.Disabled ? "text-muted" : "")">
+            <td>@u.UserName</td><td>@u.DisplayName</td><td>@u.Role</td>
+            <td>@(u.SchoolCode?.ToString() ?? u.District ?? u.Division)</td>
+            <td class="small">@(u.Disabled ? T["Disabled"] : u.MustChangePassword ? T["Temporary password"] : T["Active"])@(u.LockoutEnd > DateTimeOffset.UtcNow ? " · " + T["locked"] : "")</td>
+            <td class="text-end">
+                <form method="post" class="d-inline"><input type="hidden" name="id" value="@u.Id" /><button class="btn btn-sm btn-outline-secondary" asp-page-handler="Reset">@T["Reset password"]</button></form>
+                <form method="post" class="d-inline"><input type="hidden" name="id" value="@u.Id" /><input type="hidden" name="disabled" value="@(!u.Disabled)" /><input type="hidden" name="q" value="@Model.Q" /><button class="btn btn-sm btn-outline-danger" asp-page-handler="Disable">@(u.Disabled ? T["Enable"] : T["Disable"])</button></form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

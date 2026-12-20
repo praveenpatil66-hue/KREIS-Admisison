@@ -1,0 +1,63 @@
+@page
+@model SpecialModel
+@{
+    ViewData["Title"] = T["Special categories"];
+    var byGroup = Model.Rows.GroupBy(r => r.Group).ToDictionary(g => g.Key, g => g.ToList());
+}
+<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+    <div>
+        <div class="text-muted small">@T["Class 6 admissions"] · @Model.Year</div>
+        <h1 class="h3 mb-0">@T["Special categories A–E"]</h1>
+    </div>
+    <div class="ms-auto"><a class="btn btn-sm btn-outline-primary" href="@Url.Page("/Reports/Special", "Csv", new { group = Model.Group })">@T["Download CSV"]</a></div>
+</div>
+
+<div class="filter-tabs mb-3">
+    <a class="@(Model.Group is null ? "active" : "")" href="/Reports/Special">@T["All groups"]</a>
+    @foreach (var g in Categories.Groups) { <a class="@(Model.Group == g ? "active" : "")" href="@Url.Page("/Reports/Special", new { group = g })">@T.Group(g)</a> }
+</div>
+
+<h2 class="h5">@T["Summary"]</h2>
+<table class="table table-sm data-table">
+    <thead><tr><th>@T["Group"]</th><th class="num">@T["Target"]</th><th class="num">@T["Seats"]</th><th class="num">@T["Allotted or admitted"]</th><th class="num">@T["Admitted"]</th><th class="num">@T["Filled"]</th><th class="num">@T["Converted to regular"]</th></tr></thead>
+    <tbody>
+    @foreach (var g in Model.GroupsShown)
+    {
+        var rows = byGroup.GetValueOrDefault(g) ?? [];
+        int seats = rows.Sum(r => r.Seats), adm = rows.Sum(r => r.Admitted);
+        <tr>
+            <td><strong>@g</strong> <span class="small text-muted">@T.GroupName(g)</span></td>
+            <td class="num">@Categories.GroupTargetPercent[g]%</td>
+            <td class="num">@seats</td><td class="num">@rows.Sum(r => r.Allotted)</td><td class="num">@adm</td>
+            <td class="num">@SpecialModel.Pct(adm, seats)%</td><td class="num">@rows.Sum(r => r.Converted)</td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+@foreach (var g in Model.GroupsShown)
+{
+    var group = SpecialGroups.Find(g)!;
+    var rows = byGroup.GetValueOrDefault(g) ?? [];
+    <h2 class="h5 mt-4">@T.Group(g): @T.GroupName(g)</h2>
+    <div class="table-responsive">
+    <table class="table table-sm data-table">
+        <thead>
+            <tr><th>@T["Division"]</th><th>@T["District"]</th><th class="num">@T["Seats"]</th><th class="num">@T["Admitted"]</th><th class="num">@T["Filled"]</th><th class="num">@T["Converted"]</th>
+                @foreach (var s in group.SubGroups) { <th class="num" title="@T.SubGroupName(s.Code)">@s.Code</th> }
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var r in rows)
+        {
+            <tr><td>@r.Division</td><td>@r.District</td><td class="num">@r.Seats</td><td class="num">@r.Admitted</td><td class="num">@SpecialModel.Pct(r.Admitted, r.Seats)%</td><td class="num">@r.Converted</td>
+                @foreach (var s in group.SubGroups) { <td class="num">@r.AdmittedBySubGroup.GetValueOrDefault(s.Code)</td> }
+            </tr>
+        }
+        </tbody>
+        <tfoot><tr><th colspan="2">@T["Total"]</th><th class="num">@rows.Sum(r => r.Seats)</th><th class="num">@rows.Sum(r => r.Admitted)</th><th class="num">@SpecialModel.Pct(rows.Sum(r => r.Admitted), rows.Sum(r => r.Seats))%</th><th class="num">@rows.Sum(r => r.Converted)</th>
+            @foreach (var s in group.SubGroups) { <th class="num">@rows.Sum(r => r.AdmittedBySubGroup.GetValueOrDefault(s.Code))</th> }</tr></tfoot>
+    </table>
+    </div>
+    <p class="small text-muted">@string.Join(" · ", group.SubGroups.Select(s => T.SubGroupName(s.Code)))</p>
+}

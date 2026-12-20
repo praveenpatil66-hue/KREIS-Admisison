@@ -1,0 +1,42 @@
+@page
+@model StudentsModel
+@{ ViewData["Title"] = T["Find a student or school"]; }
+<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+    <h1 class="h3 mb-0">@T["Find a student or school"]</h1>
+    <a class="btn btn-sm btn-outline-primary ms-auto" href="@Url.Page("/Admin/Students", "Export")">@T["Download all student records (CSV)"]</a>
+</div>
+<form method="get" class="d-flex gap-2 mb-3 narrow-form">
+    <input class="form-control" name="q" value="@Model.Q" placeholder="@T["Name, allotment no., SATS ID, school code or school name"]" autofocus />
+    <button class="btn btn-primary">@T["Search"]</button>
+</form>
+@if (Model.Schools.Count > 0)
+{
+    <h2 class="h6">@T["Schools"]</h2>
+    <ul>
+        @foreach (var s in Model.Schools)
+        {
+            <li><a href="@Url.Page("/Dashboard/School", new { code = s.Code })">@s.Code @s.Name</a> · @s.District · <a href="@Url.Page("/School/Index", new { code = s.Code, show = "all" })">@T["correct students"]</a></li>
+        }
+    </ul>
+}
+@if (Model.Found.Count > 0)
+{
+    <h2 class="h6">@T["Students"]</h2>
+    <table class="table table-sm align-middle data-table">
+        <thead><tr><th>@T["Allotment no."]</th><th>@T["Student"]</th><th>@T["School"]</th><th>@T["Round"]</th><th>@T["Status"]</th><th>@T["SATS ID"]</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var a in Model.Found)
+        {
+            <tr>
+                <td>@a.AllotmentNo</td><td>@a.StudentName</td><td>@a.Seat!.SchoolCode @a.Seat.School!.Name</td><td>@a.Round!.Name</td>
+                <td><span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span></td><td>@a.SatsId</td>
+                <td><a class="btn btn-sm btn-outline-primary" href="@Url.Page("/School/Student", new { id = a.Id, code = a.Seat.SchoolCode })">@T["Open"]</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+else if (!string.IsNullOrWhiteSpace(Model.Q))
+{
+    <p class="text-muted">@T["No students found."]</p>
+}

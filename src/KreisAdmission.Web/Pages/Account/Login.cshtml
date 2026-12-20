@@ -1,0 +1,16 @@
+@page
+@model LoginModel
+@{ ViewData["Title"] = T["Sign in"]; }
+<div class="narrow">
+    <h1 class="h3 mb-3">@T["Sign in"]</h1>
+    <p class="text-muted">@T["Schools sign in with their KREIS school code. Officers use the login name given by head office."]</p>
+    <form method="post" class="card card-body">
+        <input type="hidden" asp-for="ReturnUrl" />
+        <label class="form-label" for="UserName">@T["Login name or school code"]</label>
+        <input class="form-control mb-3" asp-for="UserName" autocomplete="username" autofocus />
+        <label class="form-label" for="Password">@T["Password"]</label>
+        <input class="form-control mb-3" asp-for="Password" autocomplete="current-password" />
+        <button class="btn btn-primary">@T["Sign in"]</button>
+    </form>
+    <p class="small text-muted mt-3">@T["Forgot your password? Ask head office to reset it."]</p>
+</div>

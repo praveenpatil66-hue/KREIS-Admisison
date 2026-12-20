@@ -1,0 +1,19 @@
+@model (string? Checked, List<KreisAdmission.Core.Import.ImportError> Errors)
+@if (Model.Checked is not null)
+{
+    if (Model.Errors.Count == 0)
+    {
+        <div class="alert alert-success">@T["File checked: no problems found."] @Model.Checked</div>
+    }
+    else
+    {
+        <div class="alert alert-danger">
+            <strong>@T.F("{0} problems found. Nothing was saved. Correct the file and upload it again.", Model.Errors.Count)</strong>
+            <div class="small">@Model.Checked</div>
+            <ul class="errors mt-2 mb-0">
+                @foreach (var e in Model.Errors.Take(300)) { <li>@e</li> }
+            </ul>
+            @if (Model.Errors.Count > 300) { <div>@T.F("…and {0} more.", Model.Errors.Count - 300)</div> }
+        </div>
+    }
+}

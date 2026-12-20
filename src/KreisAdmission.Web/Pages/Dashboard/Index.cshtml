@@ -1,0 +1,89 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = T["Dashboard"]; }
+<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+    <div>
+        <div class="text-muted small">@T["Class 6 admissions"] · @Model.Year</div>
+        <h1 class="h3 mb-0">@Model.AreaName</h1>
+    </div>
+    <div class="ms-auto d-flex gap-2">
+        @if (Model.Scope.IsHeadOffice && (Model.Division is not null || Model.District is not null))
+        {
+            <a class="btn btn-sm btn-outline-secondary" href="/Dashboard">@T["Whole state"]</a>
+        }
+        @if (Model.District is not null && Model.Scope.Role is Roles.HeadOffice or Roles.Division)
+        {
+            <a class="btn btn-sm btn-outline-secondary" href="@Url.Page("/Dashboard/Index", new { division = KreisAdmission.Core.Domain.Divisions.DistrictToDivision[Model.District] })">@T["Back to division"]</a>
+        }
+        <a class="btn btn-sm btn-outline-primary" href="@Url.Page("/Dashboard/Index", "Csv", new { division = Model.Division, district = Model.District })">@T["Download CSV"]</a>
+    </div>
+</div>
+
+<partial name="_TallyTiles" model="Model.Total" />
+
+@if (Model.Rounds.Count == 0)
+{
+    <div class="alert alert-info">@T["No allotment round has been imported for this year yet. Seats are shown; admissions will appear once head office imports round 1."]</div>
+}
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <h2 class="h5">@(Model.Level switch { "School" => T["Schools"], "District" => T["Districts"], _ => T["Divisions"] })</h2>
+        <table class="table table-sm align-middle data-table">
+            <thead><tr><th></th><th class="num">@T["Seats"]</th><th class="num">@T["Admitted"]</th><th class="num">@T["Waiting"]</th><th class="num">@T["Overdue"]</th><th class="num">@T["Vacant"]</th><th class="num">@T["Filled"]</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Rows)
+            {
+                <tr class="@(r.Overdue > 0 ? "row-overdue" : "")">
+                    <td><a href="@Model.RowLink(r)">@r.Label</a></td>
+                    <td class="num">@r.Seats</td><td class="num">@r.Admitted</td><td class="num">@r.Allotted</td>
+                    <td class="num">@r.Overdue</td><td class="num">@r.Vacant</td>
+                    <td class="num"><span class="bar"><span class="bar-fill bar-@((int)Math.Min(100, Math.Round(r.FillPercent / 10) * 10))"></span></span> @r.FillPercent%</td>
+                </tr>
+            }
+            </tbody>
+            <tfoot><tr><th>@T["Total"]</th><th class="num">@Model.Total.Seats</th><th class="num">@Model.Total.Admitted</th><th class="num">@Model.Total.Allotted</th><th class="num">@Model.Total.Overdue</th><th class="num">@Model.Total.Vacant</th><th class="num">@Model.Total.FillPercent%</th></tr></tfoot>
+        </table>
+    </div>
+    <div class="col-xl-5">
+        <h2 class="h5">@T["Schools that have not updated"]</h2>
+        @if (Model.OverdueSchools.Count == 0)
+        {
+            <p class="text-muted">@T["None. Every allotted student in a closed round has been recorded."]</p>
+        }
+        else
+        {
+            <p class="small text-muted">@T["These schools still have students marked 'waiting' after the round closed."]</p>
+            <table class="table table-sm data-table">
+                <thead><tr><th>@T["School"]</th><th>@T["District"]</th><th>@T["Phone"]</th><th class="num">@T["Waiting"]</th></tr></thead>
+                <tbody>
+                @foreach (var (s, n) in Model.OverdueSchools.Take(50))
+                {
+                    <tr class="row-overdue"><td><a href="@Url.Page("/Dashboard/School", new { code = s.Code })">@s.Code @s.Name</a></td><td>@s.District</td><td>@s.Phone</td><td class="num">@n</td></tr>
+                }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+<h2 class="h5 mt-4">@T["Seats and admissions by category"]</h2>
+<p class="small text-muted">@T["Each cell shows admitted / seats. Special seats are counted under their group in the seat matrix, including any later converted to regular."]
+    @if (Model.ConvertedSeats > 0) { @T.F("{0} special seats have been converted to regular.", Model.ConvertedSeats) }</p>
+<div class="table-responsive">
+<table class="table table-sm data-table grid-table">
+    <thead><tr><th>@T["Category"]</th><th class="num">@T["Regular"]</th>@foreach (var g in Categories.Groups) {<th class="num">@T.Group(g)</th>}<th class="num">@T["Total"]</th></tr></thead>
+    <tbody>
+    @foreach (var c in Categories.ReportOrder.Append("ALL"))
+    {
+        <tr class="@(c == "ALL" ? "fw-bold" : "")">
+            <td>@(c == "ALL" ? T["Total"] : c)</td>
+            @foreach (var g in Categories.Groups.Prepend(SeatCode.Regular).Append("ALL"))
+            {
+                <td class="num">@(Model.Grid.TryGetValue((c, g), out var x) ? $"{x.Admitted} / {x.Seats}" : "–")</td>
+            }
+        </tr>
+    }
+    </tbody>
+</table>
+</div>

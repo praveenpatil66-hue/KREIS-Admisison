@@ -1,0 +1,10 @@
+@model Tally
+<div class="tiles mb-4">
+    <div class="tile"><div class="tile-num">@Model.Seats.ToString("N0")</div><div class="tile-label">@T["Seats"]</div></div>
+    <div class="tile tile-ok"><div class="tile-num">@Model.Admitted.ToString("N0")</div><div class="tile-label">@T["Admitted"] (@Model.FillPercent%)</div></div>
+    <div class="tile tile-wait"><div class="tile-num">@Model.Allotted.ToString("N0")</div><div class="tile-label">@T["Allotted, waiting"]</div></div>
+    <div class="tile tile-bad"><div class="tile-num">@Model.Overdue.ToString("N0")</div><div class="tile-label">@T["Waiting after round closed"]</div></div>
+    <div class="tile"><div class="tile-num">@Model.Vacant.ToString("N0")</div><div class="tile-label">@T["Vacant"]</div></div>
+    <div class="tile"><div class="tile-num">@Model.NotJoined.ToString("N0")</div><div class="tile-label">@T["Did not join"]</div></div>
+    <div class="tile"><div class="tile-num">@Model.Left.ToString("N0")</div><div class="tile-label">@T["Left after admission"]</div></div>
+</div>

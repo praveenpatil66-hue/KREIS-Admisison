@@ -1,0 +1,19 @@
+@page
+@model SeatMatrixModel
+@{ ViewData["Title"] = T["Upload the seat matrix"]; }
+<p><a href="/Admin">← @T["Administration"]</a></p>
+<h1 class="h3">@T["Upload the seat matrix"] · @Model.Year</h1>
+<p>@T["Use the official 6th entrance seat matrix workbook (.xlsx). It needs the seat sheet (one row per seat) and the ABSTRACT sheet (one row per school). The file is checked first; nothing is saved unless it has no problems."]</p>
+<ul class="small text-muted">
+    <li>@T["Uploading again replaces the seats of each school in the file, except schools that already have allotted students: their seats are kept."]</li>
+    <li>@T["To add new schools, upload a workbook with just those schools in the same format."]</li>
+</ul>
+<partial name="_ImportErrors" model="(Model.Checked, Model.Errors)" />
+<form method="post" enctype="multipart/form-data" class="card card-body narrow-form">
+    <label class="form-label" for="file">@T["Seat matrix file"]</label>
+    <input class="form-control mb-3" type="file" id="file" name="file" accept=".xlsx" required />
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" name="action" value="check">@T["Check only"]</button>
+        <button class="btn btn-primary" name="action" value="save">@T["Check and save"]</button>
+    </div>
+</form>

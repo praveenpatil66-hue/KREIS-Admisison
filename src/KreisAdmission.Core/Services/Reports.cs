@@ -76,7 +76,7 @@ public sealed class Reports(AdmissionDb db, TimeProvider clock)
     public async Task<HashSet<int>> ClosedRoundIdsAsync(string year)
     {
         var rounds = await db.Rounds.Where(r => r.Year == year).ToListAsync();
-        return rounds.Where(r => !r.IsOpenOn(Today) && Today > r.OpensOn).Select(r => r.Id).ToHashSet();
+        return rounds.Where(r => r.IsClosedOn(Today)).Select(r => r.Id).ToHashSet();
     }
 
     public static List<Tally> TallyBy(IEnumerable<SeatFact> facts, Func<SeatFact, string> key, Func<SeatFact, string> label, ISet<int> closedRounds)

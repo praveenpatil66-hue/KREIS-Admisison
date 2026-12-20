@@ -1,0 +1,69 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = Model.School.Name; }
+<partial name="_SchoolHeader" model="Model" />
+
+<div class="tiles mb-4">
+    <div class="tile"><div class="tile-num">@Model.Seats</div><div class="tile-label">@T["Seats"]</div></div>
+    <div class="tile tile-ok"><div class="tile-num">@Model.Count(AllotmentStatus.Admitted)</div><div class="tile-label">@T["Admitted"]</div></div>
+    <div class="tile tile-wait"><div class="tile-num">@Model.Count(AllotmentStatus.Allotted)</div><div class="tile-label">@T["Waiting for your update"]</div></div>
+    <div class="tile"><div class="tile-num">@Model.Vacant</div><div class="tile-label">@T["Vacant seats"]</div></div>
+</div>
+
+@if (Model.Rounds.Count == 0)
+{
+    <div class="alert alert-info">@T["Head office has not allotted any students to schools yet for this year."]</div>
+}
+else
+{
+    <h2 class="h5">@T["Allotment rounds"]</h2>
+    <ul class="rounds">
+        @foreach (var r in Model.Rounds)
+        {
+            var open = r.IsOpenOn(Model.Today);
+            <li class="@(open ? "round-open" : "round-closed")">
+                <strong>@r.Name</strong>:
+                @if (open) { @T.F("open until {0:dd-MM-yyyy}. Record every student by this date.", r.ClosesOn) }
+                else if (Model.Today < r.OpensOn) { @T.F("opens on {0:dd-MM-yyyy}.", r.OpensOn) }
+                else { @T.F("closed on {0:dd-MM-yyyy}.", r.ClosesOn) }
+            </li>
+        }
+    </ul>
+}
+
+@if (Model.Students.Any(Model.Overdue))
+{
+    <div class="alert alert-danger">@T["Some students are still waiting after their round closed. Ask head office to record what happened to them."]</div>
+}
+
+<div class="filter-tabs mb-2">
+    @foreach (var (key, label) in new[] { ("waiting", T["Waiting"]), ("admitted", T["Admitted"]), ("other", T["Did not join or left"]), ("all", T["All"]) })
+    {
+        <a class="@(Model.Show == key ? "active" : "")" href="@Model.Link("/School/Index", new { show = key })">@label</a>
+    }
+</div>
+
+<table class="table table-sm align-middle data-table">
+    <thead>
+        <tr>
+            <th>@T["Allotment no."]</th><th>@T["Student"]</th><th>@T["Seat"]</th><th>@T["Round"]</th><th>@T["Status"]</th><th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var a in Model.Shown)
+    {
+        <tr class="@(Model.Overdue(a) ? "row-overdue" : "")">
+            <td>@a.AllotmentNo</td>
+            <td>@a.StudentName <span class="text-muted small">(@T.Gender(a.Gender))</span></td>
+            <td><code>@a.Seat!.Code</code> <span class="small text-muted">@T.Group(a.Seat.Group)@(a.SubGroup is null ? "" : $" · {a.SubGroup}")</span></td>
+            <td>@a.Round!.Name</td>
+            <td><span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span></td>
+            <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="@Model.Link("/School/Student", new { id = a.Id })">@(a.Status == AllotmentStatus.Allotted ? T["Record"] : T["Open"])</a></td>
+        </tr>
+    }
+    @if (!Model.Shown.Any())
+    {
+        <tr><td colspan="6" class="text-muted">@T["No students in this list."]</td></tr>
+    }
+    </tbody>
+</table>

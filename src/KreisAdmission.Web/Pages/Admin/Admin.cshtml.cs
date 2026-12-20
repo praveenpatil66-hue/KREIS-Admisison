@@ -1,0 +1,383 @@
+using System.Text;
+using KreisAdmission.Core.Data;
+using KreisAdmission.Core.Domain;
+using KreisAdmission.Core.Import;
+using KreisAdmission.Core.Services;
+using KreisAdmission.Web.Infrastructure;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace KreisAdmission.Web.Pages.Admin;
+
+internal static class Csv
+{
+    public static string Cell(object? v)
+    {
+        var s = v?.ToString() ?? "";
+        // Stop spreadsheet programs treating a cell as a formula.
+        if (s.Length > 0 && "=+-@".Contains(s[0])) s = "'" + s;
+        return s.Contains(',') || s.Contains('"') || s.Contains('\n') ? $"\"{s.Replace("\"", "\"\"")}\"" : s;
+    }
+
+    public static string Line(params object?[] cells) => string.Join(",", cells.Select(Cell));
+
+    public static FileContentResult File(StringBuilder sb, string name) =>
+        new(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray(), "text/csv") { FileDownloadName = name };
+}
+
+public class IndexModel(AdmissionDb db, YearSetting years) : AppPage
+{
+    public string Year { get; private set; } = "";
+    public int Schools { get; private set; }
+    public int SchoolsWithSeats { get; private set; }
+    public int Seats { get; private set; }
+    public int Rounds { get; private set; }
+    public int Students { get; private set; }
+    public int SchoolsWithoutLogin { get; private set; }
+    public List<string> YearsWithSeats { get; private set; } = [];
+    [BindProperty] public string? NewYear { get; set; }
+
+    public async Task OnGetAsync()
+    {
+        Year = await years.GetAsync();
+        Schools = await db.Schools.CountAsync();
+        SchoolsWithSeats = await db.Seats.Where(s => s.Year == Year).Select(s => s.SchoolCode).Distinct().CountAsync();
+        Seats = await db.Seats.CountAsync(s => s.Year == Year);
+        Rounds = await db.Rounds.CountAsync(r => r.Year == Year);
+        Students = await db.Allotments.CountAsync(a => a.Year == Year);
+        SchoolsWithoutLogin = await db.Schools.CountAsync(s => !db.Users.Any(u => u.SchoolCode == s.Code));
+        YearsWithSeats = await db.Seats.Select(s => s.Year).Distinct().OrderBy(y => y).ToListAsync();
+    }
+
+    public async Task<IActionResult> OnPostYearAsync([FromServices] CurrentUser me)
+    {
+        if (!YearSetting.IsValid(NewYear)) { Problem("Write the year like 2027-28."); return RedirectToPage(); }
+        await years.SetAsync(NewYear!);
+        db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = (await me.ScopeAsync()).UserName, Action = "YearChanged", Entity = "Setting", EntityId = NewYear });
+        await db.SaveChangesAsync();
+        Notice($"Now working on {NewYear}.");
+        return RedirectToPage();
+    }
+}
+
+public class SeatMatrixModel(AdmissionDb db, YearSetting years, CurrentUser me) : AppPage
+{
+    public string Year { get; private set; } = "";
+    public List<ImportError> Errors { get; private set; } = [];
+    public string? Checked { get; private set; }
+
+    public async Task OnGetAsync() => Year = await years.GetAsync();
+
+    public async Task<IActionResult> OnPostAsync(IFormFile? file, string? action)
+    {
+        Year = await years.GetAsync();
+        if (file is null || file.Length == 0) { ProblemNow("Choose the seat matrix Excel file (.xlsx)."); return Page(); }
+        if (!file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase)) { ProblemNow("The seat matrix must be an .xlsx file. Open an .xls file in Excel and save it as .xlsx."); return Page(); }
+        SeatMatrixFile parsed;
+        await using (var s = file.OpenReadStream())
+        {
+            try { parsed = SeatMatrixImport.Read(s, Year); }
+            catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+            {
+                ProblemNow("The file could not be read as an Excel workbook."); return Page();
+            }
+        }
+        Errors = parsed.Errors;
+        Checked = $"{file.FileName}: {parsed.Schools.Count} schools, {parsed.Seats.Count} seats " +
+                  $"({parsed.Seats.Count(x => x.Group == SeatCode.Regular)} regular, {parsed.Seats.Count(x => x.Group != SeatCode.Regular)} special).";
+        if (!parsed.Ok || action != "save") return Page();
+
+        var result = await SeatMatrixImport.SaveAsync(db, parsed, Year, (await me.ScopeAsync()).UserName);
+        Notice($"Saved {result.SeatsSaved} seats for {Year}. {result.SchoolsAdded} new schools added." +
+               (result.SchoolsSkipped.Count > 0 ? $" {result.SchoolsSkipped.Count} schools kept their existing seats because students are already allotted there: {string.Join(", ", result.SchoolsSkipped.Take(30))}." : ""));
+        return RedirectToPage("/Admin/Index");
+    }
+}
+
+public class RoundsModel(AdmissionDb db, YearSetting years, CurrentUser me, TimeProvider clock) : AppPage
+{
+    public string Year { get; private set; } = "";
+    public List<(Round Round, int Students, int Admitted, int Waiting)> List { get; private set; } = [];
+    public List<ImportError> Errors { get; private set; } = [];
+    public string? Checked { get; private set; }
+    public DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+
+    [BindProperty] public string? RoundName { get; set; }
+    [BindProperty] public DateOnly? OpensOn { get; set; }
+    [BindProperty] public DateOnly? ClosesOn { get; set; }
+
+    private async Task LoadAsync()
+    {
+        Year = await years.GetAsync();
+        var rounds = await db.Rounds.Where(r => r.Year == Year).OrderBy(r => r.Number).ToListAsync();
+        var counts = await db.Allotments.Where(a => a.Year == Year).GroupBy(a => new { a.RoundId, a.Status })
+            .Select(g => new { g.Key.RoundId, g.Key.Status, N = g.Count() }).ToListAsync();
+        List = rounds.Select(r => (r,
+            counts.Where(c => c.RoundId == r.Id).Sum(c => c.N),
+            counts.Where(c => c.RoundId == r.Id && c.Status == AllotmentStatus.Admitted).Sum(c => c.N),
+            counts.Where(c => c.RoundId == r.Id && c.Status == AllotmentStatus.Allotted).Sum(c => c.N))).ToList();
+        OpensOn ??= Today;
+        ClosesOn ??= Today.AddDays(7);
+    }
+
+    public async Task OnGetAsync() => await LoadAsync();
+
+    public async Task<IActionResult> OnPostImportAsync(IFormFile? file, string? action)
+    {
+        await LoadAsync();
+        if (file is null || file.Length == 0) { ProblemNow("Choose the allotment file exported from the online allotment system (.xlsx or .csv)."); return Page(); }
+        if (OpensOn is null || ClosesOn is null || ClosesOn < OpensOn) { ProblemNow("Give an opening date and a closing date on or after it."); return Page(); }
+        AllotmentFile parsed;
+        await using (var s = file.OpenReadStream())
+        {
+            try { parsed = AllotmentImport.Read(s, file.FileName); }
+            catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+            {
+                ProblemNow("The file could not be read. Use .xlsx or .csv."); return Page();
+            }
+        }
+        if (parsed.Rows.Count == 0 && parsed.Ok) parsed.Errors.Add(new(0, "The file has no students."));
+        // Check against the database even when the file has its own problems, so head office sees every problem in one go.
+        if (parsed.Rows.Count > 0) await AllotmentImport.CheckAgainstDbAsync(db, parsed, Year);
+        Errors = parsed.Errors;
+        Checked = $"{file.FileName}: {parsed.Rows.Count} students in {parsed.Rows.Select(r => r.SchoolCode).Distinct().Count()} schools.";
+        if (!parsed.Ok || action != "save") return Page();
+
+        var round = await AllotmentImport.SaveAsync(db, parsed, Year, RoundName ?? "", OpensOn.Value, ClosesOn.Value,
+            (await me.ScopeAsync()).UserName, Path.GetFileName(file.FileName), clock.GetUtcNow().UtcDateTime);
+        Notice($"{round.Name} imported: {parsed.Rows.Count} students. Schools can record admissions until {round.ClosesOn:dd-MM-yyyy}.");
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostDatesAsync(int id, DateOnly opensOn, DateOnly closesOn, bool closed)
+    {
+        var r = await db.Rounds.FindAsync(id);
+        if (r is null) return NotFound();
+        if (closesOn < opensOn) { Problem("The closing date is before the opening date."); return RedirectToPage(); }
+        var before = $"{r.OpensOn:yyyy-MM-dd}–{r.ClosesOn:yyyy-MM-dd}{(r.ClosedByHeadOffice ? " closed" : "")}";
+        r.OpensOn = opensOn; r.ClosesOn = closesOn; r.ClosedByHeadOffice = closed;
+        db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = (await me.ScopeAsync()).UserName, Action = "RoundChanged", Entity = "Round", EntityId = $"{r.Year} #{r.Number}",
+            Details = $"{before} → {opensOn:yyyy-MM-dd}–{closesOn:yyyy-MM-dd}{(closed ? " closed" : "")}" });
+        await db.SaveChangesAsync();
+        Notice($"{r.Name} updated.");
+        return RedirectToPage();
+    }
+
+    /// <summary>Vacant seats, to send back to the online allotment system for the next round.</summary>
+    public async Task<IActionResult> OnGetVacantAsync()
+    {
+        var year = await years.GetAsync();
+        var seats = await db.Seats.Include(s => s.School)
+            .Where(s => s.Year == year && !s.Allotments.Any(a => a.Status == AllotmentStatus.Allotted || a.Status == AllotmentStatus.Admitted))
+            .OrderBy(s => s.SchoolCode).ThenBy(s => s.MatrixNo).ToListAsync();
+        var sb = new StringBuilder(Csv.Line("SCHOOL CODE", "SCHOOL NAME", "DISTRICT", "DIVISION", "SEAT NO", "ALLOTTED CATEGORY", "STUDENT CATEGORY", "SC INTERNAL RESERVATION", "GENDER", "SEATS (SPL/ REGULAR)", "LOCAL/ NON LOCAL", "ORIGINAL GROUP") + "\n");
+        foreach (var s in seats)
+            sb.AppendLine(Csv.Line(s.SchoolCode, s.School!.Name, s.School.District, s.School.Division, s.MatrixNo, s.Code, s.Category, s.ScInternal, s.Gender,
+                s.Group == SeatCode.Regular ? "_REG_" : s.Group, s.Locality, s.OriginalGroup == SeatCode.Regular ? "_REG_" : s.OriginalGroup));
+        db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = (await me.ScopeAsync()).UserName, Action = "ExportedVacancies", Entity = "Seat", EntityId = year, Details = $"{seats.Count} vacant seats" });
+        await db.SaveChangesAsync();
+        return Csv.File(sb, $"vacant-seats-{year}-{Today:yyyy-MM-dd}.csv");
+    }
+}
+
+public class ConvertModel(AdmissionService service, YearSetting years, CurrentUser me, AdmissionDb db) : AppPage
+{
+    public string Year { get; private set; } = "";
+    public int Count { get; private set; }
+    public List<(string Group, int N)> ByGroup { get; private set; } = [];
+    public int Waiting { get; private set; }
+
+    public async Task OnGetAsync()
+    {
+        Year = await years.GetAsync();
+        Count = await service.ConvertVacantSpecialSeatsAsync(Year, await me.ScopeAsync(), dryRun: true);
+        ByGroup = (await db.Seats.Where(s => s.Year == Year && s.Group != SeatCode.Regular &&
+                !s.Allotments.Any(a => a.Status == AllotmentStatus.Allotted || a.Status == AllotmentStatus.Admitted))
+            .GroupBy(s => s.Group).Select(g => new { g.Key, N = g.Count() }).ToListAsync())
+            .OrderBy(x => x.Key).Select(x => (x.Key, x.N)).ToList();
+        Waiting = await db.Allotments.CountAsync(a => a.Year == Year && a.Status == AllotmentStatus.Allotted && a.Seat!.Group != SeatCode.Regular);
+    }
+
+    public async Task<IActionResult> OnPostAsync(string confirm)
+    {
+        Year = await years.GetAsync();
+        if (confirm != "CONVERT") { Problem("Type CONVERT to confirm."); return RedirectToPage(); }
+        var n = await service.ConvertVacantSpecialSeatsAsync(Year, await me.ScopeAsync());
+        Notice($"{n} vacant special seats are now regular seats of the same category, gender and local/non-local.");
+        return RedirectToPage("/Admin/Index");
+    }
+}
+
+public class UsersModel(AdmissionDb db, UserManager<AppUser> users, CurrentUser me) : AppPage
+{
+    public List<AppUser> List { get; private set; } = [];
+    public int SchoolsWithoutLogin { get; private set; }
+    [BindProperty(SupportsGet = true)] public string? Q { get; set; }
+    /// <summary>A temporary password to show once, after creating a login or resetting a password.</summary>
+    public (string User, string Password)? Shown { get; private set; }
+
+    [BindProperty] public string? NewUserName { get; set; }
+    [BindProperty] public string? NewDisplayName { get; set; }
+    [BindProperty] public string? NewRole { get; set; }
+    [BindProperty] public string? NewArea { get; set; }
+
+    private async Task LoadAsync()
+    {
+        var q = db.Users.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(Q)) q = q.Where(u => u.UserName!.Contains(Q) || u.DisplayName.Contains(Q) || u.District!.Contains(Q));
+        else q = q.Where(u => u.Role != Roles.School);
+        List = await q.OrderBy(u => u.Role).ThenBy(u => u.UserName).Take(200).ToListAsync();
+        SchoolsWithoutLogin = await db.Schools.CountAsync(s => !db.Users.Any(u => u.SchoolCode == s.Code));
+    }
+
+    public async Task OnGetAsync() => await LoadAsync();
+
+    private async Task Log(string action, string user, string? details = null)
+    {
+        db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = (await me.ScopeAsync()).UserName, Action = action, Entity = "User", EntityId = user, Details = details });
+        await db.SaveChangesAsync();
+    }
+
+    public async Task<IActionResult> OnPostCreateAsync()
+    {
+        await LoadAsync();
+        var name = (NewUserName ?? "").Trim().ToLowerInvariant();
+        if (name.Length < 3 || int.TryParse(name, out _)) { ProblemNow("Choose a login name of at least 3 characters that is not a number (numbers are school codes)."); return Page(); }
+        var role = NewRole;
+        var user = new AppUser { UserName = name, DisplayName = (NewDisplayName ?? name).Trim(), Role = role ?? "" };
+        switch (role)
+        {
+            case Roles.HeadOffice: break;
+            case Roles.Division when Divisions.Names.Contains(NewArea): user.Division = NewArea; break;
+            case Roles.District when NewArea is not null && Divisions.DistrictToDivision.ContainsKey(NewArea):
+                user.District = NewArea!.ToUpperInvariant(); user.Division = Divisions.DistrictToDivision[NewArea]; break;
+            default: ProblemNow("Choose the role, and the division or district it covers."); return Page();
+        }
+        var password = Passwords.Temporary();
+        var r = await users.CreateAsync(user, password);
+        if (!r.Succeeded) { ProblemNow(string.Join(" ", r.Errors.Select(e => e.Description))); return Page(); }
+        await Log("UserCreated", name, $"{role} {user.Division ?? ""} {user.District ?? ""}");
+        Shown = (name, password);
+        await LoadAsync();
+        return Page();
+    }
+
+    /// <summary>Creates a login for every school that has none, and downloads the list of temporary passwords once.</summary>
+    public async Task<IActionResult> OnPostSchoolsAsync()
+    {
+        var schools = await db.Schools.Where(s => !db.Users.Any(u => u.SchoolCode == s.Code)).OrderBy(s => s.Code).ToListAsync();
+        if (schools.Count == 0) { Problem("Every school already has a login."); return RedirectToPage(); }
+        var sb = new StringBuilder(Csv.Line("SCHOOL CODE", "SCHOOL NAME", "DISTRICT", "LOGIN", "TEMPORARY PASSWORD") + "\n");
+        // Hashing a password is deliberately slow; doing 874 one by one takes most of a minute.
+        // Hash them in parallel, then save all the logins in one go.
+        var created = schools.Select(s => (School: s, Password: Passwords.Temporary(), User: new AppUser
+        {
+            UserName = s.Code.ToString(), DisplayName = s.Name, Role = Roles.School,
+            SchoolCode = s.Code, District = s.District, Division = s.Division,
+        })).ToList();
+        var hasher = users.PasswordHasher;
+        Parallel.ForEach(created, c =>
+        {
+            c.User.NormalizedUserName = users.NormalizeName(c.User.UserName);
+            c.User.SecurityStamp = Guid.NewGuid().ToString("N");
+            c.User.ConcurrencyStamp = Guid.NewGuid().ToString();
+            c.User.LockoutEnabled = true;
+            c.User.PasswordHash = hasher.HashPassword(c.User, c.Password);
+        });
+        db.Users.AddRange(created.Select(c => c.User));
+        await db.SaveChangesAsync();
+        foreach (var c in created) sb.AppendLine(Csv.Line(c.School.Code, c.School.Name, c.School.District, c.School.Code, c.Password));
+        await Log("SchoolLoginsCreated", "schools", $"{schools.Count} school logins");
+        return Csv.File(sb, $"school-logins-{DateTime.Now:yyyy-MM-dd-HHmm}.csv");
+    }
+
+    public async Task<IActionResult> OnPostResetAsync(string id)
+    {
+        var u = await users.FindByIdAsync(id);
+        if (u is null) return NotFound();
+        var password = Passwords.Temporary();
+        var token = await users.GeneratePasswordResetTokenAsync(u);
+        var r = await users.ResetPasswordAsync(u, token, password);
+        if (!r.Succeeded) { Problem("The password could not be reset."); return RedirectToPage(); }
+        u.MustChangePassword = true;
+        await users.UpdateAsync(u);
+        await users.SetLockoutEndDateAsync(u, null);
+        await users.ResetAccessFailedCountAsync(u);
+        await users.UpdateSecurityStampAsync(u);
+        await Log("PasswordReset", u.UserName!);
+        Q = u.UserName;
+        await LoadAsync();
+        Shown = (u.UserName!, password);
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostDisableAsync(string id, bool disabled)
+    {
+        var u = await users.FindByIdAsync(id);
+        if (u is null) return NotFound();
+        if (u.UserName == (await me.ScopeAsync()).UserName) { Problem("You cannot disable your own login."); return RedirectToPage(); }
+        u.Disabled = disabled;
+        await users.UpdateAsync(u);
+        await users.UpdateSecurityStampAsync(u);
+        await Log(disabled ? "UserDisabled" : "UserEnabled", u.UserName!);
+        Notice($"{u.UserName} {(disabled ? "disabled" : "enabled")}.");
+        return RedirectToPage(new { q = Q });
+    }
+}
+
+public class StudentsModel(AdmissionDb db, YearSetting years) : AppPage
+{
+    [BindProperty(SupportsGet = true)] public string? Q { get; set; }
+    public List<Allotment> Found { get; private set; } = [];
+    public List<KreisAdmission.Core.Domain.School> Schools { get; private set; } = [];
+
+    public async Task OnGetAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Q)) return;
+        var q = Q.Trim();
+        var year = await years.GetAsync();
+        Found = await db.Allotments.Include(a => a.Seat).ThenInclude(s => s!.School).Include(a => a.Round)
+            .Where(a => a.Year == year && (a.AllotmentNo == q || a.SatsId == q || a.StudentName.Contains(q)))
+            .OrderBy(a => a.StudentName).Take(100).ToListAsync();
+        Schools = int.TryParse(q, out var code)
+            ? await db.Schools.Where(s => s.Code == code).ToListAsync()
+            : await db.Schools.Where(s => s.Name.Contains(q.ToUpper()) || s.Taluk.Contains(q.ToUpper())).OrderBy(s => s.Name).Take(50).ToListAsync();
+    }
+
+    public async Task<IActionResult> OnGetExportAsync([FromServices] CurrentUser me)
+    {
+        var year = await years.GetAsync();
+        var list = await db.Allotments.Include(a => a.Seat).ThenInclude(s => s!.School).Include(a => a.Round)
+            .Where(a => a.Year == year).OrderBy(a => a.Seat!.SchoolCode).ThenBy(a => a.StudentName).ToListAsync();
+        var sb = new StringBuilder(Csv.Line("YEAR", "ROUND", "ALLOTMENT NO", "STUDENT NAME", "GENDER", "SCHOOL CODE", "SCHOOL NAME", "DISTRICT", "DIVISION",
+            "ALLOTTED CATEGORY", "CATEGORY", "GROUP", "ORIGINAL GROUP", "SUB CATEGORY", "STATUS", "SATS ID", "ADMITTED ON", "LEFT ON", "REASON",
+            "CASTE CERT CHECKED", "INCOME CERT CHECKED", "SPECIAL CERT CHECKED", "PARENT MOBILE", "LAST CHANGE", "CHANGED BY") + "\n");
+        foreach (var a in list)
+        {
+            var s = a.Seat!;
+            sb.AppendLine(Csv.Line(a.Year, a.Round!.Name, a.AllotmentNo, a.StudentName, a.Gender, s.SchoolCode, s.School!.Name, s.School.District, s.School.Division,
+                s.Code, s.ReportCategory, s.Group, s.OriginalGroup, a.SubGroup, a.Status, a.SatsId, a.AdmittedOn?.ToString("yyyy-MM-dd"), a.LeftOn?.ToString("yyyy-MM-dd"), a.Reason,
+                a.CasteCertificateChecked ? "Y" : "N", a.IncomeCertificateChecked ? "Y" : "N", a.SpecialCertificateChecked ? "Y" : "N", a.ParentMobile,
+                a.UpdatedAt.ToString("yyyy-MM-dd HH:mm"), a.UpdatedBy));
+        }
+        db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = (await me.ScopeAsync()).UserName, Action = "ExportedStudents", Entity = "Allotment", EntityId = year, Details = $"{list.Count} students" });
+        await db.SaveChangesAsync();
+        return Csv.File(sb, $"class6-students-{year}-{DateTime.Now:yyyy-MM-dd}.csv");
+    }
+}
+
+public class AuditModel(AdmissionDb db) : AppPage
+{
+    [BindProperty(SupportsGet = true)] public int? School { get; set; }
+    [BindProperty(SupportsGet = true)] public string? Who { get; set; }
+    public List<AuditEntry> Entries { get; private set; } = [];
+
+    public async Task OnGetAsync()
+    {
+        var q = db.Audit.AsQueryable();
+        if (School is not null) q = q.Where(a => a.SchoolCode == School);
+        if (!string.IsNullOrWhiteSpace(Who)) q = q.Where(a => a.User == Who);
+        Entries = await q.OrderByDescending(a => a.At).Take(500).ToListAsync();
+    }
+}

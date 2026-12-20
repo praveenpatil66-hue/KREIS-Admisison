@@ -1,51 +1,75 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@using System.Security.Claims
+@{
+    var role = User.FindFirstValue(AppClaims.Role);
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var kannada = Text.IsKannada;
+}
+<!DOCTYPE html>
+<html lang="@(kannada ? "kn" : "en")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - KreisAdmission.Web</title>
+    <title>@ViewData["Title"] · @T["KREIS Class 6 Admissions"]</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/KreisAdmission.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">KreisAdmission.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - KreisAdmission.Web - <a asp-area="" asp-page="/Privacy">Privacy</a>
+<header class="site-header">
+    <div class="container-xl d-flex flex-wrap align-items-center gap-3 py-2">
+        <a class="brand" href="/">
+            <span class="brand-mark">KREIS</span>
+            <span class="brand-text">@T["Class 6 Admissions"]</span>
+        </a>
+        @if (signedIn)
+        {
+            <nav class="main-nav d-flex flex-wrap gap-1">
+                @if (role == Roles.School)
+                {
+                    <a href="/School">@T["My students"]</a>
+                    <a href="/School/Seats">@T["My seats"]</a>
+                }
+                @if (role is Roles.HeadOffice or Roles.Division or Roles.District)
+                {
+                    <a href="/Dashboard">@T["Dashboard"]</a>
+                    <a href="/Reports/Special">@T["Special categories"]</a>
+                }
+                @if (role == Roles.HeadOffice)
+                {
+                    <a href="/Admin/Students">@T["Find a student"]</a>
+                    <a href="/Admin/Rounds">@T["Allotment rounds"]</a>
+                    <a href="/Admin">@T["Administration"]</a>
+                }
+            </nav>
+        }
+        <div class="ms-auto d-flex align-items-center gap-2">
+            <form method="post" asp-page="/Account/Language" class="m-0">
+                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                <button class="btn btn-sm btn-outline-light" name="lang" value="@(kannada ? "en" : "kn")">@(kannada ? "English" : "ಕನ್ನಡ")</button>
+            </form>
+            @if (signedIn)
+            {
+                <span class="user-name">@User.Identity!.Name</span>
+                <a class="btn btn-sm btn-outline-light" href="/Account/ChangePassword">@T["Password"]</a>
+                <form method="post" asp-page="/Account/Logout" class="m-0">
+                    <button class="btn btn-sm btn-light">@T["Sign out"]</button>
+                </form>
+            }
         </div>
-    </footer>
-
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-
-    @await RenderSectionAsync("Scripts", required: false)
+    </div>
+</header>
+<main class="container-xl py-4">
+    @if ((TempData["Notice"] ?? ViewData["Notice"]) is string notice && notice.Length > 0)
+    {
+        <div class="alert alert-success" role="status">@notice</div>
+    }
+    @if ((TempData["Problem"] ?? ViewData["Problem"]) is string problem && problem.Length > 0)
+    {
+        <div class="alert alert-danger" role="alert">@problem</div>
+    }
+    @RenderBody()
+</main>
+<footer class="container-xl pb-4 small text-muted">
+    @T["Karnataka Residential Educational Institutions Society"] · @T["Student details are confidential. Do not share screenshots or exports."]
+</footer>
 </body>
 </html>

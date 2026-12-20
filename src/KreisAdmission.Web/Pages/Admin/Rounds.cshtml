@@ -1,0 +1,54 @@
+@page
+@model RoundsModel
+@{ ViewData["Title"] = T["Allotment rounds"]; }
+<p><a href="/Admin">← @T["Administration"]</a></p>
+<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+    <h1 class="h3 mb-0">@T["Allotment rounds"] · @Model.Year</h1>
+    <a class="btn btn-sm btn-outline-primary ms-auto" href="@Url.Page("/Admin/Rounds", "Vacant")">@T["Download vacant seats (for the next round)"]</a>
+</div>
+
+<table class="table table-sm align-middle data-table">
+    <thead><tr><th>#</th><th>@T["Round"]</th><th>@T["Imported"]</th><th class="num">@T["Students"]</th><th class="num">@T["Admitted"]</th><th class="num">@T["Waiting"]</th><th>@T["Schools can update"]</th></tr></thead>
+    <tbody>
+    @foreach (var (r, n, adm, wait) in Model.List)
+    {
+        <tr>
+            <td>@r.Number</td>
+            <td>@r.Name<div class="small text-muted">@r.SourceFile</div></td>
+            <td class="small">@r.ImportedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")<br />@r.ImportedBy</td>
+            <td class="num">@n</td><td class="num">@adm</td><td class="num">@wait</td>
+            <td>
+                <form method="post" asp-page-handler="Dates" class="d-flex flex-wrap gap-1 align-items-center">
+                    <input type="hidden" name="id" value="@r.Id" />
+                    <input class="form-control form-control-sm w-auto" type="date" name="opensOn" value="@r.OpensOn.ToString("yyyy-MM-dd")" aria-label="@T["Opens"]" />
+                    <span>–</span>
+                    <input class="form-control form-control-sm w-auto" type="date" name="closesOn" value="@r.ClosesOn.ToString("yyyy-MM-dd")" aria-label="@T["Closes"]" />
+                    <label class="small"><input type="checkbox" name="closed" value="true" @(r.ClosedByHeadOffice ? "checked" : "") /> @T["closed now"]</label>
+                    <button class="btn btn-sm btn-outline-secondary">@T["Save"]</button>
+                    <span class="status @(r.IsOpenOn(Model.Today) ? "status-admitted" : "status-vacant")">@(r.IsOpenOn(Model.Today) ? T["Open"] : T["Closed"])</span>
+                </form>
+            </td>
+        </tr>
+    }
+    @if (Model.List.Count == 0) { <tr><td colspan="7" class="text-muted">@T["No rounds yet."]</td></tr> }
+    </tbody>
+</table>
+
+<h2 class="h5 mt-4">@T["Import a new round"]</h2>
+<p class="small text-muted">@T["Upload the allotment list exported from the online allotment system (.xlsx or .csv). Each student is placed on a vacant seat with the same seat code in the allotted school."]
+<br />@T["Columns needed: ALLOTMENT NO, STUDENT NAME, GENDER, SCHOOL CODE, ALLOTTED CATEGORY. Optional: SPECIAL SUB CATEGORY (A1–E1), SATS ID."]</p>
+<partial name="../Admin/_ImportErrors" model="(Model.Checked, Model.Errors)" />
+<form method="post" asp-page-handler="Import" enctype="multipart/form-data" class="card card-body narrow-form">
+    <label class="form-label" for="RoundName">@T["Round name"]</label>
+    <input class="form-control mb-3" asp-for="RoundName" placeholder="@T.F("Round {0}", Model.List.Count + 1)" />
+    <div class="row g-3 mb-3">
+        <div class="col"><label class="form-label" for="OpensOn">@T["Schools can update from"]</label><input class="form-control" asp-for="OpensOn" type="date" /></div>
+        <div class="col"><label class="form-label" for="ClosesOn">@T["Last date for schools"]</label><input class="form-control" asp-for="ClosesOn" type="date" /></div>
+    </div>
+    <label class="form-label" for="file">@T["Allotment file"]</label>
+    <input class="form-control mb-3" type="file" id="file" name="file" accept=".xlsx,.csv" required />
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" name="action" value="check">@T["Check only"]</button>
+        <button class="btn btn-primary" name="action" value="save">@T["Check and import"]</button>
+    </div>
+</form>
