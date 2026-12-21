@@ -19,8 +19,16 @@ your school's page up to date.
 **My students** lists every student allotted to your school, with the round they came in and
 its last date. Students marked **Waiting** still need a decision from you. Click **Admit** to
 record an admission, or **Did not report** (one click) if the student never came.
-The top of the page shows **Seats filled**, for example 37 / 50. The website never admits more
-students than your school's seats in the seat matrix.
+The top of the page shows how many seats are filled (for example **37 of 50 seats filled**), how
+many days are left in the open round, and a button to **admit the next student**. Next to it,
+**Your seats** shows all your seats as numbered boxes:
+
+- **green**: student admitted; **yellow**: student allotted, waiting for you; **white**: empty;
+- a **dashed purple border** with a letter (A–E) marks a special seat; a **pink bar** marks a girls' seat;
+- click a coloured box to open that student.
+
+If admitted students still have their photo or documents missing, a red button says how many.
+The website never admits more students than your school's seats in the seat matrix.
 
 ### The student joined
 

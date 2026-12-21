@@ -52,6 +52,21 @@ Special seat still vacant after the last special round → converted to regular
 (same category, gender, local/non-local)
 ```
 
+## Dashboards
+
+Each page opens with how many seats are filled, the open round's days left, and who needs a
+follow-up. "Late" means a student still shown as waiting after their round closed.
+
+| Page | Who | What it shows |
+|---|---|---|
+| School home | Principal | Seat map: one numbered box per seat (admitted / waiting / empty, special seats and girls' seats marked), "admit next student", documents missing |
+| District | District officer, or anyone opening a district | Schools to call first (late schools, then most students not recorded, with phone numbers), and one strip of seat blocks per school, least filled first |
+| State | Head office | Districts to follow up first, and a card per division (Belagavi, Bengaluru, Kalaburagi, Mysuru) with each of its districts and their fill bars |
+| Division | Division officer | Table of its districts (no separate design, by decision of 21-12-2026) |
+
+Bars are drawn as SVG or as blocks, never with inline styles, so they work under the strict
+content security policy.
+
 ## Imports
 
 - **Seat matrix** (.xlsx, the sheet "Export Worksheet (edit)" plus "ABSTRACT"): every seat code

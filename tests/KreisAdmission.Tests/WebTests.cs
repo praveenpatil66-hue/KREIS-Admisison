@@ -181,4 +181,45 @@ public sealed class WebTests : IClassFixture<WebTests.Site>
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/School/Student/{id}")).StatusCode);
         Assert.DoesNotContain("TEST STUDENT", await other.GetStringAsync("/School/Print/List"));
     }
+
+    [Fact]
+    public async Task District_and_state_pages_put_late_schools_first()
+    {
+        using (var scope = site.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AdmissionDb>();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var year = await scope.ServiceProvider.GetRequiredService<KreisAdmission.Web.Infrastructure.YearSetting>().GetAsync();
+            foreach (var code in new[] { 903, 904 })
+                db.Schools.Add(new School { Code = code, Name = $"GADAG SCHOOL {code}", District = "GADAG", Division = "BELAGAVI", Taluk = "T", Type = "CO-EDU", Phone = "08372000" + code });
+            // Round 9 was closed by head office with one student at 903 still not recorded: that school is late.
+            var closed = new Round { Year = year, Number = 9, Name = "Round 9", OpensOn = DateOnly.FromDateTime(DateTime.Today).AddDays(-20),
+                ClosesOn = DateOnly.FromDateTime(DateTime.Today).AddDays(-10), ClosedByHeadOffice = true, ImportedBy = "t" };
+            db.Allotments.Add(new Allotment { Year = year, AllotmentNo = "G1", StudentName = "LATE STUDENT", Gender = 'F', Round = closed,
+                Status = AllotmentStatus.Allotted, Seat = new Seat { Year = year, SchoolCode = 903, MatrixNo = 9301, Category = "GM", Gender = 'F', Locality = 'L' } });
+            db.Seats.Add(new Seat { Year = year, SchoolCode = 904, MatrixNo = 9401, Category = "GM", Gender = 'M', Locality = 'L' });
+            await db.SaveChangesAsync();
+            await users.CreateAsync(new AppUser { UserName = "dgadag", Role = Roles.District, District = "GADAG", MustChangePassword = false }, "DistrictPass2027");
+            await users.CreateAsync(new AppUser { UserName = "hotest", Role = Roles.HeadOffice, MustChangePassword = false }, "HeadOffice2027x");
+        }
+
+        var officer = Client();
+        await SignInAsync(officer, "dgadag", "DistrictPass2027");
+        var district = WebUtility.HtmlDecode(await officer.GetStringAsync("/Dashboard"));
+        var callList = Regex.Match(district, "<ol class=\"call-items\">(.*?)</ol>", RegexOptions.Singleline).Groups[1].Value;
+        Assert.Contains("call-late", callList);
+        Assert.Contains("903 GADAG SCHOOL 903", callList);
+        Assert.Contains("tel:08372000903", callList);
+        Assert.DoesNotContain("904", callList); // nothing to chase there
+        Assert.Equal(2, Regex.Matches(district, "class=\"school-strip\"").Count);
+        Assert.Contains("cell cell-late", district);
+
+        var ho = Client();
+        await SignInAsync(ho, "hotest", "HeadOffice2027x");
+        var state = WebUtility.HtmlDecode(await ho.GetStringAsync("/Dashboard"));
+        Assert.Contains("division-card", state);
+        var follow = Regex.Match(state, "<ol class=\"call-items\">(.*?)</ol>", RegexOptions.Singleline).Groups[1].Value;
+        Assert.Matches("call-late\">\\s*<a class=\"call-name\" href=\"/Dashboard\\?district=GADAG\"", follow);
+        Assert.Contains("class=\"bar-late\"", state);
+    }
 }
