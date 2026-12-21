@@ -440,5 +440,17 @@
   "{0} students allotted to special seats are still waiting. Their seats are not converted. If they do not join, convert again later.": "ವಿಶೇಷ ಸೀಟುಗಳಿಗೆ ಹಂಚಿಕೆಯಾದ {0} ವಿದ್ಯಾರ್ಥಿಗಳು ಇನ್ನೂ ಬಾಕಿ ಇದ್ದಾರೆ. ಅವರ ಸೀಟುಗಳನ್ನು ಬದಲಾಯಿಸಿಲ್ಲ. ಅವರು ಸೇರದಿದ್ದರೆ ನಂತರ ಮತ್ತೆ ಬದಲಾಯಿಸಿ.",
   "{0} uploaded.": "{0} ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ.",
   "{0} waiting for you": "{0} ನಿಮ್ಮ ಮಾಹಿತಿಗಾಗಿ ಬಾಕಿ",
-  "…and {0} more.": "…ಮತ್ತು ಇನ್ನೂ {0}."
+  "…and {0} more.": "…ಮತ್ತು ಇನ್ನೂ {0}.",
+  "{0} schools in this district": "ಈ ಜಿಲ್ಲೆಯಲ್ಲಿ {0} ಶಾಲೆಗಳು",
+  "{0} waiting at schools": "{0} ಶಾಲೆಗಳಲ್ಲಿ ಬಾಕಿ",
+  "{0} late": "{0} ತಡ",
+  "{0} closes on {1:dd-MM-yyyy}. Schools must record every student by then.": "{0} {1:dd-MM-yyyy} ರಂದು ಮುಕ್ತಾಯವಾಗುತ್ತದೆ. ಅಷ್ಟರೊಳಗೆ ಶಾಲೆಗಳು ಪ್ರತಿ ವಿದ್ಯಾರ್ಥಿಯ ಮಾಹಿತಿ ದಾಖಲಿಸಬೇಕು.",
+  "{0} did not join, {1} left after admission": "{0} ಸೇರಿಲ್ಲ, {1} ಪ್ರವೇಶದ ನಂತರ ಬಿಟ್ಟಿದ್ದಾರೆ",
+  "Schools to call first": "ಮೊದಲು ಕರೆ ಮಾಡಬೇಕಾದ ಶಾಲೆಗಳು",
+  "No school needs a call now. Every allotted student is recorded, or no round is open.": "ಈಗ ಯಾವ ಶಾಲೆಗೂ ಕರೆ ಮಾಡುವ ಅಗತ್ಯವಿಲ್ಲ. ಹಂಚಿಕೆಯಾದ ಎಲ್ಲ ವಿದ್ಯಾರ್ಥಿಗಳ ಮಾಹಿತಿ ದಾಖಲಾಗಿದೆ, ಅಥವಾ ಯಾವುದೇ ಸುತ್ತು ತೆರೆದಿಲ್ಲ.",
+  "{0} students still waiting after the round closed": "ಸುತ್ತು ಮುಗಿದರೂ {0} ವಿದ್ಯಾರ್ಥಿಗಳು ಬಾಕಿ",
+  "{0} students not yet recorded": "{0} ವಿದ್ಯಾರ್ಥಿಗಳ ಮಾಹಿತಿ ಇನ್ನೂ ದಾಖಲಾಗಿಲ್ಲ",
+  "Your schools": "ನಿಮ್ಮ ಶಾಲೆಗಳು",
+  "Least filled first. Each block is one seat.": "ಕಡಿಮೆ ಭರ್ತಿಯಾದ ಶಾಲೆಗಳು ಮೊದಲು. ಪ್ರತಿ ಚೌಕ ಒಂದು ಸೀಟು.",
+  "{0} without documents": "{0} ದಾಖಲೆಗಳಿಲ್ಲ"
 }

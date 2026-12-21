@@ -193,3 +193,48 @@ a.seat:focus-visible { outline-color: var(--kreis-blue); }
     .seat-hero { border: 0; padding: 0; }
     .seat-admitted, .seat-waiting, .seat-group { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* District officer's page: call list and one strip per school */
+.district-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); }
+.dot-late { background: var(--bad); }
+.district-facts { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0; font-size: .875rem; color: #5a6475; }
+.call-list { border-left: 1px solid #dde2ea; padding-left: 1.5rem; }
+.call-items { list-style: none; padding: 0; margin: 0; counter-reset: call; }
+.call-items li { counter-increment: call; display: grid; grid-template-columns: 1.6rem 1fr auto; column-gap: .5rem; padding: .55rem 0; border-top: 1px solid #edf0f4; }
+.call-items li:first-child { border-top: 0; }
+.call-items li::before { content: counter(call); grid-row: span 2; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #e3e8f0; color: #3b4556; font-size: .75rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.call-late::before { background: var(--bad) !important; color: #fff !important; }
+.call-name { font-weight: 600; text-decoration: none; }
+.call-why { grid-column: 2; font-size: .8rem; color: #5a6475; }
+.call-late .call-why { color: var(--bad); }
+.call-phone { grid-column: 3; grid-row: 1 / span 2; align-self: center; white-space: nowrap; font-variant-numeric: tabular-nums; text-decoration: none; padding: .25rem .6rem; border: 1px solid #c3cad6; border-radius: 999px; font-size: .85rem; }
+.strip-legend { list-style: none; padding: 0; margin: 0 0 .5rem; display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .8rem; color: #5a6475; }
+.strip-legend li { display: flex; align-items: center; gap: .35rem; }
+.strip-legend .cell { width: .8rem; height: .8rem; flex: none; }
+.school-strips { list-style: none; padding: 0; margin: 0 0 1.5rem; background: #fff; border: 1px solid #dde2ea; border-radius: 10px; }
+.school-strip { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) minmax(0, 13rem); gap: 1rem; align-items: center; padding: .55rem 1rem; border-top: 1px solid #edf0f4; }
+.school-strip:first-child { border-top: 0; }
+.strip-name a { font-weight: 600; text-decoration: none; }
+.strip-name { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.strip-name > a:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-phone { font-size: .78rem; font-weight: 400 !important; color: #5a6475; font-variant-numeric: tabular-nums; }
+.strip { display: flex; gap: 2px; height: 1.1rem; }
+.cell { flex: 1 1 0; min-width: 0; border-radius: 2px; display: inline-block; }
+.cell-admitted { background: var(--ok); }
+.cell-waiting { background: #f6c444; }
+.cell-late { background: var(--bad); }
+.cell-vacant { background: #fff; box-shadow: inset 0 0 0 1px #c3cad6; }
+.strip-nums { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.strip-fill { font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; min-width: 3.5rem; }
+.strip-fill small { font-weight: 400; color: #5a6475; }
+@media (max-width: 900px) {
+    .district-hero { grid-template-columns: 1fr; }
+    .call-list { border-left: 0; padding-left: 0; border-top: 1px solid #dde2ea; padding-top: 1rem; }
+    .school-strip { grid-template-columns: 1fr; gap: .35rem; }
+}
+@media print {
+    .cell, .call-items li::before, .badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .school-strip { break-inside: avoid; }
+}
+.badge-late { background: var(--bad); color: #fff; }
+.badge-docs { background: var(--bad-bg); color: var(--bad); border: 1px solid #f1b8b8; font-weight: 600; }

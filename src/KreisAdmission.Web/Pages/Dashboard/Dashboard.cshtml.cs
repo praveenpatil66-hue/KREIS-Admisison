@@ -9,8 +9,14 @@ using ReportService = KreisAdmission.Core.Services.Reports;
 
 namespace KreisAdmission.Web.Pages.Dashboard;
 
-public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, ReportService reports, Text t) : AppPage
+public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, ReportService reports, Text t, TimeProvider clock) : AppPage
 {
+    /// <summary>One school on the district page: its counts, contact and what needs chasing.</summary>
+    public sealed record SchoolLine(Tally Tally, KreisAdmission.Core.Domain.School School, int DocsMissing)
+    {
+        public int WaitingInTime => Tally.Allotted - Tally.Overdue;
+    }
+
     [BindProperty(SupportsGet = true)] public string? Division { get; set; }
     [BindProperty(SupportsGet = true)] public string? District { get; set; }
 
@@ -24,6 +30,17 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, Repor
     public List<Round> Rounds { get; private set; } = [];
     public List<(KreisAdmission.Core.Domain.School School, int Waiting)> OverdueSchools { get; private set; } = [];
     public int ConvertedSeats { get; private set; }
+    public List<SchoolLine> SchoolLines { get; private set; } = [];
+    public Round? OpenRound { get; private set; }
+    public DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+    public int DaysLeft => OpenRound is null ? 0 : OpenRound.ClosesOn.DayNumber - Today.DayNumber;
+    public int DocsMissing => SchoolLines.Sum(l => l.DocsMissing);
+
+    /// <summary>Schools the officer should phone first: late ones, then those with most students still to record.</summary>
+    public List<SchoolLine> ToCall => SchoolLines
+        .Where(l => l.Tally.Overdue > 0 || (OpenRound is not null && l.WaitingInTime > 0))
+        .OrderByDescending(l => l.Tally.Overdue).ThenByDescending(l => l.WaitingInTime).ThenBy(l => l.School.Code)
+        .Take(6).ToList();
 
     private async Task<List<SeatFact>> LoadAsync()
     {
@@ -60,7 +77,23 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, Repor
             .GroupBy(f => f.SchoolCode).ToDictionary(g => g.Key, g => g.Count());
         var schools = await db.Schools.Where(s => overdueBySchool.Keys.Contains(s.Code)).ToListAsync();
         OverdueSchools = schools.Select(s => (s, overdueBySchool[s.Code])).OrderByDescending(x => x.Item2).ToList();
+        OpenRound = Rounds.Where(r => r.IsOpenOn(Today)).OrderBy(r => r.ClosesOn).FirstOrDefault();
+        if (Level == "School") await LoadSchoolLinesAsync();
         return Page();
+    }
+
+    private async Task LoadSchoolLinesAsync()
+    {
+        var codes = Rows.Select(r => int.Parse(r.Key)).ToList();
+        var schools = await db.Schools.Where(s => codes.Contains(s.Code)).ToDictionaryAsync(s => s.Code);
+        var admitted = await db.Allotments.Include(a => a.Seat).Include(a => a.Files)
+            .Where(a => a.Year == Year && a.Status == AllotmentStatus.Admitted && codes.Contains(a.Seat!.SchoolCode))
+            .ToListAsync();
+        var missing = admitted.GroupBy(a => a.Seat!.SchoolCode).ToDictionary(g => g.Key, g => g.Count(a =>
+            StudentFiles.ExpectedDocuments(a.Seat!).Prepend(FileKind.Photo).Any(k => a.Files.All(f => f.Kind != k))));
+        SchoolLines = Rows.Where(r => schools.ContainsKey(int.Parse(r.Key)))
+            .Select(r => new SchoolLine(r, schools[int.Parse(r.Key)], missing.GetValueOrDefault(int.Parse(r.Key))))
+            .OrderBy(l => l.Tally.FillPercent).ThenBy(l => l.School.Code).ToList();
     }
 
     public async Task<IActionResult> OnGetCsvAsync()

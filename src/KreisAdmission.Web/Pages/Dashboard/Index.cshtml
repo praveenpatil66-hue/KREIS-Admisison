@@ -19,53 +19,148 @@
     </div>
 </div>
 
-<partial name="_TallyTiles" model="Model.Total" />
-
-@if (Model.Rounds.Count == 0)
+@if (Model.Level == "School")
 {
-    <div class="alert alert-info">@T["No allotment round has been imported for this year yet. Seats are shown; admissions will appear once head office imports round 1."]</div>
-}
-
-<div class="row g-4">
-    <div class="col-xl-7">
-        <h2 class="h5">@(Model.Level switch { "School" => T["Schools"], "District" => T["Districts"], _ => T["Divisions"] })</h2>
-        <table class="table table-sm align-middle data-table">
-            <thead><tr><th></th><th class="num">@T["Seats"]</th><th class="num">@T["Admitted"]</th><th class="num">@T["Waiting"]</th><th class="num">@T["Overdue"]</th><th class="num">@T["Vacant"]</th><th class="num">@T["Filled"]</th></tr></thead>
-            <tbody>
-            @foreach (var r in Model.Rows)
+    var tot = Model.Total;
+    var toCall = Model.ToCall;
+    <section class="seat-hero district-hero mb-4">
+        <div>
+            <p class="fill-line">@Html.Raw(T.F("{0} of {1} seats filled", $"<strong class=\"fill-num\">{tot.Admitted:N0}</strong>", tot.Seats.ToString("N0")))</p>
+            <p class="text-muted mb-2">@T.F("{0} schools in this district", Model.SchoolLines.Count)</p>
+            <ul class="fill-counts">
+                <li><span class="dot dot-admitted"></span>@T.F("{0} admitted", tot.Admitted.ToString("N0"))</li>
+                <li><span class="dot dot-waiting"></span>@T.F("{0} waiting at schools", (tot.Allotted - tot.Overdue).ToString("N0"))</li>
+                @if (tot.Overdue > 0) { <li><span class="dot dot-late"></span>@T.F("{0} late", tot.Overdue.ToString("N0"))</li> }
+                <li><span class="dot dot-vacant"></span>@T.F("{0} empty", tot.Vacant.ToString("N0"))</li>
+            </ul>
+            @if (Model.OpenRound is { } openRound)
             {
-                <tr class="@(r.Overdue > 0 ? "row-overdue" : "")">
-                    <td><a href="@Model.RowLink(r)">@r.Label</a></td>
-                    <td class="num">@r.Seats</td><td class="num">@r.Admitted</td><td class="num">@r.Allotted</td>
-                    <td class="num">@r.Overdue</td><td class="num">@r.Vacant</td>
-                    <td class="num"><span class="bar"><span class="bar-fill bar-@((int)Math.Min(100, Math.Round(r.FillPercent / 10) * 10))"></span></span> @r.FillPercent%</td>
-                </tr>
+                <p class="deadline @(Model.DaysLeft <= 3 ? "deadline-soon" : "")">
+                    <span class="deadline-days">@(Model.DaysLeft == 0 ? T["Today is the last day"] : T.F("{0} days left", Model.DaysLeft))</span>
+                    <span>@T.F("{0} closes on {1:dd-MM-yyyy}. Schools must record every student by then.", openRound.Name, openRound.ClosesOn)</span>
+                </p>
             }
-            </tbody>
-            <tfoot><tr><th>@T["Total"]</th><th class="num">@Model.Total.Seats</th><th class="num">@Model.Total.Admitted</th><th class="num">@Model.Total.Allotted</th><th class="num">@Model.Total.Overdue</th><th class="num">@Model.Total.Vacant</th><th class="num">@Model.Total.FillPercent%</th></tr></tfoot>
-        </table>
-    </div>
-    <div class="col-xl-5">
-        <h2 class="h5">@T["Schools that have not updated"]</h2>
-        @if (Model.OverdueSchools.Count == 0)
-        {
-            <p class="text-muted">@T["None. Every allotted student in a closed round has been recorded."]</p>
-        }
-        else
-        {
-            <p class="small text-muted">@T["These schools still have students marked 'waiting' after the round closed."]</p>
-            <table class="table table-sm data-table">
-                <thead><tr><th>@T["School"]</th><th>@T["District"]</th><th>@T["Phone"]</th><th class="num">@T["Waiting"]</th></tr></thead>
-                <tbody>
-                @foreach (var (s, n) in Model.OverdueSchools.Take(50))
+            else if (Model.Rounds.Count == 0)
+            {
+                <p class="deadline">@T["No allotment round has been imported for this year yet. Seats are shown; admissions will appear once head office imports round 1."]</p>
+            }
+            else
+            {
+                <p class="deadline">@T["No round is open now. Head office will announce the next round."]</p>
+            }
+            <p class="district-facts">
+                @if (Model.DocsMissing > 0) { <span>@T.F("{0} admitted students have photo or documents missing", Model.DocsMissing)</span> }
+                @if (Model.ConvertedSeats > 0) { <span>@T.F("{0} special seats have been converted to regular.", Model.ConvertedSeats)</span> }
+                <span>@T.F("{0} did not join, {1} left after admission", tot.NotJoined, tot.Left)</span>
+            </p>
+        </div>
+        <div class="call-list">
+            <h2 class="h6">@T["Schools to call first"]</h2>
+            @if (toCall.Count == 0)
+            {
+                <p class="text-muted small mb-0">@T["No school needs a call now. Every allotted student is recorded, or no round is open."]</p>
+            }
+            else
+            {
+                <ol class="call-items">
+                @foreach (var l in toCall)
                 {
-                    <tr class="row-overdue"><td><a href="@Url.Page("/Dashboard/School", new { code = s.Code })">@s.Code @s.Name</a></td><td>@s.District</td><td>@s.Phone</td><td class="num">@n</td></tr>
+                    <li class="@(l.Tally.Overdue > 0 ? "call-late" : "")">
+                        <a class="call-name" href="@Url.Page("/Dashboard/School", new { code = l.School.Code })">@l.School.Code @l.School.Name</a>
+                        <span class="call-why">@(l.Tally.Overdue > 0 ? T.F("{0} students still waiting after the round closed", l.Tally.Overdue) : T.F("{0} students not yet recorded", l.WaitingInTime))</span>
+                        @if (!string.IsNullOrWhiteSpace(l.School.Phone))
+                        {
+                            <a class="call-phone" href="tel:@l.School.Phone">@l.School.Phone</a>
+                        }
+                    </li>
+                }
+                </ol>
+            }
+        </div>
+    </section>
+
+    <h2 class="h5">@T["Your schools"]</h2>
+    <p class="small text-muted">@T["Least filled first. Each block is one seat."]</p>
+    <ul class="strip-legend">
+        <li><span class="cell cell-admitted"></span>@T["Admitted"]</li>
+        <li><span class="cell cell-waiting"></span>@T["Waiting"]</li>
+        <li><span class="cell cell-late"></span>@T["Waiting after round closed"]</li>
+        <li><span class="cell cell-vacant"></span>@T["Vacant"]</li>
+    </ul>
+    <ol class="school-strips">
+    @foreach (var l in Model.SchoolLines)
+    {
+        var t = l.Tally;
+        <li class="school-strip">
+            <div class="strip-name">
+                <a href="@Url.Page("/Dashboard/School", new { code = l.School.Code })">@l.School.Code @l.School.Name</a>
+                @if (!string.IsNullOrWhiteSpace(l.School.Phone)) { <a class="strip-phone" href="tel:@l.School.Phone">@l.School.Phone</a> }
+            </div>
+            <div class="strip" role="img" aria-label="@T.F("{0} of {1} seats filled", t.Admitted, t.Seats)">
+                @for (var i = 0; i < t.Admitted; i++) { <span class="cell cell-admitted"></span> }
+                @for (var i = 0; i < t.Overdue; i++) { <span class="cell cell-late"></span> }
+                @for (var i = 0; i < l.WaitingInTime; i++) { <span class="cell cell-waiting"></span> }
+                @for (var i = 0; i < t.Vacant; i++) { <span class="cell cell-vacant"></span> }
+            </div>
+            <div class="strip-nums">
+                <span class="strip-fill">@t.Admitted<small>/@t.Seats</small></span>
+                @if (t.Overdue > 0) { <span class="badge badge-late">@T.F("{0} late", t.Overdue)</span> }
+                @if (l.DocsMissing > 0) { <span class="badge badge-docs">@T.F("{0} without documents", l.DocsMissing)</span> }
+            </div>
+        </li>
+    }
+    </ol>
+}
+else
+{
+<partial name="_TallyTiles" model="Model.Total" />
+    
+    @if (Model.Rounds.Count == 0)
+    {
+        <div class="alert alert-info">@T["No allotment round has been imported for this year yet. Seats are shown; admissions will appear once head office imports round 1."]</div>
+    }
+    
+    <div class="row g-4">
+        <div class="col-xl-7">
+            <h2 class="h5">@(Model.Level switch { "School" => T["Schools"], "District" => T["Districts"], _ => T["Divisions"] })</h2>
+            <table class="table table-sm align-middle data-table">
+                <thead><tr><th></th><th class="num">@T["Seats"]</th><th class="num">@T["Admitted"]</th><th class="num">@T["Waiting"]</th><th class="num">@T["Overdue"]</th><th class="num">@T["Vacant"]</th><th class="num">@T["Filled"]</th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr class="@(r.Overdue > 0 ? "row-overdue" : "")">
+                        <td><a href="@Model.RowLink(r)">@r.Label</a></td>
+                        <td class="num">@r.Seats</td><td class="num">@r.Admitted</td><td class="num">@r.Allotted</td>
+                        <td class="num">@r.Overdue</td><td class="num">@r.Vacant</td>
+                        <td class="num"><span class="bar"><span class="bar-fill bar-@((int)Math.Min(100, Math.Round(r.FillPercent / 10) * 10))"></span></span> @r.FillPercent%</td>
+                    </tr>
                 }
                 </tbody>
+                <tfoot><tr><th>@T["Total"]</th><th class="num">@Model.Total.Seats</th><th class="num">@Model.Total.Admitted</th><th class="num">@Model.Total.Allotted</th><th class="num">@Model.Total.Overdue</th><th class="num">@Model.Total.Vacant</th><th class="num">@Model.Total.FillPercent%</th></tr></tfoot>
             </table>
-        }
+        </div>
+        <div class="col-xl-5">
+            <h2 class="h5">@T["Schools that have not updated"]</h2>
+            @if (Model.OverdueSchools.Count == 0)
+            {
+                <p class="text-muted">@T["None. Every allotted student in a closed round has been recorded."]</p>
+            }
+            else
+            {
+                <p class="small text-muted">@T["These schools still have students marked 'waiting' after the round closed."]</p>
+                <table class="table table-sm data-table">
+                    <thead><tr><th>@T["School"]</th><th>@T["District"]</th><th>@T["Phone"]</th><th class="num">@T["Waiting"]</th></tr></thead>
+                    <tbody>
+                    @foreach (var (s, n) in Model.OverdueSchools.Take(50))
+                    {
+                        <tr class="row-overdue"><td><a href="@Url.Page("/Dashboard/School", new { code = s.Code })">@s.Code @s.Name</a></td><td>@s.District</td><td>@s.Phone</td><td class="num">@n</td></tr>
+                    }
+                    </tbody>
+                </table>
+            }
+        </div>
     </div>
-</div>
+}
 
 <h2 class="h5 mt-4">@T["Seats and admissions by category"]</h2>
 <p class="small text-muted">@T["Each cell shows admitted / seats. Special seats are counted under their group in the seat matrix, including any later converted to regular."]
