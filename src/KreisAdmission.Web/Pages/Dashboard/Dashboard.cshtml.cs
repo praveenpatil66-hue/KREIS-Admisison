@@ -92,6 +92,7 @@ public class SchoolModel(AdmissionDb db, CurrentUser me, YearSetting years, Repo
     public List<Allotment> Students { get; private set; } = [];
     public List<AppUser> Logins { get; private set; } = [];
     public int DocumentsMissing { get; private set; }
+    public Dictionary<int, int> SeatNo { get; private set; } = [];
 
     /// <summary>Photo and documents this student should have but the school has not uploaded.</summary>
     public IEnumerable<FileKind> Missing(Allotment a) =>
@@ -110,6 +111,7 @@ public class SchoolModel(AdmissionDb db, CurrentUser me, YearSetting years, Repo
             .Where(a => a.Year == Year && a.Seat!.SchoolCode == Code)
             .OrderBy(a => a.Status).ThenBy(a => a.StudentName).ToListAsync();
         Logins = await db.Users.Where(u => u.SchoolCode == Code).ToListAsync();
+        SeatNo = await SeatNumbers.ForSchoolsAsync(db, Year, [Code]);
         DocumentsMissing = Students.Where(a => a.Status == AllotmentStatus.Admitted).Sum(a => Missing(a).Count());
         db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = Scope.UserName, Action = "ViewedStudents", Entity = "School", EntityId = Code.ToString(), SchoolCode = Code });
         await db.SaveChangesAsync();

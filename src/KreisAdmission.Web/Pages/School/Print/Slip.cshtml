@@ -10,7 +10,7 @@
         <partial name="_SheetHead" model="Model" />
         <div class="slip-top">
             <div class="slip-seat">
-                <div class="slip-seat-no">@T.F("Seat {0} of {1}", l.Seat.MatrixNo, Model.TotalSeats)</div>
+                <div class="slip-seat-no">@T.F("Seat {0} of {1}", Model.No(l.Seat), Model.TotalSeats)</div>
                 <div><code class="fs-5">@l.Seat.Code</code></div>
                 <div class="small">@T.SeatMeaning(l.Seat.Code)</div>
                 @if (l.Seat.OriginalCode is not null) { <div class="small">@Model.ConvertedNote(l.Seat)</div> }

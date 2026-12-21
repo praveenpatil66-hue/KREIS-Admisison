@@ -47,6 +47,7 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, TimeP
     public List<Allotment> Students { get; private set; } = [];
     public List<Round> Rounds { get; private set; } = [];
     public int Seats { get; private set; }
+    public Dictionary<int, int> SeatNo { get; private set; } = [];
     public DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
     [BindProperty(SupportsGet = true)] public string Show { get; set; } = "waiting";
 
@@ -54,7 +55,8 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, TimeP
     {
         if (!await LoadSchoolAsync()) return Scope.IsHeadOffice ? RedirectToPage("/Admin/Students") : NotFound();
         Rounds = await Db.Rounds.Where(r => r.Year == Year).OrderBy(r => r.Number).ToListAsync();
-        Seats = await Db.Seats.CountAsync(s => s.Year == Year && s.SchoolCode == School.Code);
+        SeatNo = await SeatNumbers.ForSchoolsAsync(Db, Year, [School.Code]);
+        Seats = SeatNo.Count;
         Students = await Db.Allotments.Include(a => a.Seat).Include(a => a.Round).Include(a => a.Files)
             .Where(a => a.Year == Year && a.Seat!.SchoolCode == School.Code)
             .OrderBy(a => a.Status).ThenBy(a => a.Round!.Number).ThenBy(a => a.StudentName)
@@ -97,6 +99,7 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
     public bool HasLiveCode { get; private set; }
     public string? OtpSentTo { get; private set; }
     public int SeatsInSchool { get; private set; }
+    public int SeatNo { get; private set; }
     public DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
     public bool RoundOpen => Student.Round!.IsOpenOn(Today);
     public bool CanEdit => Scope.IsHeadOffice || (Scope.IsSchool && RoundOpen);
@@ -149,7 +152,9 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
             .OrderByDescending(r => r.RequestedAt).FirstOrDefaultAsync();
         var now = clock.GetUtcNow().UtcDateTime;
         HasLiveCode = await Db.AdmissionOtps.AnyAsync(o => o.AllotmentId == s.Id && o.UsedAt == null && o.ExpiresAt > now);
-        SeatsInSchool = await Db.Seats.CountAsync(x => x.Year == s.Year && x.SchoolCode == School.Code);
+        var numbers = await SeatNumbers.ForSchoolsAsync(Db, s.Year, [School.Code]);
+        SeatsInSchool = numbers.Count;
+        SeatNo = numbers[s.SeatId];
         return true;
     }
 

@@ -9,7 +9,7 @@
     @foreach (var l in Model.Lines)
     {
         <tr>
-            <td>@l.Seat.MatrixNo</td><td><code>@l.Seat.Code</code></td>
+            <td>@Model.No(l.Seat)</td><td><code>@l.Seat.Code</code></td>
             <td>@T.SeatMeaning(l.Seat.Code)@if (l.Seat.OriginalCode is not null) {<div class="small">@Model.ConvertedNote(l.Seat)</div>}</td>
             <td>@l.Holder?.AllotmentNo</td><td>@l.Holder?.StudentName</td>
             <td>@(l.Holder is null ? T["Vacant"] : T.Status(l.Holder.Status))</td>

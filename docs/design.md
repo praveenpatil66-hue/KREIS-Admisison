@@ -27,7 +27,17 @@ last four digits. Every change, and every officer view of a school's student lis
 - **Round**: number, name, opening and closing date set by head office, closed flag.
 - **Allotment**: one student allotted to one seat in one round: allotment number, name, gender,
   special sub-category (A1–E1), status, SATS ID, admission date, certificates checked,
-  parent's mobile, reason, date left.
+  parent's mobile, reason, date left; the student profile (date of birth, father's, mother's and
+  guardian's names, guardian's mobile, address, caste and income certificate numbers, annual
+  income), the principal's declaration, how the admission was confirmed (parent OTP, head office
+  code or head office), hostel joining date and TC.
+- **StudentFile**: one current file per student and kind (photo, caste, income, special-category,
+  TC, birth certificate). Files are on disk outside the website folder; the table has the name,
+  type, size and who uploaded it.
+- **AdmissionOtp / OtpRequest**: OTPs sent to parents and codes issued by head office (hashes
+  only), and schools' requests for a head office code.
+- **Seat conversions**: a converted seat keeps `OriginalGroup`, when, by whom and after which round,
+  so its from-tag → to-tag is always known.
 - **Audit**: who did what and when, with before → after.
 
 A seat is *held* while it has an allotment that is Allotted or Admitted; otherwise it is vacant.
@@ -60,12 +70,21 @@ Special seat still vacant after the last special round → converted to regular
 - Income certificate: always required. Caste certificate: required except for GM.
   Special-category certificate: required for a special (A–E) seat.
 - Admission date: not in the future, not before the round opened.
+- Required to admit: date of birth (age 5–20, not after admission), parents' and guardian's names,
+  guardian's mobile, full address with PIN, certificate numbers, annual income, photo, declaration.
+  Document scans are optional at admission and can be added during the year; missing ones are shown.
+- Confirmation: an OTP sent to the parent's mobile (6 digits, 10 minutes, 3 tries, resend after
+  60 s, 5 a day), or a head office code (once, that student only, 24 hours, reason required).
+  Head office itself can admit without an OTP.
+- A school never has more students holding seats than its seats in the seat matrix (one per seat).
 - Open question, to decide later: whether the website should also hold the number of applications
   received (today it starts at allotment; applications are in the allotment system).
 
 ## Technology
 
 ASP.NET Core 8 Razor Pages, Entity Framework Core 8, ASP.NET Core Identity, ClosedXML.
-SQL Server on the KREIS IIS server; SQLite for development and tests. The tables are created on
-first start. English and Kannada: `src/KreisAdmission.Web/Resources/kn.json` maps each English
+SQL Server on the KREIS IIS server; SQLite for development and tests. On SQL Server the tables are
+created and updated by EF Core migrations (`src/KreisAdmission.Core/Data/Migrations`); to add one:
+`dotnet ef migrations add <Name> -o Data/Migrations` in `src/KreisAdmission.Core`, then refresh
+`deploy/database-script.sql` with `dotnet ef migrations script --idempotent`. SQLite is created directly. English and Kannada: `src/KreisAdmission.Web/Resources/kn.json` maps each English
 screen text to Kannada; anything missing shows in English.

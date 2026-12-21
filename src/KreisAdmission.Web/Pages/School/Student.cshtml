@@ -32,7 +32,7 @@
             <dl class="facts mt-3">
                 <dt>@T["Allotment no."]</dt><dd>@a.AllotmentNo</dd>
                 <dt>@T["Round"]</dt><dd>@a.Round!.Name (@a.Round.OpensOn.ToString("dd-MM-yyyy") – @a.Round.ClosesOn.ToString("dd-MM-yyyy"))</dd>
-                <dt>@T["Seat"]</dt><dd>@T.F("Seat {0} of {1}", seat.MatrixNo, Model.SeatsInSchool) · <code>@seat.Code</code><br /><span class="small text-muted">@T.SeatMeaning(seat.Code)</span></dd>
+                <dt>@T["Seat"]</dt><dd>@T.F("Seat {0} of {1}", Model.SeatNo, Model.SeatsInSchool) · <code>@seat.Code</code><br /><span class="small text-muted">@T.SeatMeaning(seat.Code)</span></dd>
                 @if (seat.OriginalCode is { } was)
                 {
                     <dt>@T["Converted"]</dt><dd class="small">@T.F("from {0} to {1} on {2:dd-MM-yyyy}", was, seat.Code, seat.ConvertedAt)</dd>

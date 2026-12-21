@@ -18,6 +18,9 @@ public abstract class SheetPage(AdmissionDb db, CurrentUser me, YearSetting year
 {
     protected Text T => t;
     public List<SeatLine> Lines { get; private set; } = [];
+    private Dictionary<int, int> _numbers = [];
+    /// <summary>The seat's number within this school (1 to the school's seat count).</summary>
+    public int No(Seat s) => _numbers[s.Id];
     public int TotalSeats => Lines.Count;
     public int Admitted => Lines.Count(l => l.State == SeatState.Admitted);
     public DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
@@ -29,6 +32,7 @@ public abstract class SheetPage(AdmissionDb db, CurrentUser me, YearSetting year
         if (withFiles) q = q.Include(s => s.Allotments).ThenInclude(a => a.Files);
         var seats = await q.AsSplitQuery().OrderBy(s => s.MatrixNo).ToListAsync();
         Lines = seats.Select(s => new SeatLine(s, s.Allotments.Where(a => a.HoldsSeat).OrderBy(a => a.Id).FirstOrDefault())).ToList();
+        _numbers = SeatNumbers.Number(seats.Select(s => (s.Id, s.SchoolCode, s.MatrixNo)));
         ViewData["Back"] = Link("/School/Reports");
         return true;
     }
@@ -64,7 +68,7 @@ public class ListModel(AdmissionDb db, CurrentUser me, YearSetting years, TimePr
              T["Admitted on"], T["Round"], T["Joined the hostel on"], T["TC number"]],
             Students.Select(l => l.Holder!).Select(a => new object?[]
             {
-                a.Seat!.MatrixNo, a.Seat.Code.ToString(), T.SeatMeaning(a.Seat.Code), a.AllotmentNo, a.StudentName, T.Gender(a.Gender), a.SatsId, a.DateOfBirth,
+                No(a.Seat!), a.Seat!.Code.ToString(), T.SeatMeaning(a.Seat!.Code), a.AllotmentNo, a.StudentName, T.Gender(a.Gender), a.SatsId, a.DateOfBirth,
                 a.FatherName, a.MotherName, a.ParentMobile, a.GuardianName, a.GuardianMobile,
                 string.Join(", ", new[] { a.AddressLine, a.Village, a.Taluk, a.AddressDistrict }.Where(x => !string.IsNullOrEmpty(x))), a.Pin,
                 a.CasteCertificateNo, a.IncomeCertificateNo, a.AnnualIncome, a.AdmittedOn, a.Round?.Name, a.HostelJoinedOn, a.TcReceived ? a.TcNumber : null,
@@ -90,7 +94,7 @@ public class VacanciesModel(AdmissionDb db, CurrentUser me, YearSetting years, T
         if (!await LoadSheetAsync()) return NotFound();
         return Excel.File($"{T["Vacant seats"]} · {School.Code} {School.Name} · {Year}",
             [T["Seat no."], T["Seat tag"], T["Category"], T["Gender"], T["Local"], T["Seat type"], T["Converted"]],
-            Vacant.Select(l => new object?[] { l.Seat.MatrixNo, l.Seat.Code.ToString(), l.Seat.ReportCategory, T.SeatGender(l.Seat.Gender),
+            Vacant.Select(l => new object?[] { No(l.Seat), l.Seat.Code.ToString(), l.Seat.ReportCategory, T.SeatGender(l.Seat.Gender),
                 T.Locality(l.Seat.Locality), T.Group(l.Seat.Group), ConvertedNote(l.Seat) }), FileName("vacant-seats"));
     }
 }
@@ -109,7 +113,7 @@ public class RegisterModel(AdmissionDb db, CurrentUser me, YearSetting years, Ti
         if (!await LoadSheetAsync()) return NotFound();
         return Excel.File($"{T["Seat register"]} · {School.Code} {School.Name} · {Year}",
             [T["Seat no."], T["Seat tag"], T["Seat meaning"], T["Allotment no."], T["Student"], T["Status"], T["Converted"]],
-            Lines.Select(l => new object?[] { l.Seat.MatrixNo, l.Seat.Code.ToString(), T.SeatMeaning(l.Seat.Code), l.Holder?.AllotmentNo,
+            Lines.Select(l => new object?[] { No(l.Seat), l.Seat.Code.ToString(), T.SeatMeaning(l.Seat.Code), l.Holder?.AllotmentNo,
                 l.Holder?.StudentName, l.Holder is null ? T["Vacant"] : T.Status(l.Holder.Status), ConvertedNote(l.Seat) }), FileName("seat-register"));
     }
 }

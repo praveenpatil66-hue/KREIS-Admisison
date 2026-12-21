@@ -115,7 +115,7 @@ public sealed class WebTests : IClassFixture<WebTests.Site>
                 db.Schools.Add(new School { Code = code, Name = $"TEST SCHOOL {code}", District = "BAGALKOTE", Division = "BELAGAVI", Taluk = "T", Type = "CO-EDU" });
                 await users.CreateAsync(new AppUser { UserName = $"s{code}", Role = Roles.School, SchoolCode = code, MustChangePassword = false }, "SchoolPass2027");
             }
-            var seat = new Seat { Year = year, SchoolCode = 901, MatrixNo = 1, Category = "GM", Gender = 'M', Locality = 'L' };
+            var seat = new Seat { Year = year, SchoolCode = 901, MatrixNo = 9159, Category = "GM", Gender = 'M', Locality = 'L' };
             var round = new Round { Year = year, Number = 1, Name = "Round 1", OpensOn = DateOnly.FromDateTime(DateTime.Today), ClosesOn = DateOnly.FromDateTime(DateTime.Today).AddDays(7), ImportedBy = "t" };
             var a = new Allotment { Year = year, AllotmentNo = "W1", StudentName = "TEST STUDENT", Gender = 'M', Seat = seat, Round = round,
                 Status = AllotmentStatus.Admitted, AdmittedOn = DateOnly.FromDateTime(DateTime.Today), SatsId = "123456789", ParentMobile = "9845012345" };
@@ -163,6 +163,9 @@ public sealed class WebTests : IClassFixture<WebTests.Site>
         }
         var slip = await own.GetStringAsync($"/School/Print/Slip/{id}");
         Assert.Contains("TEST STUDENT", slip);
+        // The seat's number in the school ("Seat 1 of 1"; the page is in Kannada), not its statewide serial (9159).
+        var seatNo = WebUtility.HtmlDecode(Regex.Match(slip, "class=\"slip-seat-no\">([^<]*)<").Groups[1].Value);
+        Assert.Equal("1 ರಲ್ಲಿ ಸೀಟು 1", seatNo);
         var photo = await own.GetAsync($"/School/File/{id}/Photo");
         Assert.Equal(HttpStatusCode.OK, photo.StatusCode);
         Assert.Equal("image/jpeg", photo.Content.Headers.ContentType!.MediaType);

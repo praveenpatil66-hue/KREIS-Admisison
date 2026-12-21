@@ -20,7 +20,7 @@
     <tbody>
     @foreach (var l in Model.Vacant)
     {
-        <tr><td>@l.Seat.MatrixNo</td><td><code>@l.Seat.Code</code></td><td>@T.SeatMeaning(l.Seat.Code)</td><td class="small">@Model.ConvertedNote(l.Seat)</td></tr>
+        <tr><td>@Model.No(l.Seat)</td><td><code>@l.Seat.Code</code></td><td>@T.SeatMeaning(l.Seat.Code)</td><td class="small">@Model.ConvertedNote(l.Seat)</td></tr>
     }
     </tbody>
 </table>

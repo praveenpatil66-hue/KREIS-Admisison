@@ -314,3 +314,17 @@ public class ConversionHistoryTests
         Assert.Equal(2, (await t.Reports.ConversionsAsync(TestDb.Year, TestDb.HeadOffice, school: 101)).Count);
     }
 }
+
+public class SeatNumberTests
+{
+    [Fact]
+    public void Seats_are_numbered_within_each_school_in_matrix_order()
+    {
+        var n = SeatNumbers.Number([(10, 268, 9160), (11, 268, 9159), (12, 269, 9210), (13, 268, 9161)]);
+        Assert.Equal(1, n[11]);
+        Assert.Equal(2, n[10]);
+        Assert.Equal(3, n[13]);
+        Assert.Equal(1, n[12]);
+    }
+}
+

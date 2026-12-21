@@ -158,7 +158,8 @@ public sealed class Reports(AdmissionDb db, TimeProvider clock)
         if (!string.IsNullOrEmpty(district)) q = q.Where(s => s.School!.District == district);
         if (!string.IsNullOrEmpty(division)) q = q.Where(s => s.School!.Division == division);
         var seats = await q.Include(s => s.School).OrderBy(s => s.SchoolCode).ThenBy(s => s.MatrixNo).ToListAsync();
-        return seats.Select(s => new ConversionRow(s.SchoolCode, s.School!.Name, s.School.District, s.School.Division, s.MatrixNo,
+        var numbers = await SeatNumbers.ForSchoolsAsync(db, year, seats.Select(s => s.SchoolCode).Distinct().ToList());
+        return seats.Select(s => new ConversionRow(s.SchoolCode, s.School!.Name, s.School.District, s.School.Division, numbers[s.Id],
             s.OriginalCode ?? s.Code, s.Code, s.ConvertedAt!.Value, s.ConvertedBy, s.ConvertedAfterRound)).ToList();
     }
 }

@@ -6,10 +6,10 @@
 <table class="table table-sm align-middle data-table stack-table">
     <thead><tr><th>#</th><th>@T["Seat"]</th><th>@T["Category"]</th><th>@T["Gender"]</th><th>@T["Local"]</th><th>@T["Seat type"]</th><th>@T["Held by"]</th></tr></thead>
     <tbody>
-    @foreach (var (s, h) in Model.Rows)
+    @foreach (var ((s, h), i) in Model.Rows.Select((r, i) => (r, i)))
     {
         <tr>
-            <td data-label="#">@s.MatrixNo</td>
+            <td data-label="#">@(i + 1)</td>
             <td data-label="@T["Seat"]"><code>@s.Code</code></td>
             <td data-label="@T["Category"]">@s.ReportCategory</td>
             <td data-label="@T["Gender"]">@T.SeatGender(s.Gender)</td>

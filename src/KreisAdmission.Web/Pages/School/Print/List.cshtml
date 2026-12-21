@@ -10,7 +10,7 @@
     {
         var a = l.Holder!;
         <tr>
-            <td>@l.Seat.MatrixNo</td><td><code>@l.Seat.Code</code></td><td>@a.AllotmentNo</td><td>@a.StudentName (@T.Gender(a.Gender))</td>
+            <td>@Model.No(l.Seat)</td><td><code>@l.Seat.Code</code></td><td>@a.AllotmentNo</td><td>@a.StudentName (@T.Gender(a.Gender))</td>
             <td>@a.SatsId</td><td>@a.DateOfBirth?.ToString("dd-MM-yyyy")</td><td>@a.FatherName</td><td>@a.ParentMobile</td><td>@a.AdmittedOn?.ToString("dd-MM-yyyy")</td>
         </tr>
     }

@@ -17,20 +17,45 @@ your school's page up to date.
 ## 2. Your students
 
 **My students** lists every student allotted to your school, with the round they came in and
-its last date. Students marked **Waiting** still need a decision from you. Click **Record**.
+its last date. Students marked **Waiting** still need a decision from you. Click **Admit** to
+record an admission, or **Did not report** (one click) if the student never came.
+The top of the page shows **Seats filled**, for example 37 / 50. The website never admits more
+students than your school's seats in the seat matrix.
 
 ### The student joined
 
-Fill in **The student has joined: record the admission**:
+Fill in **The student has joined: record the admission**. Every field is required; fill it from
+the original documents.
 
-| Field | What to enter |
+| Section | What to enter |
 |---|---|
-| SATS ID | The student's SATS number (6–12 digits). The same SATS ID cannot be used twice. |
-| Date of admission | The day the student joined. It cannot be a future date or before the round opened. |
-| Parent's mobile number | 10 digits, starting with 6, 7, 8 or 9. |
-| Certificates checked | Tick only after you have seen the original. Caste (not needed for GM), income (always), and the special-category certificate for a special (A–E) seat. |
+| 1. Student | SATS ID (6–12 digits, cannot be used twice), date of birth, date of admission (not a future date, not before the round opened). |
+| 2. Parents and guardian | Father's and mother's names, parent's mobile (10 digits: **the OTP goes to this number**), guardian's name and mobile. |
+| 3. Address | House/street, village or town, taluk, district, 6-digit PIN code. |
+| 4. Certificates checked | Tick only after you have seen the original. Caste certificate and its RD number (not for GM), income certificate number and annual family income (always), special-category certificate for a special (A–E) seat. |
+| 5. Photo | JPG or PNG, up to 500 KB. On a phone you can take it with the camera. |
+| 6. Declaration | Tick: *I certify that all the original documents of this student have been verified by me and found correct.* |
 
-Then click **Save admission**.
+Then:
+
+1. Click **Send OTP to parent**. The parent receives a 6-digit OTP by SMS (valid 10 minutes).
+2. Ask the parent for the OTP, type it in the **OTP** box and click **Confirm admission**
+   (or **Confirm and open next student** to go straight to the next waiting student).
+3. If the SMS does not arrive or the OTP does not work, click **Request OTP from head office**.
+   Head office will phone you with a one-time code; type it in the OTP box.
+
+After admission, click **Print admission slip**. The slip shows the seat number
+(for example *Seat 17 of 50*), the seat's reservation tag and what it means, the photo, all
+details and the declaration. Sign it, put the school seal and get the parent's signature.
+
+### Documents, hostel and TC
+
+On the student's page, under **Photo and documents**, upload scans of the caste certificate,
+income certificate, special-category certificate, transfer certificate (TC) and birth certificate
+(PDF, JPG or PNG, up to 2 MB each). Under **After admission**, record the date the student
+joined the hostel and whether the TC was received, with its number. You can do this any time
+during the year, even after the round has closed. Missing documents are shown in red on your
+list and to the district and division officers.
 
 ### The student did not join
 
@@ -55,9 +80,20 @@ The seat becomes vacant again.
 ## 4. My seats
 
 **My seats** shows every class 6 seat in your school (category, boys/girls, local/non-local,
-regular or special A–E) and who holds it.
+regular or special A–E) and who holds it. If a special seat was converted to a regular seat,
+it shows from which tag to which, for example *Converted from SCAFEL to SCAF_REG_L*.
 
-## 5. Please remember
+## 5. Reports
+
+**Reports** shows how many seats are filled and a **Not filled by category** table (category,
+boys/girls, local/non-local, regular/special). From there you can print, or download as Excel:
+
+- **Admitted students**: the list of admitted students.
+- **Vacancy statement**: seats not filled, by kind and seat by seat, with your signature lines.
+- **Seat register**: every seat 1 to the last with its tag, what the tag means and the student.
+- **All admission slips**: one slip per admitted student.
+
+## 6. Please remember
 
 - Student details are confidential. Do not share screenshots or exports.
 - Every change is recorded with your login and the time.

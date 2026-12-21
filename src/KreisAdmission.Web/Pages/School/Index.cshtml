@@ -58,7 +58,7 @@ else
                 @if (a.Status == AllotmentStatus.Admitted && !Model.HasPhoto(a)) { <span class="flag">@T["No photo"]</span> }
                 @if (missing > 0) { <span class="flag">@T.F("{0} documents missing", missing)</span> }
             </td>
-            <td data-label="@T["Seat"]">@a.Seat!.MatrixNo · <code>@a.Seat.Code</code> <span class="small text-muted">@T.Group(a.Seat.Group)@(a.SubGroup is null ? "" : $" · {a.SubGroup}")</span></td>
+            <td data-label="@T["Seat"]">@Model.SeatNo[a.SeatId] · <code>@a.Seat!.Code</code> <span class="small text-muted">@T.Group(a.Seat.Group)@(a.SubGroup is null ? "" : $" · {a.SubGroup}")</span></td>
             <td data-label="@T["Round"]">@a.Round!.Name</td>
             <td data-label="@T["Status"]"><span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span></td>
             <td class="text-end row-actions">

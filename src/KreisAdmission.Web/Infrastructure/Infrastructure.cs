@@ -115,14 +115,17 @@ public static class Passwords
 public static class Startup
 {
     /// <summary>
-    /// Creates the database if needed. If there is no head office login yet and
+    /// Creates or updates the database. If there is no head office login yet and
     /// Bootstrap:AdminPassword is set, creates the "admin" login with that temporary password.
     /// </summary>
     public static async Task InitialiseAsync(IServiceProvider services, IConfiguration config, ILogger log)
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AdmissionDb>();
-        await db.Database.EnsureCreatedAsync();
+        // SQL Server (the KREIS server) is created and updated by the migrations in Core/Data/Migrations,
+        // so later versions can add columns without losing data. SQLite (testing) is created directly.
+        if (db.Database.IsSqlServer()) await db.Database.MigrateAsync();
+        else await db.Database.EnsureCreatedAsync();
 
         var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
         if (await db.Users.AnyAsync(u => u.Role == Roles.HeadOffice)) return;

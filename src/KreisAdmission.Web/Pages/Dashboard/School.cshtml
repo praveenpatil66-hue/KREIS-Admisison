@@ -29,7 +29,7 @@
         var missing = a.Status == AllotmentStatus.Admitted ? Model.Missing(a).ToList() : [];
         <tr>
             <td data-label="@T["Allotment no."]">@a.AllotmentNo</td><td data-label="@T["Student"]">@a.StudentName</td>
-            <td data-label="@T["Seat"]">@a.Seat!.MatrixNo · <code>@a.Seat.Code</code>@(a.SubGroup is null ? "" : $" · {a.SubGroup}")</td><td data-label="@T["Round"]">@a.Round!.Name</td>
+            <td data-label="@T["Seat"]">@Model.SeatNo[a.SeatId] · <code>@a.Seat!.Code</code>@(a.SubGroup is null ? "" : $" · {a.SubGroup}")</td><td data-label="@T["Round"]">@a.Round!.Name</td>
             <td data-label="@T["Status"]"><span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span></td>
             <td data-label="@T["SATS ID"]">@a.SatsId</td>
             <td data-label="@T["Date of birth"]">@a.DateOfBirth?.ToString("dd-MM-yyyy")</td>
