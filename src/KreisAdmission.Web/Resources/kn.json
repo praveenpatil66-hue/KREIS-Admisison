@@ -628,5 +628,15 @@
   "The division round comes after the district rounds.": "ವಿಭಾಗ ಸುತ್ತು ಜಿಲ್ಲಾ ಸುತ್ತುಗಳ ನಂತರ ನಡೆಯುತ್ತದೆ.",
   "Choose the division.": "ವಿಭಾಗವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.",
   "Division rounds so far": "ಇಲ್ಲಿಯವರೆಗಿನ ವಿಭಾಗ ಸುತ್ತುಗಳು",
-  "Only head office can run a division round.": "ವಿಭಾಗ ಸುತ್ತನ್ನು ಕೇಂದ್ರ ಕಚೇರಿ ಮಾತ್ರ ನಡೆಸಬಹುದು."
+  "Only head office can run a division round.": "ವಿಭಾಗ ಸುತ್ತನ್ನು ಕೇಂದ್ರ ಕಚೇರಿ ಮಾತ್ರ ನಡೆಸಬಹುದು.",
+  "You are here": "ನೀವು ಇಲ್ಲಿದ್ದೀರಿ",
+  "Karnataka": "ಕರ್ನಾಟಕ",
+  "{0} district": "{0} ಜಿಲ್ಲೆ",
+  "{0} schools in this division": "ಈ ವಿಭಾಗದಲ್ಲಿ {0} ಶಾಲೆಗಳು",
+  "Darker tile: more seats admitted": "ಗಾಢ ಬಣ್ಣದ ಚೌಕ: ಹೆಚ್ಚು ಸೀಟುಗಳಲ್ಲಿ ಪ್ರವೇಶ",
+  "Districts of Karnataka, placed as on the map. Open a district to see its schools.": "ಕರ್ನಾಟಕದ ಜಿಲ್ಲೆಗಳು, ನಕ್ಷೆಯಲ್ಲಿರುವಂತೆ. ಜಿಲ್ಲೆಯ ಶಾಲೆಗಳನ್ನು ನೋಡಲು ಆ ಜಿಲ್ಲೆಯನ್ನು ತೆರೆಯಿರಿ.",
+  "This division's districts, placed as on the map. Open a district to see its schools.": "ಈ ವಿಭಾಗದ ಜಿಲ್ಲೆಗಳು, ನಕ್ಷೆಯಲ್ಲಿರುವಂತೆ. ಜಿಲ್ಲೆಯ ಶಾಲೆಗಳನ್ನು ನೋಡಲು ಆ ಜಿಲ್ಲೆಯನ್ನು ತೆರೆಯಿರಿ.",
+  "{0}: {1} of {2} seats filled": "{0}: {2} ಸೀಟುಗಳಲ್ಲಿ {1} ಭರ್ತಿ",
+  "Least filled first. Open a school to see its seats and students.": "ಕಡಿಮೆ ಭರ್ತಿಯಾದ ಶಾಲೆಗಳು ಮೊದಲು. ಸೀಟುಗಳು ಮತ್ತು ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು ನೋಡಲು ಶಾಲೆಯನ್ನು ತೆರೆಯಿರಿ.",
+  "Every school, seat by seat": "ಪ್ರತಿ ಶಾಲೆ, ಸೀಟುವಾರು"
 }

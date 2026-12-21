@@ -292,7 +292,8 @@ public sealed class WebTests : IClassFixture<WebTests.Site>
         var ho = Client();
         await SignInAsync(ho, "hotest", "HeadOffice2027x");
         var state = WebUtility.HtmlDecode(await ho.GetStringAsync("/Dashboard"));
-        Assert.Contains("division-card", state);
+        // The state map marks Gadag's tile late and links it to the district page.
+        Assert.Matches("<a class=\"ktile [^\"]*ktile-late\" href=\"/Dashboard\\?district=GADAG\"", state);
         var follow = Regex.Match(state, "<ol class=\"call-items\">(.*?)</ol>", RegexOptions.Singleline).Groups[1].Value;
         Assert.Matches("call-late\">\\s*<a class=\"call-name\" href=\"/Dashboard\\?district=GADAG\"", follow);
         Assert.Contains("class=\"bar-late\"", state);

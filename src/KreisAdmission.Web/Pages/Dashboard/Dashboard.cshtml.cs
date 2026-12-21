@@ -91,7 +91,7 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, Repor
         OpenRound = Rounds.Where(r => r.IsOpenOn(Today)).OrderBy(r => r.ClosesOn).FirstOrDefault();
         SchoolCount = facts.Select(f => f.SchoolCode).Distinct().Count();
         if (Level == "School") await LoadSchoolLinesAsync();
-        if (IsState)
+        if (IsState || Level == "District")
             DistrictsByDivision = facts.GroupBy(f => f.Division).ToDictionary(g => g.Key,
                 g => ReportService.TallyBy(g, f => f.District, f => f.District, closed).OrderBy(d => d.FillPercent).ThenBy(d => d.Label).ToList());
         return Page();
@@ -121,6 +121,10 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, Repor
         var name = $"class6-admissions-{Year}-{(District ?? Division ?? "state").Replace(' ', '-').ToLowerInvariant()}.csv";
         return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray(), "text/csv", name);
     }
+
+    /// <summary>Every district shown on the map, by name (state page: all; division page: that division's).</summary>
+    public Dictionary<string, Tally> MapDistricts => DistrictsByDivision.Values.SelectMany(d => d)
+        .ToDictionary(d => d.Key, StringComparer.OrdinalIgnoreCase);
 
     public string RowLink(Tally r) => Level switch
     {

@@ -1,28 +1,60 @@
+/* Anek Kannada (SIL Open Font License, see /fonts/OFL.txt): one family for Kannada and English. Served from this site. */
+@font-face { font-family: "Anek Kannada"; font-style: normal; font-weight: 400 700; font-display: swap;
+    src: url("../fonts/anek-kannada-kannada.woff2") format("woff2");
+    unicode-range: U+0951-0952, U+0964-0965, U+0B83, U+0C80-0CF3, U+1CD0, U+1CD2-1CD3, U+1CDA, U+1CF2, U+1CF4, U+200C-200D, U+20B9, U+25CC, U+A830-A835; }
+@font-face { font-family: "Anek Kannada"; font-style: normal; font-weight: 400 700; font-display: swap;
+    src: url("../fonts/anek-kannada-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Anek Kannada"; font-style: normal; font-weight: 400 700; font-display: swap;
+    src: url("../fonts/anek-kannada-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* Colours: blackboard slate, turmeric for students waiting, leaf green for admitted, kumkum red for late. */
 :root {
-    --kreis-blue: #1d3f72;
-    --kreis-blue-dark: #142d52;
-    --ok: #1f7a4d;
-    --ok-bg: #e6f4ec;
-    --wait: #8a5a00;
-    --wait-bg: #fff4d6;
-    --bad: #b02a2a;
-    --bad-bg: #fde8e8;
-    --muted-bg: #f1f3f6;
+    --slate: #163a32;
+    --slate-deep: #0f2a24;
+    --slate-soft: #e3ece8;
+    --turmeric: #e8a317;
+    --turmeric-soft: #fcefc9;
+    --paper: #f1f4f2;
+    --ink: #1b2622;
+    --ink-soft: #54625c;
+    --line: #d5ded9;
+    --kreis-blue: var(--slate);        /* older rules use this name */
+    --kreis-blue-dark: var(--slate-deep);
+    --ok: #1e7a4c;
+    --ok-bg: #e2f2e8;
+    --wait: #855a00;
+    --wait-bg: var(--turmeric-soft);
+    --bad: #b5302a;
+    --bad-bg: #fbe7e5;
+    --muted-bg: #e9eeeb;
 }
 
 body {
-    font-family: "Segoe UI", "Nirmala UI", "Noto Sans Kannada", "Tunga", system-ui, sans-serif;
-    background: #f7f8fa;
-    color: #1d2430;
+    font-family: "Anek Kannada", "Nirmala UI", "Noto Sans Kannada", "Segoe UI", system-ui, sans-serif;
+    font-size: 1.0625rem;
+    background: var(--paper);
+    color: var(--ink);
 }
+h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .h6 { font-weight: 600; letter-spacing: -.005em; }
+a { color: #17604c; }
+a:hover { color: var(--slate-deep); }
+:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
 
-.site-header { background: var(--kreis-blue); color: #fff; }
+.btn-primary { background: var(--slate); border-color: var(--slate); }
+.btn-primary:hover, .btn-primary:focus { background: var(--slate-deep); border-color: var(--slate-deep); }
+.btn-outline-primary { color: var(--slate); border-color: var(--slate); }
+.btn-outline-primary:hover, .btn-outline-primary:focus { background: var(--slate); border-color: var(--slate); color: #fff; }
+.form-control:focus, .form-select:focus { border-color: #4d8a77; box-shadow: 0 0 0 .2rem rgba(22, 58, 50, .2); }
+
+.site-header { background: var(--slate); color: #fff; border-bottom: 4px solid var(--turmeric); }
 .site-header a { color: #fff; text-decoration: none; }
 .brand { display: flex; align-items: baseline; gap: .5rem; }
-.brand-mark { font-weight: 700; letter-spacing: .08em; background: #fff; color: var(--kreis-blue); padding: 0 .4rem; border-radius: 3px; }
+.brand-mark { font-weight: 700; letter-spacing: .06em; background: var(--turmeric); color: var(--slate-deep); padding: .05rem .45rem; border-radius: 3px; }
 .brand-text { font-weight: 600; }
 .main-nav a { padding: .3rem .6rem; border-radius: 4px; }
-.main-nav a:hover, .main-nav a:focus { background: var(--kreis-blue-dark); }
+.main-nav a:hover, .main-nav a:focus { background: var(--slate-deep); }
 .user-name { font-size: .85rem; opacity: .85; }
 
 .narrow { max-width: 28rem; margin: 2rem auto; }
@@ -155,7 +187,7 @@ body {
 .fill-counts { list-style: none; padding: 0; margin: 0 0 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; color: #3b4556; }
 .fill-counts li { display: flex; align-items: center; gap: .4rem; }
 .dot { width: .7rem; height: .7rem; border-radius: 2px; display: inline-block; }
-.dot-admitted { background: var(--ok); } .dot-waiting { background: #e3a008; } .dot-vacant { background: #fff; border: 1.5px solid #b7c0ce; }
+.dot-admitted { background: var(--ok); } .dot-waiting { background: var(--turmeric); } .dot-vacant { background: #fff; border: 1.5px solid #b7c0ce; }
 .deadline { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin: 0 0 1.25rem; padding: .6rem .9rem;
     border-left: 4px solid var(--kreis-blue); background: var(--muted-bg); border-radius: 0 6px 6px 0; }
 .deadline-days { font-weight: 700; font-size: 1.15rem; color: var(--kreis-blue); }
@@ -168,7 +200,7 @@ body {
 .seat { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1;
     border-radius: 5px 5px 3px 3px; font-size: .78rem; font-weight: 600; font-variant-numeric: tabular-nums; text-decoration: none; }
 .seat-admitted { background: var(--ok); color: #fff; }
-.seat-waiting { background: #f6c444; color: #4a3500; }
+.seat-waiting { background: var(--turmeric); color: #4a3500; }
 .seat-vacant { background: #fff; color: #8a94a6; border: 1.5px solid #c3cad6; }
 .seat-special { outline: 2px dashed #6b4fa0; outline-offset: -2px; }
 .seat-girls::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 3px; height: 3px; border-radius: 2px; background: #c2185b; }
@@ -223,7 +255,7 @@ a.seat:focus-visible { outline-color: var(--kreis-blue); }
 .strip { display: flex; gap: 2px; height: 1.1rem; }
 .cell { flex: 1 1 0; min-width: 0; border-radius: 2px; display: inline-block; }
 .cell-admitted { background: var(--ok); }
-.cell-waiting { background: #f6c444; }
+.cell-waiting { background: var(--turmeric); }
 .cell-late { background: var(--bad); }
 .cell-vacant { background: #fff; box-shadow: inset 0 0 0 1px #c3cad6; }
 .strip-nums { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
@@ -253,9 +285,112 @@ a.seat:focus-visible { outline-color: var(--kreis-blue); }
 .division-card > .fill-bar { height: 1.4rem; }
 .district-table .fill-bar { height: .6rem; }
 .district-table td, .district-table th { vertical-align: middle; }
-.bar-admitted { fill: var(--ok); } .bar-waiting { fill: #f6c444; } .bar-late { fill: var(--bad); }
+.bar-admitted { fill: var(--ok); } .bar-waiting { fill: var(--turmeric); } .bar-late { fill: var(--bad); }
 .bar-vacant { fill: #fff; stroke: #c3cad6; stroke-width: .6; vector-effect: non-scaling-stroke; }
 @media (max-width: 900px) { .division-grid { grid-template-columns: 1fr; } }
 @media print { .fill-bar rect { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .division-card { break-inside: avoid; } }
 .district-table td:first-child a { white-space: nowrap; text-decoration: none; font-weight: 500; }
 .division-counts { font-size: .85rem; margin-bottom: .6rem; }
+
+/* ---- Dashboards: one hero band, then the map (state, division) or school tiles (district) ---- */
+.dash-hero { background: var(--slate); color: #fff; border-radius: 14px; padding: 1.25rem 1.75rem 1.5rem; margin-bottom: 1rem; }
+.dash-hero-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.crumbs { display: flex; flex-wrap: wrap; gap: .25rem; font-size: .95rem; color: #c9dad3; }
+.crumbs > * + *::before { content: "/"; margin: 0 .4rem 0 .15rem; color: #7fa396; }
+.crumbs a { color: #fff; text-decoration: underline; text-decoration-color: rgba(255,255,255,.4); text-underline-offset: 3px; }
+.btn-hero { color: #fff; border: 1px solid rgba(255,255,255,.55); }
+.btn-hero:hover, .btn-hero:focus { background: #fff; color: var(--slate-deep); }
+.dash-title { font-size: clamp(1.9rem, 3.2vw, 2.75rem); font-weight: 700; line-height: 1.1; margin: .35rem 0 1rem; }
+.dash-hero-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.25rem 2.5rem; align-items: start; }
+.dash-fill { font-size: 1.3rem; margin: 0 0 .6rem; color: #dce8e3; line-height: 1.2; }
+.dash-fill strong { display: inline-block; font-size: 3.6rem; font-weight: 700; color: var(--turmeric); line-height: .95; margin-right: .2em; font-variant-numeric: tabular-nums; }
+.dash-hero .fill-bar { height: 1rem; border-radius: 4px; }
+.dash-hero .bar-vacant { fill: rgba(255,255,255,.12); stroke: rgba(255,255,255,.35); }
+.dash-hero .bar-admitted { fill: #5cc28c; }
+.dash-counts { list-style: none; padding: 0; margin: .75rem 0 0; display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; font-size: .98rem; }
+.dash-counts li { display: flex; align-items: center; gap: .4rem; }
+.dash-hero .dot-admitted { background: #5cc28c; }
+.dash-hero .dot-vacant { background: transparent; border-color: rgba(255,255,255,.6); }
+.dash-hero .deadline { background: rgba(255,255,255,.08); border-left-color: var(--turmeric); color: #fff; margin-bottom: .75rem; }
+.dash-hero .deadline-days { color: var(--turmeric); }
+.dash-hero .deadline-soon { background: rgba(181,48,42,.35); border-left-color: #ff8a80; }
+.dash-hero .deadline-soon .deadline-days { color: #ffd1cc; }
+.dash-facts { display: flex; flex-direction: column; gap: .15rem; margin: 0; font-size: .9rem; color: #c9dad3; }
+.dash-legend { margin: 0 0 1rem; padding: 0 .25rem; }
+.legend-shades { gap: 2px !important; }
+.legend-shades .shade-key:last-of-type { margin-right: .35rem; }
+.shade-key { width: .9rem; height: .9rem; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--line); }
+
+.dash-split { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.dash-aside { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.25rem; }
+.aside-title { font-size: 1.1rem; font-weight: 600; margin: 0 0 .6rem; }
+.dash-aside .aside-title + .call-items, .dash-aside .area-list + .aside-title { margin-top: 1.25rem; }
+.area-list { list-style: none; padding: 0; margin: 0; }
+.area-list li { display: grid; grid-template-columns: 1fr auto; column-gap: .75rem; row-gap: .25rem; padding: .6rem 0; border-top: 1px solid #edf1ef; }
+.area-list li:first-child { border-top: 0; padding-top: 0; }
+.area-name { font-weight: 600; text-decoration: none; }
+.area-pct { font-weight: 700; font-variant-numeric: tabular-nums; }
+.area-list .fill-bar { grid-column: 1 / -1; height: .55rem; }
+.area-sub { grid-column: 1 / -1; font-size: .85rem; color: var(--ink-soft); }
+.text-late { color: var(--bad); font-weight: 600; }
+
+/* The Karnataka map: one tile per district, placed by row and column (classes, so no inline styles). */
+.kmap-wrap { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem 1.25rem; }
+.kmap-wrap figcaption { font-size: .9rem; color: var(--ink-soft); margin-bottom: .75rem; }
+.kmap { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(4.6rem, auto); gap: .4rem; }
+.r0 { grid-row: 1; } .r1 { grid-row: 2; } .r2 { grid-row: 3; } .r3 { grid-row: 4; } .r4 { grid-row: 5; }
+.r5 { grid-row: 6; } .r6 { grid-row: 7; } .r7 { grid-row: 8; } .r8 { grid-row: 9; } .r9 { grid-row: 10; }
+.c0 { grid-column: 1; } .c1 { grid-column: 2; } .c2 { grid-column: 3; } .c3 { grid-column: 4; } .c4 { grid-column: 5; } .c5 { grid-column: 6; }
+.ktile, .stile { position: relative; display: flex; flex-direction: column; gap: .2rem; padding: .45rem .55rem .5rem; border-radius: 8px;
+    text-decoration: none; color: var(--ink); border: 1px solid var(--line); min-width: 0; transition: transform .12s ease, box-shadow .12s ease; }
+a.ktile:hover, a.stile:hover, a.ktile:focus-visible, a.stile:focus-visible { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--slate); color: inherit; z-index: 1; }
+.ktile-name { font-size: .88rem; font-weight: 600; line-height: 1.15; hyphens: manual; }
+.kmap-scroll { overflow-x: auto; }
+.ktile-pct { font-size: 1.35rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; margin-top: auto; }
+.ktile-pct small { font-size: .7em; font-weight: 500; opacity: .75; }
+.ktile .fill-bar, .stile .fill-bar { height: .4rem; border-radius: 2px; }
+.ktile-ghost { background: transparent; border: 1px dashed #c3cec8; color: #9aa8a1; }
+.ktile-ghost .ktile-name { font-weight: 500; font-size: .78rem; }
+.ktile-late { border: 2px solid var(--bad); padding-top: .8rem; }
+.ktile-flag { position: absolute; top: -.55rem; right: .4rem; background: var(--bad); color: #fff; font-size: .68rem; font-weight: 700; padding: 0 .4rem; border-radius: 999px; line-height: 1.1rem; }
+.ktile-flag-docs { background: #fff; color: var(--bad); border: 1px solid var(--bad); }
+/* Darker green tile = more of its seats have an admitted student. */
+.shade-0 { background: #fff; }
+.shade-1 { background: #e6f3ea; }
+.shade-2 { background: #c3e3cf; }
+.shade-3 { background: #86c4a0; }
+.shade-4 { background: #3f936a; color: #fff; }
+.shade-5 { background: #1c6a45; color: #fff; }
+.shade-4 .bar-vacant, .shade-5 .bar-vacant { fill: rgba(255,255,255,.25); stroke: rgba(255,255,255,.5); }
+.shade-4 .bar-admitted, .shade-5 .bar-admitted { fill: #d6f5e3; }
+
+/* District page: one tile per school */
+.school-tiles { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .5rem; }
+.stile { height: 100%; }
+.stile-code { font-size: .78rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.shade-4 .stile-code, .shade-5 .stile-code { color: #d6f5e3; }
+.stile-name { font-size: .9rem; font-weight: 600; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+@media (max-width: 1100px) {
+    .dash-split { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+    .dash-hero { padding: 1rem 1.1rem 1.25rem; border-radius: 10px; }
+    .dash-hero-body { grid-template-columns: 1fr; }
+    .dash-fill strong { font-size: 2.8rem; }
+    /* The map keeps readable tiles and scrolls sideways on a phone. */
+    .kmap { min-width: 33rem; gap: .3rem; grid-auto-rows: minmax(4rem, auto); padding-top: .5rem; }
+    .kmap-wrap { padding: .75rem .6rem; }
+    .ktile { padding: .35rem .4rem .4rem; border-radius: 6px; }
+    .ktile-name { font-size: .78rem; }
+    .ktile-pct { font-size: 1.1rem; }
+    .school-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .ktile, .stile { transition: none; } a.ktile:hover, a.stile:hover { transform: none; } }
+@media print {
+    .dash-hero { background: #fff; color: var(--ink); border: 1px solid var(--ink); }
+    .dash-hero .crumbs, .dash-fill, .dash-facts { color: var(--ink); }
+    .dash-fill strong { color: var(--ink); }
+    .ktile, .stile, .shade-key { -webkit-print-color-adjust: exact; print-color-adjust: exact; break-inside: avoid; }
+    .dash-split { grid-template-columns: 1fr; }
+}
