@@ -29,6 +29,9 @@ public sealed class Text
     /// <summary>Text with {0}-style placeholders.</summary>
     public string F(string english, params object?[] args) => string.Format(CultureInfo.CurrentCulture, this[english], args);
 
+    /// <summary>A broken admission rule in the reader's language, with its values filled in.</summary>
+    public string Rule(KreisAdmission.Core.Services.AdmissionRuleException ex) => ex.Args.Length == 0 ? this[ex.Template] : F(ex.Template, ex.Args);
+
     public string Status(AllotmentStatus s) => this[s switch
     {
         AllotmentStatus.Allotted => "Waiting",

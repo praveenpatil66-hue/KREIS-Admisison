@@ -220,7 +220,7 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
             ViewData["Notice"] = await action();
             await LoadAsync();
         }
-        catch (AdmissionRuleException ex) { ProblemNow(t[ex.Message]); }
+        catch (AdmissionRuleException ex) { ProblemNow(t.Rule(ex)); }
         Otp = null;
         ModelState.Remove(nameof(Otp));
         return Page();
@@ -237,7 +237,7 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
         }
         catch (AdmissionRuleException ex)
         {
-            ProblemNow(t[ex.Message]);
+            ProblemNow(t.Rule(ex));
             await LoadAsync();
             return Page();
         }
@@ -275,7 +275,7 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
         }
         catch (AdmissionRuleException ex)
         {
-            ProblemNow(t[ex.Message]);
+            ProblemNow(t.Rule(ex));
             await LoadAsync();
             Otp = null; ModelState.Remove(nameof(Otp));
             return Page();
@@ -292,7 +292,7 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
             await files.SaveAsync(Id, kind, s, file.FileName, Scope);
             Notice(t.F("{0} uploaded.", T(kind)));
         }
-        catch (AdmissionRuleException ex) { Problem(t[ex.Message]); }
+        catch (AdmissionRuleException ex) { Problem(t.Rule(ex)); }
         return Redirect(Link("/School/Student", new { id = Id }) + "#documents");
     }
 

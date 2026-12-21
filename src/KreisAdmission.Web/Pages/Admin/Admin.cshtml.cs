@@ -410,7 +410,7 @@ public class OtpRequestsModel(AdmissionDb db, AdmissionService service, CurrentU
             // The code is shown only on this response; it is stored only as a hash.
             IssuedCode = await service.IssueHeadOfficeCodeAsync(req.AllotmentId, reason ?? "", await me.ScopeAsync());
         }
-        catch (AdmissionRuleException ex) { ProblemNow(t[ex.Message]); }
+        catch (AdmissionRuleException ex) { ProblemNow(t.Rule(ex)); }
         await LoadAsync();
         IssuedFor = Recent.FirstOrDefault(r => r.Id == id);
         Response.Headers.CacheControl = "no-store";

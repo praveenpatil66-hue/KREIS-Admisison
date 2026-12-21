@@ -7,7 +7,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KreisAdmission.Core.Services;
 
-public sealed class AdmissionRuleException(string message) : Exception(message);
+/// <summary>A rule the user broke. <see cref="Template"/> is the English text with {0}-style
+/// places for <see cref="Args"/>, so the website can show it in Kannada.</summary>
+public sealed class AdmissionRuleException(string template, params object?[] args)
+    : Exception(args.Length == 0 ? template : string.Format(System.Globalization.CultureInfo.InvariantCulture, template, args))
+{
+    public string Template { get; } = template;
+    public object?[] Args { get; } = args;
+}
 
 public sealed record AdmitDetails(
     string SatsId,
@@ -80,7 +87,7 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
     {
         if (who.IsHeadOffice) return; // head office may correct at any time
         if (!a.Round!.IsOpenOn(Today))
-            throw new AdmissionRuleException($"{a.Round.Name} is closed. Ask head office to correct this student's status.");
+            throw new AdmissionRuleException("{0} is closed. Ask head office to correct this student's status.", a.Round.Name);
     }
 
     private static string Required(string? value, string message, int max = 150)
@@ -112,7 +119,7 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
                 (x.Status == AllotmentStatus.Admitted || x.Status == AllotmentStatus.Allotted))
             .Select(x => new { x.Seat!.SchoolCode, x.StudentName }).FirstOrDefaultAsync();
         if (duplicate is not null)
-            throw new AdmissionRuleException($"SATS ID {sats} is already used for a student admitted in school {duplicate.SchoolCode}.");
+            throw new AdmissionRuleException("SATS ID {0} is already used for a student admitted in school {1}.", sats, duplicate.SchoolCode);
 
         if (d.AdmittedOn > Today) throw new AdmissionRuleException("The admission date cannot be in the future.");
         if (d.AdmittedOn < a.Round!.OpensOn) throw new AdmissionRuleException("The admission date is before this round started.");
@@ -120,7 +127,7 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
         if (d.DateOfBirth is not { } dob) throw new AdmissionRuleException("Enter the student's date of birth.");
         if (dob > d.AdmittedOn) throw new AdmissionRuleException("The date of birth cannot be after the admission date.");
         var age = d.AdmittedOn.Year - dob.Year - (d.AdmittedOn < dob.AddYears(d.AdmittedOn.Year - dob.Year) ? 1 : 0);
-        if (age < 5 || age > 20) throw new AdmissionRuleException("Check the date of birth: the student would be " + age + " years old.");
+        if (age < 5 || age > 20) throw new AdmissionRuleException("Check the date of birth: the student would be {0} years old.", age);
 
         Required(d.FatherName, "Enter the father's name.");
         Required(d.MotherName, "Enter the mother's name.");
@@ -149,7 +156,7 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
         Required(d.IncomeCertificateNo, "Enter the income certificate number.", 40);
         if (d.AnnualIncome is not { } income || income < 0) throw new AdmissionRuleException("Enter the annual family income in rupees.");
         if (seat.OriginalGroup != SeatCode.Regular && seat.Group != SeatCode.Regular && !d.SpecialCertificateChecked)
-            throw new AdmissionRuleException($"Check the special category {seat.Group} certificate before admitting.");
+            throw new AdmissionRuleException("Check the special category {0} certificate before admitting.", seat.Group);
 
         if (!await db.StudentFiles.AnyAsync(f => f.AllotmentId == a.Id && f.Kind == FileKind.Photo))
             throw new AdmissionRuleException("Upload the student's photo before admitting.");
@@ -226,9 +233,12 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
             foreach (var o in live) o.WrongTries++;
             await db.SaveChangesAsync();
             var left = live.Max(o => (o.Source == OtpSource.Sms ? OtpMaxWrongTries : HeadOfficeCodeMaxWrongTries) - o.WrongTries);
-            throw new AdmissionRuleException(left > 0
-                ? $"The OTP is wrong. {left} {(left == 1 ? "try" : "tries")} left."
-                : "The OTP is wrong and can no longer be used. Send a new OTP, or request one from head office.");
+            throw left switch
+            {
+                > 1 => new AdmissionRuleException("The OTP is wrong. {0} tries left.", left),
+                1 => new AdmissionRuleException("The OTP is wrong. 1 try left."),
+                _ => new AdmissionRuleException("The OTP is wrong and can no longer be used. Send a new OTP, or request one from head office."),
+            };
         }
         if (match.Source == OtpSource.Sms && match.SentTo != parentMobile)
             throw new AdmissionRuleException("The OTP was sent to a different mobile number. Send a new OTP to the number entered.");
@@ -251,7 +261,7 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
         if (sent.Count > 0 && now - sent.Max() < OtpResendAfter)
             throw new AdmissionRuleException("An OTP was just sent. Wait a minute before sending another.");
         if (sent.Count >= OtpMaxPerDay)
-            throw new AdmissionRuleException($"{OtpMaxPerDay} OTPs have been sent for this student today. Request an OTP from head office.");
+            throw new AdmissionRuleException("{0} OTPs have been sent for this student today. Request an OTP from head office.", OtpMaxPerDay);
 
         var (code, salt, hash) = NewCode(a.Id);
         var message = smsOptions.OtpMessage.Replace("{otp}", code).Replace("{student}", a.StudentName).Replace("{school}", a.Seat!.SchoolCode.ToString());

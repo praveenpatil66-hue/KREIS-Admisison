@@ -457,5 +457,13 @@
   "Districts to follow up first": "ಮೊದಲು ಅನುಸರಣೆ ಮಾಡಬೇಕಾದ ಜಿಲ್ಲೆಗಳು",
   "No district needs a follow-up now. Every allotted student is recorded, or no round is open.": "ಈಗ ಯಾವ ಜಿಲ್ಲೆಗೂ ಅನುಸರಣೆ ಅಗತ್ಯವಿಲ್ಲ. ಹಂಚಿಕೆಯಾದ ಎಲ್ಲ ವಿದ್ಯಾರ್ಥಿಗಳ ಮಾಹಿತಿ ದಾಖಲಾಗಿದೆ, ಅಥವಾ ಯಾವುದೇ ಸುತ್ತು ತೆರೆದಿಲ್ಲ.",
   "{0}% filled, {1} students not yet recorded": "{0}% ಭರ್ತಿ, {1} ವಿದ್ಯಾರ್ಥಿಗಳ ಮಾಹಿತಿ ಇನ್ನೂ ದಾಖಲಾಗಿಲ್ಲ",
-  "{0} division": "{0} ವಿಭಾಗ"
+  "{0} division": "{0} ವಿಭಾಗ",
+  "Check the date of birth: the student would be {0} years old.": "ಜನ್ಮ ದಿನಾಂಕವನ್ನು ಪರಿಶೀಲಿಸಿ: ಈ ದಿನಾಂಕದ ಪ್ರಕಾರ ವಿದ್ಯಾರ್ಥಿಯ ವಯಸ್ಸು {0} ವರ್ಷಗಳಾಗುತ್ತದೆ.",
+  "Check the special category {0} certificate before admitting.": "ಪ್ರವೇಶ ನೀಡುವ ಮೊದಲು ವಿಶೇಷ ವರ್ಗ {0} ಪ್ರಮಾಣಪತ್ರವನ್ನು ಪರಿಶೀಲಿಸಿ.",
+  "SATS ID {0} is already used for a student admitted in school {1}.": "SATS ಸಂಖ್ಯೆ {0} ಅನ್ನು ಈಗಾಗಲೇ ಶಾಲೆ {1} ರಲ್ಲಿ ಪ್ರವೇಶ ಪಡೆದ ವಿದ್ಯಾರ್ಥಿಗೆ ಬಳಸಲಾಗಿದೆ.",
+  "The OTP is wrong and can no longer be used. Send a new OTP, or request one from head office.": "OTP ತಪ್ಪಾಗಿದೆ ಮತ್ತು ಇನ್ನು ಬಳಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಹೊಸ OTP ಕಳುಹಿಸಿ, ಅಥವಾ ಕೇಂದ್ರ ಕಚೇರಿಯಿಂದ OTP ಕೋರಿ.",
+  "The OTP is wrong. 1 try left.": "OTP ತಪ್ಪಾಗಿದೆ. ಇನ್ನು 1 ಪ್ರಯತ್ನ ಮಾತ್ರ ಬಾಕಿ ಇದೆ.",
+  "The OTP is wrong. {0} tries left.": "OTP ತಪ್ಪಾಗಿದೆ. ಇನ್ನು {0} ಪ್ರಯತ್ನಗಳು ಬಾಕಿ ಇವೆ.",
+  "{0} OTPs have been sent for this student today. Request an OTP from head office.": "ಈ ವಿದ್ಯಾರ್ಥಿಗೆ ಇಂದು ಈಗಾಗಲೇ {0} OTP ಗಳನ್ನು ಕಳುಹಿಸಲಾಗಿದೆ. ಕೇಂದ್ರ ಕಚೇರಿಯಿಂದ OTP ಕೋರಿ.",
+  "{0} is closed. Ask head office to correct this student's status.": "{0} ಮುಕ್ತಾಯವಾಗಿದೆ. ಈ ವಿದ್ಯಾರ್ಥಿಯ ಸ್ಥಿತಿಯನ್ನು ಸರಿಪಡಿಸಲು ಕೇಂದ್ರ ಕಚೇರಿಯನ್ನು ಕೋರಿ."
 }
