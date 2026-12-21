@@ -1,0 +1,69 @@
+@page
+@model SmsModel
+@{ ViewData["Title"] = T["SMS to parents"]; }
+<p><a href="/Admin">← @T["Administration"]</a></p>
+<h1 class="h3">@T["SMS to parents"]</h1>
+<p class="text-muted">@T["Parents get an SMS when their child is allotted a seat, when the admission is confirmed, and when a school records that the child did not join. A parent who gets a wrong 'did not join' message can call the helpline at once."]</p>
+
+@if (!Model.Options.ParentMessages)
+{
+    <div class="alert alert-warning">@T["SMS to parents is switched off (setting Sms:ParentMessages)."]</div>
+}
+else if (!Model.Live)
+{
+    <div class="alert alert-warning">@T["No SMS provider is set up on this server: messages are written to the server log only. KREIS IT sets the provider in the Sms settings."]</div>
+}
+@if (string.IsNullOrWhiteSpace(Model.Options.Helpline))
+{
+    <div class="alert alert-warning">@T["The helpline number is not set (setting Sms:Helpline). The 'did not join' message says 'call KREIS head office' instead."]</div>
+}
+
+<div class="table-responsive">
+<table class="table table-sm align-middle data-table stack-table">
+    <thead><tr><th>@T["Message"]</th><th class="text-end">@T["Waiting to send"]</th><th class="text-end">@T["Sent"]</th><th class="text-end">@T["Failed"]</th></tr></thead>
+    <tbody>
+    @foreach (var k in SmsModel.Kinds)
+    {
+        var template = Model.Options.TemplateFor(k.Kind);
+        <tr>
+            <td data-label="@T["Message"]"><strong>@T[k.Title]</strong>
+                <div class="small sms-wording">@Model.Wording(k.Kind)</div>
+                @if (Model.Live && string.IsNullOrWhiteSpace(template))
+                {
+                    <div class="small text-danger">@T.F("Held: the DLT template ID is not set ({0}).", k.Setting)</div>
+                }
+                else if (!string.IsNullOrWhiteSpace(template))
+                {
+                    <div class="small text-muted">@T["DLT template"]: @template</div>
+                }
+            </td>
+            <td data-label="@T["Waiting to send"]" class="text-end">@Model.Count(k.Kind, ParentSmsStatus.Queued).ToString("N0")</td>
+            <td data-label="@T["Sent"]" class="text-end">@((Model.Count(k.Kind, ParentSmsStatus.Sent) + Model.Count(k.Kind, ParentSmsStatus.LoggedOnly)).ToString("N0"))
+                @if (Model.Count(k.Kind, ParentSmsStatus.LoggedOnly) > 0) { <div class="small text-muted">@T.F("{0:N0} only written to the log", Model.Count(k.Kind, ParentSmsStatus.LoggedOnly))</div> }</td>
+            <td data-label="@T["Failed"]" class="text-end">@Model.Count(k.Kind, ParentSmsStatus.Failed).ToString("N0")</td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>
+<p class="small text-muted">@T["The wording must match the DLT-approved template word for word. A failed message is tried 5 times over about an hour."]</p>
+
+<p>@T.F("{0:N0} students waiting in open rounds have no usable parent mobile number, so their parents get no SMS. The school records the number at admission.", Model.WithoutMobile)</p>
+
+<h2 class="h5 mt-4">@T["Failed messages"] (@Model.Failed.Count)</h2>
+@if (Model.Failed.Count == 0) { <p class="small">@T["None."]</p> }
+else
+{
+    <form method="post" asp-page-handler="Retry" class="mb-2"><button class="btn btn-primary btn-sm">@T["Try all failed messages again"]</button></form>
+    <ul class="case-list">
+        @foreach (var m in Model.Failed)
+        {
+            <li>
+                <span class="case-when">@m.LastTryAt?.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</span>
+                <span><a href="@Url.Page("/Dashboard/Student", new { id = m.AllotmentId })">@m.Allotment?.StudentName</a> · @m.Allotment?.AllotmentNo ·
+                    @T[SmsModel.Kinds.First(k => k.Kind == m.Kind).Title] · @AreaScope.MaskMobile(m.Mobile)</span>
+                <span class="case-details">@T.F("Tried {0} times", m.Tries): @m.Error</span>
+            </li>
+        }
+    </ul>
+}

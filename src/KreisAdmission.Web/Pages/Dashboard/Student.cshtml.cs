@@ -14,6 +14,31 @@ public class StudentModel(AdmissionDb db, CurrentUser me, TimeProvider clock) : 
     public AreaScope Scope { get; private set; } = null!;
     public Allotment Student { get; private set; } = null!;
     public List<AuditEntry> History { get; private set; } = [];
+    public List<ParentSms> Messages { get; private set; } = [];
+
+    /// <summary>One line of the history: an action, or an SMS to the parent.</summary>
+    public sealed record Entry(DateTime At, string User, string Title, string? Details);
+
+    public IEnumerable<Entry> Timeline(Text t) => History
+        .Where(h => h.Action is not ("FileOpened" or "ViewedStudent"))
+        .Select(h => new Entry(h.At, h.User, t[ActionName(h.Action)], h.Details))
+        .Concat(Messages.Select(m => new Entry(m.SentAt ?? m.CreatedAt, "SMS", t[SmsTitle(m)], $"{AreaScope.MaskMobile(m.Mobile)} · {t[SmsStatus(m.Status)]}")))
+        .OrderBy(e => e.At);
+
+    public static string SmsTitle(ParentSms m) => m.Kind switch
+    {
+        ParentSmsKind.Allotted => "SMS to parent: seat allotted",
+        ParentSmsKind.Admitted => "SMS to parent: admission confirmed",
+        _ => "SMS to parent: school recorded 'did not join'",
+    };
+
+    public static string SmsStatus(ParentSmsStatus s) => s switch
+    {
+        ParentSmsStatus.Sent => "Sent",
+        ParentSmsStatus.Failed => "Failed",
+        ParentSmsStatus.LoggedOnly => "Written to the log (no SMS provider)",
+        _ => "Waiting to send",
+    };
     public int SeatNo { get; private set; }
     public int Seats { get; private set; }
     public DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
@@ -49,6 +74,7 @@ public class StudentModel(AdmissionDb db, CurrentUser me, TimeProvider clock) : 
         Student = a;
         History = await db.Audit.Where(x => x.Entity == "Allotment" && x.EntityId == a.AllotmentNo && x.SchoolCode == a.Seat!.SchoolCode)
             .OrderBy(x => x.At).ToListAsync();
+        Messages = await db.ParentMessages.Where(m => m.AllotmentId == a.Id).ToListAsync();
         var numbers = await SeatNumbers.ForSchoolsAsync(db, a.Year, [a.Seat!.SchoolCode]);
         Seats = numbers.Count;
         SeatNo = numbers.GetValueOrDefault(a.SeatId);

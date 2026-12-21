@@ -545,6 +545,58 @@ namespace KreisAdmission.Core.Data.Migrations
                     b.ToTable("OtpRequests");
                 });
 
+            modelBuilder.Entity("KreisAdmission.Core.Domain.ParentSms", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AllotmentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastTryAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Mobile")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Tries")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AllotmentId", "Kind");
+
+                    b.HasIndex("Status", "LastTryAt");
+
+                    b.ToTable("ParentMessages", (string)null);
+                });
+
             modelBuilder.Entity("KreisAdmission.Core.Domain.Round", b =>
                 {
                     b.Property<int>("Id")
@@ -1076,6 +1128,17 @@ namespace KreisAdmission.Core.Data.Migrations
                         .WithMany()
                         .HasForeignKey("AllotmentId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Allotment");
+                });
+
+            modelBuilder.Entity("KreisAdmission.Core.Domain.ParentSms", b =>
+                {
+                    b.HasOne("KreisAdmission.Core.Domain.Allotment", "Allotment")
+                        .WithMany()
+                        .HasForeignKey("AllotmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Allotment");

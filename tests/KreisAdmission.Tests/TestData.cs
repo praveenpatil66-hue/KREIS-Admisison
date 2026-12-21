@@ -11,12 +11,14 @@ namespace KreisAdmission.Tests;
 public sealed class FakeSms : ISmsSender
 {
     public List<(string Mobile, string Message)> Sent { get; } = [];
+    public List<string?> Templates { get; } = [];
     public bool Fail { get; set; }
     public bool IsLive => true;
-    public Task SendAsync(string mobile, string message, CancellationToken ct = default)
+    public Task SendAsync(string mobile, string message, CancellationToken ct = default, string? templateId = null)
     {
         if (Fail) throw new SmsException("down");
         Sent.Add((mobile, message));
+        Templates.Add(templateId);
         return Task.CompletedTask;
     }
     public string LastCode => Sent[^1].Message[..6];
@@ -59,7 +61,12 @@ public sealed class TestDb : IDisposable
         Db.Database.EnsureCreated();
     }
 
-    public AdmissionService Service => new(Db, Clock, Sms, new SmsOptions());
+    public SmsOptions SmsOptions { get; } = new()
+    {
+        AllottedTemplateId = "T-ALLOT", AdmittedTemplateId = "T-ADMIT", NotJoinedTemplateId = "T-NOTJOIN", Helpline = "080-22223333",
+    };
+    public AdmissionService Service => new(Db, Clock, Sms, SmsOptions);
+    public ParentMessages ParentMessages => new(Db, Clock, Sms, SmsOptions);
     public Reports Reports => new(Db, Clock);
 
     public void Dispose()

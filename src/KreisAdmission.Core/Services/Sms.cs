@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text;
+using KreisAdmission.Core.Domain;
 using Microsoft.Extensions.Logging;
 
 namespace KreisAdmission.Core.Services;
@@ -8,7 +9,8 @@ namespace KreisAdmission.Core.Services;
 public interface ISmsSender
 {
     bool IsLive { get; }
-    Task SendAsync(string mobile, string message, CancellationToken ct = default);
+    /// <param name="templateId">The DLT template the message was approved under; the OTP template when not given.</param>
+    Task SendAsync(string mobile, string message, CancellationToken ct = default, string? templateId = null);
 }
 
 public sealed class SmsException(string message, Exception? inner = null) : Exception(message, inner);
@@ -40,13 +42,40 @@ public sealed class SmsOptions
     /// </summary>
     public string OtpMessage { get; set; } =
         "{otp} is the OTP to confirm class 6 admission of {student} at KREIS school {school}. Valid for 10 minutes. -KREIS";
+
+    /// <summary>Send SMS to parents when a seat is allotted, an admission is confirmed, or a school records that the child did not join.</summary>
+    public bool ParentMessages { get; set; } = true;
+    /// <summary>Messages sent each time the sender wakes (every 30 seconds).</summary>
+    public int BatchSize { get; set; } = 200;
+    /// <summary>KREIS helpline number given in the "did not join" message.</summary>
+    public string? Helpline { get; set; }
+
+    /// <summary>Placeholders: {student}, {allotment}, {school}, {date} (last day to report).</summary>
+    public string AllottedMessage { get; set; } =
+        "{student} ({allotment}) is allotted a class 6 seat at KREIS school {school}. Report to the school with documents by {date}. -KREIS";
+    public string? AllottedTemplateId { get; set; }
+    /// <summary>Placeholders: {student}, {school}, {date} (admission date).</summary>
+    public string AdmittedMessage { get; set; } =
+        "Class 6 admission of {student} at KREIS school {school} is confirmed on {date}. -KREIS";
+    public string? AdmittedTemplateId { get; set; }
+    /// <summary>Placeholders: {student}, {school}, {helpline}.</summary>
+    public string NotJoinedMessage { get; set; } =
+        "KREIS school {school} has recorded that {student} did not take the class 6 seat. If this is wrong, call {helpline} at once. -KREIS";
+    public string? NotJoinedTemplateId { get; set; }
+
+    public string? TemplateFor(ParentSmsKind kind) => kind switch
+    {
+        ParentSmsKind.Allotted => AllottedTemplateId,
+        ParentSmsKind.Admitted => AdmittedTemplateId,
+        _ => NotJoinedTemplateId,
+    };
 }
 
 /// <summary>Used when no SMS provider is configured (test computer): writes the SMS to the log.</summary>
 public sealed class LogSmsSender(ILogger<LogSmsSender> log) : ISmsSender
 {
     public bool IsLive => false;
-    public Task SendAsync(string mobile, string message, CancellationToken ct = default)
+    public Task SendAsync(string mobile, string message, CancellationToken ct = default, string? templateId = null)
     {
         log.LogWarning("SMS not sent (no SMS provider configured). To {Mobile}: {Message}", mobile, message);
         return Task.CompletedTask;
@@ -57,14 +86,14 @@ public sealed class HttpSmsSender(HttpClient http, SmsOptions options, ILogger<H
 {
     public bool IsLive => true;
 
-    public async Task SendAsync(string mobile, string message, CancellationToken ct = default)
+    public async Task SendAsync(string mobile, string message, CancellationToken ct = default, string? templateId = null)
     {
         string Fill(string template, Func<string, string> escape) => template
             .Replace("{mobile91}", escape("91" + mobile))
             .Replace("{mobile}", escape(mobile))
             .Replace("{message}", escape(message))
             .Replace("{sender}", escape(options.SenderId ?? ""))
-            .Replace("{template}", escape(options.TemplateId ?? ""))
+            .Replace("{template}", escape(templateId ?? options.TemplateId ?? ""))
             .Replace("{apikey}", escape(options.ApiKey ?? ""));
 
         var url = Fill(options.Url!, Uri.EscapeDataString);

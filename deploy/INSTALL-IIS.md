@@ -63,6 +63,11 @@ next to the DLLs. **Never put the production file in the git repository.**
 | `Sms__SenderId`, `Sms__TemplateId` | DLT sender ID and the DLT template ID of the OTP message. |
 | `Sms__SuccessContains` | Optional text the provider's reply contains when the SMS was accepted. |
 | `Sms__OtpMessage` | Must match the DLT-approved template exactly. Default: `{otp} is the OTP to confirm class 6 admission of {student} at KREIS school {school}. Valid for 10 minutes. -KREIS` |
+| `Sms__ParentMessages` | `true` (default): parents get an SMS when a seat is allotted, when the admission is confirmed and when a school records "did not join". `false` turns these off (the OTP still works). |
+| `Sms__AllottedTemplateId`, `Sms__AdmittedTemplateId`, `Sms__NotJoinedTemplateId` | DLT template IDs of the three parent messages. A message type whose ID is not set is held in the queue, not sent. |
+| `Sms__AllottedMessage`, `Sms__AdmittedMessage`, `Sms__NotJoinedMessage` | The wording; must match the DLT templates exactly (Kannada wording is allowed if approved that way). Defaults are on the head office page **Administration → SMS to parents**. |
+| `Sms__Helpline` | KREIS helpline number put in the "did not join" message. |
+| `Sms__BatchSize`, `Sms__Worker` | Messages sent every 30 seconds (default 200), and `false` to switch the sender off on a second server. |
 
 Placeholders in `Sms__Url` and `Sms__Body`: `{mobile}` (10 digits), `{mobile91}` (91 + 10 digits),
 `{message}`, `{sender}`, `{template}`, `{apikey}`. Register the OTP template with DLT as:
@@ -115,7 +120,7 @@ the KEA list and seat matrix a few MB). Raise `maxAllowedContentLength` only if 
 
 ## 8. Before the first admission season
 
-- **SMS:** the provider's details in the settings, the OTP template approved on DLT, and one test
+- **SMS:** the provider's details in the settings, the OTP template and the three parent-message templates approved on DLT, the helpline number, and one test
   OTP sent to a KREIS mobile. Until then head office issues one-time codes (Administration → OTP
   requests), so admissions are not blocked.
 - **KEA file:** check one real KEA list against the column names the import expects (Administration

@@ -297,6 +297,7 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
         a.DraftStep = AdmissionSteps;
         a.WaitingReason = null;
         a.WaitingNote = null;
+        ParentMessages.Queue(db, smsOptions, ParentSmsKind.Admitted, a, a.AdmittedOn!.Value, Now);
         await SaveChange(a, who, "Admitted", before, $" (confirmed by {confirmedBy}){(a.WantsUpgrade ? ", wants a higher option" : "")}");
     }
 
@@ -485,6 +486,8 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
         a.Status = status;
         a.Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         a.AdmittedOn = null;
+        // The parent is told, so a wrong entry by the school comes to light at once.
+        ParentMessages.Queue(db, smsOptions, ParentSmsKind.NotJoined, a, Today, Now);
         await SaveChange(a, who, status.ToString(), before);
     }
 

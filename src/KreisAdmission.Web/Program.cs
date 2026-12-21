@@ -105,6 +105,10 @@ builder.Services.AddSingleton(new FileStoreOptions { Folder = uploads });
 builder.Services.AddScoped<StudentFiles>();
 builder.Services.AddScoped<Reports>();
 builder.Services.AddScoped<AdmissionProgress>();
+builder.Services.AddScoped<ParentMessages>();
+// Sends SMS to parents from the queue. "Sms:Worker" = false turns the sender off (for example on a second server).
+if (builder.Configuration.GetValue("Sms:Worker", true))
+    builder.Services.AddHostedService<KreisAdmission.Web.Infrastructure.ParentSmsWorker>();
 builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<YearSetting>();
 builder.Services.AddSingleton<Text>();

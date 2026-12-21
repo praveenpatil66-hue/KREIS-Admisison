@@ -962,3 +962,60 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221145804_ParentSms'
+)
+BEGIN
+    CREATE TABLE [ParentMessages] (
+        [Id] int NOT NULL IDENTITY,
+        [AllotmentId] int NOT NULL,
+        [Kind] int NOT NULL,
+        [Mobile] nvarchar(10) NOT NULL,
+        [Text] nvarchar(500) NOT NULL,
+        [Status] int NOT NULL,
+        [Tries] int NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [LastTryAt] datetime2 NULL,
+        [SentAt] datetime2 NULL,
+        [Error] nvarchar(200) NULL,
+        CONSTRAINT [PK_ParentMessages] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_ParentMessages_Allotments_AllotmentId] FOREIGN KEY ([AllotmentId]) REFERENCES [Allotments] ([Id]) ON DELETE CASCADE
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221145804_ParentSms'
+)
+BEGIN
+    CREATE INDEX [IX_ParentMessages_AllotmentId_Kind] ON [ParentMessages] ([AllotmentId], [Kind]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221145804_ParentSms'
+)
+BEGIN
+    CREATE INDEX [IX_ParentMessages_Status_LastTryAt] ON [ParentMessages] ([Status], [LastTryAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221145804_ParentSms'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261221145804_ParentSms', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

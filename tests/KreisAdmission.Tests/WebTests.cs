@@ -22,6 +22,7 @@ public sealed class WebTests : IClassFixture<WebTests.Site>
             builder.UseSetting("ConnectionStrings:Admission", $"Data Source={dbPath}");
             builder.UseSetting("Bootstrap:AdminPassword", "TestAdmin2027x");
             builder.UseSetting("Uploads:Folder", Uploads);
+            builder.UseSetting("Sms:Worker", "false");
         }
         protected override void Dispose(bool disposing)
         {

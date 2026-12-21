@@ -381,6 +381,41 @@ public sealed class AdmissionOtp
     public string? Reason { get; set; }
 }
 
+public enum ParentSmsKind { Allotted = 1, Admitted = 2, NotJoined = 3 }
+
+public enum ParentSmsStatus
+{
+    /// <summary>Waiting to be sent.</summary>
+    Queued = 0,
+    Sent = 1,
+    /// <summary>The provider refused it or could not be reached, five times.</summary>
+    Failed = 2,
+    /// <summary>No SMS provider is set up (test computer): the message was written to the log.</summary>
+    LoggedOnly = 3,
+}
+
+/// <summary>
+/// An SMS to a student's parent: seat allotted, admission confirmed, or the school recorded that the student
+/// did not join. Queued with the change itself and sent by a background sender, so a slow SMS service never
+/// holds up a school.
+/// </summary>
+public sealed class ParentSms
+{
+    public int Id { get; set; }
+    public int AllotmentId { get; set; }
+    public Allotment? Allotment { get; set; }
+    public ParentSmsKind Kind { get; set; }
+    /// <summary>10 digits.</summary>
+    public string Mobile { get; set; } = "";
+    public string Text { get; set; } = "";
+    public ParentSmsStatus Status { get; set; }
+    public int Tries { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? LastTryAt { get; set; }
+    public DateTime? SentAt { get; set; }
+    public string? Error { get; set; }
+}
+
 public enum OtpRequestStatus { Open = 0, Issued = 1, Cancelled = 2 }
 
 /// <summary>A school asking head office for a code because the parent's OTP did not work.</summary>

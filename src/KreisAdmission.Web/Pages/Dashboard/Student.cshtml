@@ -37,10 +37,10 @@
         <ol class="timeline">
             <li><div class="timeline-when">@a.Round.ImportedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · @a.Round.ImportedBy</div>
                 <strong>@T.F("Allotted to this school in {0}", T.Round(a.Round.Name))</strong></li>
-            @foreach (var h in Model.History.Where(h => h.Action != "FileOpened"))
+            @foreach (var h in Model.Timeline(T))
             {
                 <li><div class="timeline-when">@h.At.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · @h.User</div>
-                    <strong>@T[StudentModel.ActionName(h.Action)]</strong>
+                    <strong>@h.Title</strong>
                     @if (!string.IsNullOrEmpty(h.Details)) { <div class="small text-muted">@h.Details</div> }</li>
             }
         </ol>

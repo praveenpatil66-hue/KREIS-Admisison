@@ -15,6 +15,7 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
     public DbSet<StudentFile> StudentFiles => Set<StudentFile>();
     public DbSet<AdmissionOtp> AdmissionOtps => Set<AdmissionOtp>();
     public DbSet<OtpRequest> OtpRequests => Set<OtpRequest>();
+    public DbSet<ParentSms> ParentMessages => Set<ParentSms>();
     public DbSet<KeaStudent> KeaStudents => Set<KeaStudent>();
     public DbSet<SpecialApplication> SpecialApplications => Set<SpecialApplication>();
 
@@ -158,6 +159,18 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
             e.HasIndex(f => new { f.AllotmentId, f.Kind }).IsUnique();
         });
 
+        b.Entity<ParentSms>(e =>
+        {
+            e.ToTable("ParentMessages");
+            e.Property(m => m.Kind).HasConversion<int>();
+            e.Property(m => m.Status).HasConversion<int>();
+            e.Property(m => m.Mobile).HasMaxLength(10);
+            e.Property(m => m.Text).HasMaxLength(500);
+            e.Property(m => m.Error).HasMaxLength(200);
+            e.HasIndex(m => new { m.Status, m.LastTryAt });
+            e.HasIndex(m => new { m.AllotmentId, m.Kind });
+            e.HasOne(m => m.Allotment).WithMany().HasForeignKey(m => m.AllotmentId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<AdmissionOtp>(e =>
         {
             e.Property(o => o.Source).HasConversion<int>();

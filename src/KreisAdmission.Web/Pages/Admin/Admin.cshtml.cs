@@ -452,3 +452,43 @@ public class OtpRequestsModel(AdmissionDb db, AdmissionService service, CurrentU
         return Page();
     }
 }
+
+/// <summary>SMS to parents: how many are waiting, sent and failed, and whether the provider and DLT templates are set up.</summary>
+public class SmsModel(ParentMessages messages, SmsOptions options, ISmsSender sms, CurrentUser me, Text t) : AppPage
+{
+    public SmsOptions Options => options;
+    public bool Live => sms.IsLive;
+    public List<ParentSmsCount> Counts { get; private set; } = [];
+    public int WithoutMobile { get; private set; }
+    public List<ParentSms> Failed { get; private set; } = [];
+
+    public int Count(ParentSmsKind kind, ParentSmsStatus status) => Counts.Where(c => c.Kind == kind && c.Status == status).Sum(c => c.Count);
+
+    public static readonly (ParentSmsKind Kind, string Title, string Setting)[] Kinds =
+    [
+        (ParentSmsKind.Allotted, "Seat allotted", "Sms:AllottedTemplateId"),
+        (ParentSmsKind.Admitted, "Admission confirmed", "Sms:AdmittedTemplateId"),
+        (ParentSmsKind.NotJoined, "School recorded 'did not join'", "Sms:NotJoinedTemplateId"),
+    ];
+
+    public string Wording(ParentSmsKind kind) => kind switch
+    {
+        ParentSmsKind.Allotted => options.AllottedMessage,
+        ParentSmsKind.Admitted => options.AdmittedMessage,
+        _ => options.NotJoinedMessage,
+    };
+
+    public async Task OnGetAsync()
+    {
+        Counts = await messages.CountsAsync();
+        WithoutMobile = await messages.WithoutMobileAsync();
+        Failed = await messages.RecentFailedAsync();
+    }
+
+    public async Task<IActionResult> OnPostRetryAsync()
+    {
+        try { Notice(t.F("{0} messages will be tried again.", await messages.RetryFailedAsync(await me.ScopeAsync()))); }
+        catch (AdmissionRuleException ex) { Problem(t.Rule(ex)); }
+        return RedirectToPage();
+    }
+}
