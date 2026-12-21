@@ -452,5 +452,10 @@
   "{0} students not yet recorded": "{0} ವಿದ್ಯಾರ್ಥಿಗಳ ಮಾಹಿತಿ ಇನ್ನೂ ದಾಖಲಾಗಿಲ್ಲ",
   "Your schools": "ನಿಮ್ಮ ಶಾಲೆಗಳು",
   "Least filled first. Each block is one seat.": "ಕಡಿಮೆ ಭರ್ತಿಯಾದ ಶಾಲೆಗಳು ಮೊದಲು. ಪ್ರತಿ ಚೌಕ ಒಂದು ಸೀಟು.",
-  "{0} without documents": "{0} ದಾಖಲೆಗಳಿಲ್ಲ"
+  "{0} without documents": "{0} ದಾಖಲೆಗಳಿಲ್ಲ",
+  "{0} schools in Karnataka": "ಕರ್ನಾಟಕದಲ್ಲಿ {0} ಶಾಲೆಗಳು",
+  "Districts to follow up first": "ಮೊದಲು ಅನುಸರಣೆ ಮಾಡಬೇಕಾದ ಜಿಲ್ಲೆಗಳು",
+  "No district needs a follow-up now. Every allotted student is recorded, or no round is open.": "ಈಗ ಯಾವ ಜಿಲ್ಲೆಗೂ ಅನುಸರಣೆ ಅಗತ್ಯವಿಲ್ಲ. ಹಂಚಿಕೆಯಾದ ಎಲ್ಲ ವಿದ್ಯಾರ್ಥಿಗಳ ಮಾಹಿತಿ ದಾಖಲಾಗಿದೆ, ಅಥವಾ ಯಾವುದೇ ಸುತ್ತು ತೆರೆದಿಲ್ಲ.",
+  "{0}% filled, {1} students not yet recorded": "{0}% ಭರ್ತಿ, {1} ವಿದ್ಯಾರ್ಥಿಗಳ ಮಾಹಿತಿ ಇನ್ನೂ ದಾಖಲಾಗಿಲ್ಲ",
+  "{0} division": "{0} ವಿಭಾಗ"
 }

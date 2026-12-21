@@ -19,14 +19,14 @@
     </div>
 </div>
 
-@if (Model.Level == "School")
+@if (Model.Level == "School" || Model.IsState)
 {
     var tot = Model.Total;
     var toCall = Model.ToCall;
     <section class="seat-hero district-hero mb-4">
         <div>
             <p class="fill-line">@Html.Raw(T.F("{0} of {1} seats filled", $"<strong class=\"fill-num\">{tot.Admitted:N0}</strong>", tot.Seats.ToString("N0")))</p>
-            <p class="text-muted mb-2">@T.F("{0} schools in this district", Model.SchoolLines.Count)</p>
+            <p class="text-muted mb-2">@(Model.IsState ? T.F("{0} schools in Karnataka", Model.SchoolCount.ToString("N0")) : T.F("{0} schools in this district", Model.SchoolCount))</p>
             <ul class="fill-counts">
                 <li><span class="dot dot-admitted"></span>@T.F("{0} admitted", tot.Admitted.ToString("N0"))</li>
                 <li><span class="dot dot-waiting"></span>@T.F("{0} waiting at schools", (tot.Allotted - tot.Overdue).ToString("N0"))</li>
@@ -54,6 +54,31 @@
                 <span>@T.F("{0} did not join, {1} left after admission", tot.NotJoined, tot.Left)</span>
             </p>
         </div>
+        @if (Model.IsState)
+        {
+            var follow = Model.DistrictsToFollow;
+            <div class="call-list">
+                <h2 class="h6">@T["Districts to follow up first"]</h2>
+                @if (follow.Count == 0)
+                {
+                    <p class="text-muted small mb-0">@T["No district needs a follow-up now. Every allotted student is recorded, or no round is open."]</p>
+                }
+                else
+                {
+                    <ol class="call-items">
+                    @foreach (var d in follow)
+                    {
+                        <li class="@(d.Overdue > 0 ? "call-late" : "")">
+                            <a class="call-name" href="@Url.Page("/Dashboard/Index", new { district = d.Key })">@d.Label</a>
+                            <span class="call-why">@(d.Overdue > 0 ? T.F("{0} students still waiting after the round closed", d.Overdue.ToString("N0")) : T.F("{0}% filled, {1} students not yet recorded", d.FillPercent, d.Allotted.ToString("N0")))</span>
+                        </li>
+                    }
+                    </ol>
+                }
+            </div>
+        }
+        else
+        {
         <div class="call-list">
             <h2 class="h6">@T["Schools to call first"]</h2>
             @if (toCall.Count == 0)
@@ -77,8 +102,53 @@
                 </ol>
             }
         </div>
+        }
     </section>
 
+    @if (Model.IsState)
+    {
+    <h2 class="h5">@T["Divisions"]</h2>
+    <ul class="strip-legend">
+        <li><span class="cell cell-admitted"></span>@T["Admitted"]</li>
+        <li><span class="cell cell-waiting"></span>@T["Waiting"]</li>
+        <li><span class="cell cell-late"></span>@T["Waiting after round closed"]</li>
+        <li><span class="cell cell-vacant"></span>@T["Vacant"]</li>
+    </ul>
+    <div class="division-grid">
+    @foreach (var dv in Model.Rows)
+    {
+        <section class="division-card">
+            <header class="division-head">
+                <h3 class="h5 mb-0"><a href="@Url.Page("/Dashboard/Index", new { division = dv.Key })">@T.F("{0} division", dv.Label)</a></h3>
+                <span class="division-fill">@dv.FillPercent%</span>
+            </header>
+            <p class="division-sub">@T.F("{0} of {1} seats filled", dv.Admitted.ToString("N0"), dv.Seats.ToString("N0"))
+                @if (dv.Overdue > 0) { <span class="badge badge-late">@T.F("{0} late", dv.Overdue.ToString("N0"))</span> }</p>
+            <ul class="fill-counts division-counts">
+                <li><span class="dot dot-waiting"></span>@T.F("{0} waiting at schools", (dv.Allotted - dv.Overdue).ToString("N0"))</li>
+                <li><span class="dot dot-vacant"></span>@T.F("{0} empty", dv.Vacant.ToString("N0"))</li>
+            </ul>
+            <partial name="_FillBar" model="dv" />
+            <table class="table table-sm district-table mb-0 mt-3">
+                <thead><tr><th>@T["District"]</th><th class="w-50"></th><th class="num">@T["Admitted"]</th><th class="num">@T["Filled"]</th></tr></thead>
+                <tbody>
+                @foreach (var d in Model.DistrictsByDivision.GetValueOrDefault(dv.Key, []))
+                {
+                    <tr class="@(d.Overdue > 0 ? "row-overdue" : "")">
+                        <td><a href="@Url.Page("/Dashboard/Index", new { district = d.Key })">@d.Label</a></td>
+                        <td><partial name="_FillBar" model="d" /></td>
+                        <td class="num">@d.Admitted.ToString("N0")<span class="text-muted">/@d.Seats.ToString("N0")</span></td>
+                        <td class="num">@d.FillPercent%</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </section>
+    }
+    </div>
+    }
+    else
+    {
     <h2 class="h5">@T["Your schools"]</h2>
     <p class="small text-muted">@T["Least filled first. Each block is one seat."]</p>
     <ul class="strip-legend">
@@ -110,6 +180,7 @@
         </li>
     }
     </ol>
+    }
 }
 else
 {

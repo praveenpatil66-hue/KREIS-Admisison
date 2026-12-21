@@ -1,0 +1,18 @@
+@model Tally
+@using System.Globalization
+@{
+    // Drawn with SVG attributes, not inline styles, so it works under the site's content security policy.
+    double total = Math.Max(1, Model.Seats);
+    string W(double n) => (100.0 * n / total).ToString("0.###", CultureInfo.InvariantCulture);
+    var parts = new (int N, string Cls)[] { (Model.Admitted, "bar-admitted"), (Model.Overdue, "bar-late"), (Model.Allotted - Model.Overdue, "bar-waiting") };
+    double x = 0;
+}
+<svg class="fill-bar" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="@T.F("{0} of {1} seats filled", Model.Admitted, Model.Seats)">
+    <rect class="bar-vacant" x="0" y="0" width="100" height="10" />
+    @foreach (var (n, cls) in parts)
+    {
+        if (n <= 0) continue;
+        <rect class="@cls" x="@W(x)" y="0" width="@W(n)" height="10" />
+        x += n;
+    }
+</svg>

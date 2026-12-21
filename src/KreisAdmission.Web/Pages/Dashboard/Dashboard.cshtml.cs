@@ -35,6 +35,17 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, Repor
     public DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
     public int DaysLeft => OpenRound is null ? 0 : OpenRound.ClosesOn.DayNumber - Today.DayNumber;
     public int DocsMissing => SchoolLines.Sum(l => l.DocsMissing);
+    public int SchoolCount { get; private set; }
+
+    /// <summary>The whole-state page (head office): divisions with their districts.</summary>
+    public bool IsState => Level == "Division";
+    public Dictionary<string, List<Tally>> DistrictsByDivision { get; private set; } = [];
+
+    /// <summary>Districts head office should follow up first: late ones, then the least filled.</summary>
+    public List<Tally> DistrictsToFollow => DistrictsByDivision.Values.SelectMany(d => d)
+        .Where(d => d.Overdue > 0 || (OpenRound is not null && d.Allotted > 0))
+        .OrderByDescending(d => d.Overdue).ThenBy(d => d.FillPercent).ThenByDescending(d => d.Allotted)
+        .Take(6).ToList();
 
     /// <summary>Schools the officer should phone first: late ones, then those with most students still to record.</summary>
     public List<SchoolLine> ToCall => SchoolLines
@@ -78,7 +89,11 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, Repor
         var schools = await db.Schools.Where(s => overdueBySchool.Keys.Contains(s.Code)).ToListAsync();
         OverdueSchools = schools.Select(s => (s, overdueBySchool[s.Code])).OrderByDescending(x => x.Item2).ToList();
         OpenRound = Rounds.Where(r => r.IsOpenOn(Today)).OrderBy(r => r.ClosesOn).FirstOrDefault();
+        SchoolCount = facts.Select(f => f.SchoolCode).Distinct().Count();
         if (Level == "School") await LoadSchoolLinesAsync();
+        if (IsState)
+            DistrictsByDivision = facts.GroupBy(f => f.Division).ToDictionary(g => g.Key,
+                g => ReportService.TallyBy(g, f => f.District, f => f.District, closed).OrderBy(d => d.FillPercent).ThenBy(d => d.Label).ToList());
         return Page();
     }
 
