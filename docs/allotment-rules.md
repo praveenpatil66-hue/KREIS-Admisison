@@ -21,13 +21,16 @@ followed (KREIS decision); GO 27-04-2026 is the latest on special seats.
 
 ## Regular seats: the KEA list
 
-- KEA's ranks are **district-wise**: a rank is unique within a district, and the same rank can
-  appear once in each district. The import refuses a repeated rank inside one district, and refuses
-  any option outside the student's own district.
-- A round goes through the students in rank order. Each student gets the first school in their own
-  list that has a seat matching their category, gender and locality (a local seat first, if they
-  live in the school's taluk). A better-ranked student is never left without a seat a lower-ranked
-  student of the same district got.
+- KEA sends **marks, not ranks** (KREIS, 21-12-2026). The website ranks each district's children by marks,
+  highest first. A child's options must all be in their own district, so children compete only within it.
+- **Equal marks (provisional, until KREIS decides):** the older child first (date of birth), then the lower
+  application number. The preview marks every child whose marks equal another child's in the district.
+- If KEA does send a rank for every child, that rank is used as given (a file with ranks for only some
+  children is refused).
+- A round goes through the students in merit order. Each student gets the first school in their own list
+  that has a regular seat matching their category, gender and locality (a local seat first, if they live in
+  the school's taluk). A better-ranked student is never left without a seat a lower-ranked student of the
+  same district got.
 
 ## Special seats: the register
 
@@ -40,9 +43,12 @@ followed (KREIS decision); GO 27-04-2026 is the latest on special seats.
 - Only applications with **documents verified** take part.
 - **Order inside each district:** children who wrote the KEA exam come first, in KEA rank order;
   then the others in the order their applications were received.
-- **Special seats are for special-category children only** (GO 27-04-2026). A child who claimed a
-  special group competes for special seats, never for regular seats, and a child with no claim never
-  takes a special seat. Special seats are never turned into regular seats.
+- **Special seats are for special-category children only** (GO 27-04-2026): a child with no claim never
+  takes a special seat, and special seats are never turned into regular seats.
+- **Regular first, then special** (KREIS, 21-12-2026): the special list comes from KEA with marks. A child
+  who claims a special group and has KEA marks first tries **regular** seats in all their options by merit;
+  only if none is free do they take a seat of their special group (in the special order below). A child on
+  the committees' register without KEA marks takes only special seats.
 - When a register entry has a KEA application number, the two are the same child: one record in
   the rounds, holding at most one seat. Their claims are the union of both lists.
 
@@ -147,6 +153,8 @@ decision).
 - **SC internal groups:** an empty SC-A seat passes to SC-B and SC-C first, then ST.
 
 ## Open questions (current behaviour until KREIS decides)
+
+0. **Equal marks:** who comes first. Now: the older child, then the lower application number.
 
 1. **Local seats with no local child:** can an empty local (75%) seat go to a child from another
    taluk of the same district, and from which round? Now: local seats stay for children of the

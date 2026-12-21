@@ -84,18 +84,27 @@ public class MeritEngineTests
     }
 
     [Fact]
-    public void Special_claimants_compete_only_for_special_seats()
+    public void A_special_claimant_with_a_rank_tries_regular_seats_first_then_special_seats()
     {
         var special = Seat(X, "2AMCN");
         var regular = Seat(X, "2AM_REG_N", 2);
+        // KREIS decision (21-12-2026): regular first, then the claimed special group.
         var r = Run([special, regular], [Kid(1, 1, special: "C", options: [1]), Kid(2, 2, special: "C", options: [1]), Kid(3, 3, options: [1])]);
-        Assert.Equal(special.Id, r.Placements.Single(p => p.StudentId == 1).SeatId);
-        Assert.Contains(r.Unallotted, u => u.StudentId == 2);           // claimant: not on a regular seat
-        Assert.Equal(regular.Id, r.Placements.Single(p => p.StudentId == 3).SeatId); // non-claimant: never on a special seat
+        Assert.Equal(regular.Id, r.Placements.Single(p => p.StudentId == 1).SeatId);  // best rank: regular seat
+        Assert.Equal(special.Id, r.Placements.Single(p => p.StudentId == 2).SeatId);  // regular gone: uses the claim
+        Assert.Contains(r.Unallotted, u => u.StudentId == 3);                          // no claim: never a special seat
 
-        // GO 27-04-2026: never a regular seat for a claimant, even when other groups are allowed.
-        var r2 = Run([special, regular], [Kid(1, 1, special: "C", options: [1]), Kid(2, 2, special: "C", options: [1])], otherGroups: true);
-        Assert.Single(r2.Placements);
+        // Regular seats in every option come before special seats: option 2's regular seat beats option 1's special seat.
+        var y = new EngineSchool(2, "BAGALKOTE", "MUDHOL");
+        var special1 = Seat(X, "2AMCN");
+        var regular2 = new EngineSeat(99, 2, "2A", null, 'M', SeatCode.Regular, 'N', 1);
+        var r2 = MeritEngine.Run([X, y], [special1, regular2], [Kid(1, 1, special: "C", options: [1, 2])], _ => true);
+        Assert.Equal(regular2.Id, r2.Placements.Single().SeatId);
+        Assert.Equal(2, r2.Placements.Single().OptionNo);
+
+        // A child with no KEA rank (special register only) takes only special seats.
+        var noRank = new EngineStudent(5, null, 'M', "2A", null, ["C"], "BAGALKOTE", "MUDHOL", [1], null, 1);
+        Assert.Equal(special.Id, Run([special, regular], [noRank]).Placements.Single().SeatId);
     }
 
     [Fact]
@@ -214,7 +223,7 @@ public class MeritEngineTests
 
     private static bool Fits(EngineStudent k, EngineSeat s, EngineSchool school) =>
         s.Category == k.Category && s.ScInternal == k.ScInternal && s.Gender == k.Gender &&
-        s.Group == (k.SpecialGroups.FirstOrDefault() ?? SeatCode.Regular) && (s.Locality == 'N' || school.Taluk == k.Taluk);
+        (s.Group == SeatCode.Regular || k.SpecialGroups.Contains(s.Group)) && (s.Locality == 'N' || school.Taluk == k.Taluk);
 
     [Theory]
     [InlineData(1)]
@@ -228,18 +237,23 @@ public class MeritEngineTests
         Assert.Equal(r.Placements.Count, r.Placements.Select(p => p.SeatId).Distinct().Count());
         Assert.Equal(kids.Count, r.Placements.Count + r.Unallotted.Count);
 
-        // Plain rank order: each student, best rank first, takes the first option with a seat that fits.
+        // Plain rank order: each student, best rank first, takes the first option with a regular seat that fits;
+        // a special claimant with none then takes the first option with a seat of their group.
         var byId = schools.ToDictionary(s => s.Code);
         var free = seats.ToList();
         var expected = new Dictionary<int, int>();
         foreach (var k in kids.OrderBy(k => k.Rank))
-            foreach (var o in k.Options)
+            foreach (var group in k.SpecialGroups.Prepend(SeatCode.Regular))
             {
-                var seat = free.Where(s => s.School == o && Fits(k, s, byId[o])).OrderBy(s => s.Locality == 'L' ? 0 : 1).ThenBy(s => s.MatrixNo).FirstOrDefault();
-                if (seat is null) continue;
-                free.Remove(seat);
-                expected[k.Id] = o;
-                break;
+                foreach (var o in k.Options)
+                {
+                    var seat = free.Where(s => s.School == o && s.Group == group && Fits(k, s, byId[o])).OrderBy(s => s.Locality == 'L' ? 0 : 1).ThenBy(s => s.MatrixNo).FirstOrDefault();
+                    if (seat is null) continue;
+                    free.Remove(seat);
+                    expected[k.Id] = o;
+                    break;
+                }
+                if (expected.ContainsKey(k.Id)) break;
             }
         Assert.Equal(expected.OrderBy(e => e.Key), r.Placements.ToDictionary(p => p.StudentId, p => p.School).OrderBy(e => e.Key));
         foreach (var p in r.Placements)

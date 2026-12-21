@@ -16,10 +16,10 @@ public sealed record RunRequest(string Year, RoundKind Kind, string? District = 
 /// <param name="Rank">KEA rank in the student's district; null for a special applicant who did not write the exam.</param>
 public sealed record PreviewLine(int StudentId, string ApplicationNo, int? Rank, string Name, char Gender, string Category, string? SpecialClaim,
     int School, string SchoolName, string SchoolDistrict, int SeatId, string SeatCode, int OptionNo, int OptionCount, int? MovedFromSchool,
-    string District = "");
+    string District = "", decimal? Marks = null, bool SameMarks = false);
 
 public sealed record UnallottedLine(int StudentId, string ApplicationNo, int? Rank, string Name, char Gender, string Category,
-    string? SpecialClaim, string District, string Taluk, int OptionCount, string Reason);
+    string? SpecialClaim, string District, string Taluk, int OptionCount, string Reason, decimal? Marks = null, bool SameMarks = false);
 
 public sealed record RunPreview(
     RunRequest Request,
@@ -222,6 +222,10 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
     private static RunPreview Build(RunRequest req, Loaded l, EngineResult r)
     {
         var seatById = l.Seats.ToDictionary(s => s.Id);
+        // Children whose marks equal another child's in their district: their order came from the tie-break.
+        var tiedMarks = l.People.Values.Where(k => k.Kea?.Marks is not null)
+            .GroupBy(k => (k.District, k.Kea!.Marks)).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+        bool Tied(Participant k) => k.Kea?.Marks is not null && tiedMarks.Contains((k.District, k.Kea.Marks));
         var allotted = r.Placements.Select(p =>
         {
             var k = l.People[p.StudentId];
@@ -230,13 +234,13 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
             return new PreviewLine(k.EngineId, k.ApplicationNo, k.Rank, k.Name, k.Gender, k.ReportCategory, k.Claims, p.School, info.Name, info.District,
                 p.SeatId, new SeatCode(seat.Category, seat.ScInternal, seat.Gender, seat.Group, seat.Locality).ToString(),
                 p.OptionNo > k.Options.Count ? 0 : p.OptionNo,
-                k.Options.Count, p.MovedFromAllotmentId is null ? null : l.HoldingSchool[k.EngineId], k.District);
+                k.Options.Count, p.MovedFromAllotmentId is null ? null : l.HoldingSchool[k.EngineId], k.District, k.Kea?.Marks, Tied(k));
         }).ToList();
         var unallotted = r.Unallotted.Select(u =>
         {
             var k = l.People[u.StudentId];
             return new UnallottedLine(k.EngineId, k.ApplicationNo, k.Rank, k.Name, k.Gender, k.ReportCategory, k.Claims, k.District, k.Taluk,
-                k.Options.Count, u.Reason);
+                k.Options.Count, u.Reason, k.Kea?.Marks, Tied(k));
         }).ToList();
         return new RunPreview(req, l.Fingerprint, l.Students.Count, l.Students.Count(s => s.Holding is not null), l.Seats.Count,
             allotted, unallotted, r.KeptSeat.Count);

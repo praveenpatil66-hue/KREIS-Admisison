@@ -39,7 +39,8 @@
                     @foreach (var g in reasons) { <li><strong>@g.Count()</strong> @T.Reason(g.Key)</li> }
                 </ul>
             }
-            <p class="small text-muted">@T["Students are taken in KEA rank order. Each gets the first school in their own list that still has a seat of their category, gender and special category, a local seat first if they live in the school's taluk."]</p>
+            <p class="small text-muted">@T["Students are taken in merit order (marks, highest first, within each district). Each gets the first school in their own list that still has a regular seat of their category and gender, a local seat first if they live in the school's taluk. A child who claims a special category and gets no regular seat then gets the first school with a seat of their special category."]</p>
+            <p class="small text-muted">@T["Same marks in a district: the older child comes first, then the lower application number. This rule is provisional until KREIS decides."]</p>
             @if (ViewData["DownloadUrl"] is string url)
             {
                 <a class="btn btn-sm btn-outline-primary" href="@url">@T["Download the full preview (Excel)"]</a>
@@ -49,7 +50,7 @@
 
     <table class="table table-sm align-middle data-table mt-3">
         <caption>@T.F("Best-ranked {0} students in this preview", Math.Min(25, p.Allotted.Count + p.Unallotted.Count))</caption>
-        <thead><tr><th class="num">@T["KEA rank"]</th><th>@T["Student"]</th><th>@T["Category"]</th><th>@T["Result"]</th></tr></thead>
+        <thead><tr><th class="num">@T["KEA rank"]</th><th class="num">@T["Marks"]</th><th>@T["Student"]</th><th>@T["Category"]</th><th>@T["Result"]</th></tr></thead>
         <tbody>
         @foreach (var row in p.Allotted.Select(a => (a.Rank, (object)a)).Concat(p.Unallotted.Select(u => (u.Rank, (object)u))).OrderBy(x => x.Rank ?? int.MaxValue).Take(25))
         {
@@ -57,6 +58,7 @@
             {
                 <tr>
                     <td class="num">@a.Rank</td>
+                    <td class="num">@a.Marks?.ToString("0.##")@if (a.SameMarks) {<div class="small text-muted">@T["same marks: by date of birth"]</div>}</td>
                     <td>@a.Name<div class="small text-muted">@a.ApplicationNo · @(a.Gender == 'F' ? T["Girl"] : T["Boy"])</div></td>
                     <td>@a.Category @if (a.SpecialClaim is not null) {<span class="small text-muted">@a.SpecialClaim</span>}</td>
                     <td><strong>@a.School</strong> @a.SchoolName
@@ -68,6 +70,7 @@
             {
                 <tr class="row-noseat">
                     <td class="num">@u.Rank</td>
+                    <td class="num">@u.Marks?.ToString("0.##")@if (u.SameMarks) {<div class="small text-muted">@T["same marks: by date of birth"]</div>}</td>
                     <td>@u.Name<div class="small text-muted">@u.ApplicationNo · @(u.Gender == 'F' ? T["Girl"] : T["Boy"])</div></td>
                     <td>@u.Category @if (u.SpecialClaim is not null) {<span class="small text-muted">@u.SpecialClaim</span>}</td>
                     <td><span class="status status-notreported">@T["No seat"]</span> <span class="small">@T.Reason(u.Reason)</span></td>

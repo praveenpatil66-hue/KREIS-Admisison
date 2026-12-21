@@ -91,26 +91,29 @@ wb.save(f"{OUT}/1-seat-matrix-format.xlsx")
 
 # ---------- 2. KEA list ----------
 wb = Workbook(); ws = wb.active; ws.title = "KEA LIST"
-kea_h = ["APPLICATION NO", "RANK", "STUDENT NAME", "GENDER", "CATEGORY", "DISTRICT", "TALUK", "OPTION 1", "OPTION 2", "OPTION 3",
-         "SPECIAL CATEGORY", "PARENT MOBILE", "DATE OF BIRTH", "MARKS"]
+kea_h = ["APPLICATION NO", "MARKS", "STUDENT NAME", "GENDER", "CATEGORY", "DISTRICT", "TALUK", "OPTION 1", "OPTION 2", "OPTION 3",
+         "DATE OF BIRTH", "SPECIAL CATEGORY", "PARENT MOBILE"]
 kea = [
- ["KEA27900001", 1, "SAMPLE STUDENT ONE", "M", "2A", "BAGALKOTE", "MUDHOL", 901, None, None, "", "9000000001", "14-06-2016", 92],
- ["KEA27900002", 2, "SAMPLE STUDENT TWO", "F", "SC-A", "BAGALKOTE", "MUDHOL", 901, 902, None, "", "9000000002", "02-03-2016", 90],
- ["KEA27900003", 3, "SAMPLE STUDENT THREE", "F", "3B", "BAGALKOTE", "BILAGI", 902, 901, None, "", "9000000003", "21-11-2015", 88],
- ["KEA27900004", 4, "SAMPLE STUDENT FOUR", "F", "SC-C", "BAGALKOTE", "BILAGI", 902, None, None, "C2", "9000000004", "09-08-2016", 85],
- ["KEA27900005", 5, "SAMPLE STUDENT FIVE", "M", "C1", "BAGALKOTE", "MUDHOL", 901, None, None, "", "9000000005", "30-01-2016", 81],
+ ["KEA27900001", 92, "SAMPLE STUDENT ONE", "M", "2A", "BAGALKOTE", "MUDHOL", 901, None, None, "14-06-2016", "", "9000000001"],
+ ["KEA27900002", 90, "SAMPLE STUDENT TWO", "F", "SC-A", "BAGALKOTE", "MUDHOL", 901, 902, None, "02-03-2016", "", "9000000002"],
+ ["KEA27900003", 88, "SAMPLE STUDENT THREE", "F", "3B", "BAGALKOTE", "BILAGI", 902, 901, None, "21-11-2015", "", "9000000003"],
+ ["KEA27900004", 88, "SAMPLE STUDENT FOUR", "F", "SC-C", "BAGALKOTE", "BILAGI", 902, None, None, "09-08-2016", "C2", "9000000004"],
+ ["KEA27900005", 81, "SAMPLE STUDENT FIVE", "M", "C1", "BAGALKOTE", "MUDHOL", 901, None, None, "30-01-2016", "", "9000000005"],
 ]
-sheet(ws, kea_h, set(kea_h[:8]), kea, {"STUDENT NAME": 26, "APPLICATION NO": 16, "SPECIAL CATEGORY": 14},
+sheet(ws, kea_h, set(kea_h[:8]), kea, {"STUDENT NAME": 26, "APPLICATION NO": 16, "SPECIAL CATEGORY": 14, "DATE OF BIRTH": 14},
       [("GENDER", ["M", "F"], "M = boy, F = girl"), ("CATEGORY", CATS, "Child's category; SC children as SC-A, SC-B or SC-C")])
-notes(wb, "KEA entrance list: how to fill  /  KEA ಪಟ್ಟಿ ಭರ್ತಿ ಮಾಡುವ ವಿಧಾನ", COMMON + ["",
- "One row per child who wrote the KEA exam.",
- "• RANK: KEA's district-wise rank. A rank must not repeat inside one district (it can repeat across districts).",
+notes(wb, "KEA list (regular and special): how to fill  /  KEA ಪಟ್ಟಿ ಭರ್ತಿ ಮಾಡುವ ವಿಧಾನ", COMMON + ["",
+ "One row per child who wrote the KEA exam: regular and special-category children in the same file.",
+ "• MARKS: the child's KEA marks. The website ranks each district's children by marks, highest first.",
+ "  Equal marks: the older child first (DATE OF BIRTH), then the lower application number. This tie rule is provisional until KREIS decides.",
+ "  If KEA gives a rank instead, add a RANK column and fill it for every child; it is then used as given.",
  "• CATEGORY: 2A, 2B, 3A, 3B, C1, GM, ST, SC-A, SC-B or SC-C. (IIA, IIIB, CAT-1 are also understood.)",
  "• DISTRICT and TALUK: where the child lives. TALUK decides local seats.",
  "• OPTION 1, OPTION 2, …: school codes in the child's order of preference. Add OPTION 4, OPTION 5 … columns as needed.",
  "  All options must be schools of the child's own district. Instead of option columns you may use one OPTIONS column: 901, 902.",
- "• SPECIAL CATEGORY: only if the child claims a special group, e.g. C2 or C2, D1 (codes A1 … E…, as in the GO).",
- "• PARENT MOBILE: 10 digits. Needed for the SMS to parents.",
+ "• SPECIAL CATEGORY: only for a child who claims a special group, e.g. C2 or C2, D1 (codes A1 … E…, as in the GO).",
+ "  Such a child first tries regular seats in all their options; if none is free, they get a seat of their special group.",
+ "• DATE OF BIRTH: needed to settle equal marks. PARENT MOBILE: 10 digits, for the SMS to parents.",
  "",
  "Upload: Administration → KEA students. Excel or CSV."])
 wb.save(f"{OUT}/2-kea-list-format.xlsx")

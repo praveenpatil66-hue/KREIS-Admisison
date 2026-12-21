@@ -14,12 +14,17 @@ public sealed class KeaFile
     public List<KeaRow> Rows { get; } = [];
     public List<ImportError> Errors { get; } = [];
     public bool Ok => Errors.Count == 0;
+    /// <summary>The file had marks but no ranks, so the ranks were worked out from the marks.</summary>
+    public bool RankedByMarks { get; set; }
+    /// <summary>Children whose marks equal another child's in the same district (placed by the tie-break).</summary>
+    public int Tied { get; set; }
 }
 
 public sealed record KeaSaveResult(int Added, int Updated, int Unchanged, int NotInFile);
 
 /// <summary>
-/// Reads KEA's student list: merit rank, category, residence and school options.
+/// Reads KEA's student list: marks (or merit rank), category, residence and school options.
+/// KEA sends marks without ranks: the website then ranks each district's children by marks (see <see cref="TieBreak"/>).
 /// PROVISIONAL column names, to be matched to KEA's real file when KREIS shares a sample:
 /// APPLICATION NO, RANK, STUDENT NAME, GENDER, CATEGORY, DISTRICT, TALUK, and the options either as
 /// OPTION 1, OPTION 2, ... columns or one OPTIONS column (school codes separated by commas).
@@ -28,7 +33,13 @@ public sealed record KeaSaveResult(int Added, int Updated, int Unchanged, int No
 /// </summary>
 public static class KeaImport
 {
-    public static readonly string[] Required = ["APPLICATION NO", "RANK", "STUDENT NAME", "GENDER", "CATEGORY", "DISTRICT", "TALUK"];
+    public static readonly string[] Required = ["APPLICATION NO", "STUDENT NAME", "GENDER", "CATEGORY", "DISTRICT", "TALUK"];
+
+    /// <summary>
+    /// How children with equal marks in a district are ordered when KEA sends marks without ranks.
+    /// PROVISIONAL (KREIS to decide): the older child first, then the lower application number.
+    /// </summary>
+    public const string TieBreak = "older child first, then lower application number (provisional)";
 
     public static KeaFile Read(Stream stream, string fileName)
     {
@@ -128,6 +139,20 @@ public static class KeaImport
         int cNo = sheet.Col("APPLICATION NO"), cRank = sheet.Col("RANK"), cMarks = sheet.Col("MARKS"), cName = sheet.Col("STUDENT NAME"),
             cGen = sheet.Col("GENDER"), cDob = sheet.Col("DATE OF BIRTH"), cCat = sheet.Col("CATEGORY"), cSpecial = sheet.Col("SPECIAL CATEGORY"),
             cDist = sheet.Col("DISTRICT"), cTaluk = sheet.Col("TALUK"), cMobile = sheet.Col("PARENT MOBILE"), cOptions = sheet.Col("OPTIONS");
+        if (cRank < 0 && cMarks < 0)
+        {
+            file.Errors.Add(new(0, "The file needs a MARKS column (or a RANK column)."));
+            return file;
+        }
+        // KEA sends marks; ranks are worked out from them unless the file gives ranks for every child.
+        var withRank = cRank >= 0 ? sheet.Rows.Count(r => r[cRank].Length > 0) : 0;
+        if (withRank > 0 && withRank < sheet.Rows.Count)
+        {
+            file.Errors.Add(new(0, $"{withRank} of {sheet.Rows.Count} rows have a rank. Give a rank for every child, or leave the RANK column empty and the ranks will be worked out from the marks."));
+            return file;
+        }
+        var byMarks = withRank == 0;
+        file.RankedByMarks = byMarks;
         var optionCols = OptionColumns(sheet);
         if (optionCols.Count == 0 && cOptions < 0)
         {
@@ -145,14 +170,15 @@ public static class KeaImport
             if (no.EndsWith(".0")) no = no[..^2];
             if (no.Length == 0) errors.Add("application number is missing");
             else if (no.Length > 30) errors.Add("application number is longer than 30 characters");
-            var rank = r.Int(cRank);
-            if (rank is null or < 1) errors.Add($"rank '{r[cRank]}' should be a whole number from 1");
+            var rank = byMarks ? 0 : r.Int(cRank);
+            if (!byMarks && rank is null or < 1) errors.Add($"rank '{r[cRank]}' should be a whole number from 1");
             decimal? marks = null;
             if (cMarks >= 0 && r[cMarks].Length > 0)
             {
                 if (decimal.TryParse(r[cMarks], NumberStyles.Float, CultureInfo.InvariantCulture, out var m) && m >= 0) marks = m;
                 else errors.Add($"marks '{r[cMarks]}' is not a number");
             }
+            else if (byMarks) errors.Add("marks are missing");
             var name = r[cName];
             if (name.Length == 0) errors.Add("student name is missing");
             var g = r[cGen].ToUpperInvariant() switch { "M" or "MALE" or "BOY" => 'M', "F" or "FEMALE" or "GIRL" => 'F', _ => '?' };
@@ -186,7 +212,29 @@ public static class KeaImport
             file.Errors.Add(new(dup.First().Row, $"application number {dup.Key} appears {dup.Count()} times (rows {string.Join(", ", dup.Select(x => x.Row))})"));
         foreach (var dup in seen.Where(x => x.Rank is not null).GroupBy(x => (x.District, x.Rank!.Value)).Where(x => x.Count() > 1))
             file.Errors.Add(new(dup.First().Row, $"rank {dup.Key.Value} appears {dup.Count()} times in {dup.Key.District} district (rows {string.Join(", ", dup.Select(x => x.Row))})"));
+        if (byMarks && file.Ok) RankByMarks(file);
         return file;
+    }
+
+    /// <summary>
+    /// Ranks each district's children by marks, highest first. Equal marks: see <see cref="TieBreak"/>
+    /// (a child with no date of birth comes after those with one).
+    /// </summary>
+    private static void RankByMarks(KeaFile file)
+    {
+        var ranked = new List<KeaRow>();
+        foreach (var district in file.Rows.GroupBy(r => r.District))
+        {
+            var ordered = district
+                .OrderByDescending(r => r.Marks)
+                .ThenBy(r => r.DateOfBirth ?? DateOnly.MaxValue)
+                .ThenBy(r => r.ApplicationNo.Length).ThenBy(r => r.ApplicationNo, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            ranked.AddRange(ordered.Select((r, i) => r with { Rank = i + 1 }));
+            file.Tied += district.GroupBy(r => r.Marks).Where(g => g.Count() > 1).Sum(g => g.Count());
+        }
+        file.Rows.Clear();
+        file.Rows.AddRange(ranked.OrderBy(r => r.Row));
     }
 
     public static string Normalise(string s) => string.Join(' ', s.Trim().ToUpperInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
@@ -262,7 +310,8 @@ public static class KeaImport
         db.Audit.Add(new AuditEntry
         {
             At = nowUtc, User = user, Action = "KeaListImported", Entity = "KeaStudent", EntityId = year,
-            Details = $"{added} added, {updated} updated, {same} unchanged, file {sourceFile}",
+            Details = $"{added} added, {updated} updated, {same} unchanged, file {sourceFile}" +
+                (file.RankedByMarks ? $"; ranked by marks within each district, equal marks: {TieBreak}; {file.Tied} children with equal marks" : ""),
         });
         await db.SaveChangesAsync();
         await tx.CommitAsync();

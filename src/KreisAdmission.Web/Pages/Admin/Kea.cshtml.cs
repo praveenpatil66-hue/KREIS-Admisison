@@ -85,7 +85,8 @@ public class KeaModel(AdmissionDb db, YearSetting years, CurrentUser me, TimePro
 
         var r = await KeaImport.SaveAsync(db, parsed, Year, (await me.ScopeAsync()).UserName, Path.GetFileName(file.FileName), clock.GetUtcNow().UtcDateTime);
         Notice(t.F("KEA list saved: {0} added, {1} updated, {2} unchanged.", r.Added, r.Updated, r.Unchanged) +
-               (r.NotInFile > 0 ? " " + t.F("{0} students loaded earlier are not in this file; they were kept.", r.NotInFile) : ""));
+               (r.NotInFile > 0 ? " " + t.F("{0} students loaded earlier are not in this file; they were kept.", r.NotInFile) : "") +
+               (parsed.RankedByMarks ? " " + t.F("Ranks worked out from marks in each district; {0} children have the same marks as another child in their district.", parsed.Tied) : ""));
         return RedirectToPage();
     }
 

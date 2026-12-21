@@ -36,7 +36,9 @@ public sealed record EngineResult(IReadOnlyList<Placement> Placements, IReadOnly
 /// <summary>
 /// Merit allotment. Regular seats go in KEA rank order; special seats (groups A–E) go in the special order
 /// (GO 27-04-2026: children who wrote the exam first, by rank, then the rest in the order their applications were received).
-/// Each student gets the first school in their own list that still has a seat they can take. Students who hold a seat and
+/// Each student gets the first school in their own list that still has a seat they can take. A child with a rank tries
+/// regular seats in all their options first; a child who claims special groups then tries those groups' seats
+/// (KREIS decision, 21-12-2026). A child with no rank (special register only) takes only special seats. Students who hold a seat and
 /// asked for a higher option try only schools above it and keep their seat if none is free; a seat they leave goes back
 /// into the same round.
 /// <para>
@@ -107,7 +109,10 @@ public static class MeritEngine
                                 list.Add((c, i + 1));
                 }
             }
-            Add(Groups(st));
+            // KREIS decision (21-12-2026): a child with a KEA rank tries regular seats in all their options first;
+            // a child who claims special groups then tries the seats of those groups, in all options.
+            if (st.Rank is not null) Add([SeatCode.Regular]);
+            if (IsSpecial(st)) Add(st.SpecialGroups);
             // Seats of other special groups come after every seat of the child's own groups.
             if (otherSpecialGroups && IsSpecial(st))
                 Add(AllSpecialGroups.Where(g => !st.SpecialGroups.Contains(g)));
@@ -179,18 +184,6 @@ public static class MeritEngine
     private static readonly string[] AllSpecialGroups = ["A", "B", "C", "D", "E"];
 
     private static bool IsSpecial(EngineStudent st) => st.SpecialOrder is not null && st.SpecialGroups.Count > 0;
-
-    /// <summary>
-    /// The kinds of seat a student may take, best first. A child who claims special groups takes only special seats
-    /// (GO 27-04-2026: special seats are for special children only, and they compete there); others take regular seats
-    /// if they have a KEA rank.
-    /// </summary>
-    private static IEnumerable<string> Groups(EngineStudent st)
-    {
-        if (IsSpecial(st))
-            foreach (var g in st.SpecialGroups) yield return g;
-        else if (st.Rank is not null) yield return SeatCode.Regular;
-    }
 
     private static bool Same(string a, string b) =>
         string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
