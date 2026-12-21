@@ -59,6 +59,23 @@ public sealed class Text
     /// <summary>A broken admission rule in the reader's language, with its values filled in.</summary>
     public string Rule(KreisAdmission.Core.Services.AdmissionRuleException ex) => ex.Args.Length == 0 ? this[ex.Template] : F(ex.Template, ex.Args);
 
+    /// <summary>Why a student is still waiting, in words.</summary>
+    public string Waiting(WaitingReason r) => this[r switch
+    {
+        WaitingReason.ParentNotReached => "Parent not reached yet",
+        WaitingReason.ParentAskedForTime => "Parent asked for a few days",
+        WaitingReason.CertificatesAwaited => "Waiting for caste or income certificate",
+        WaitingReason.ChildUnwell => "Child unwell",
+        WaitingReason.ConsideringOtherSchool => "Parent thinking of another school",
+        WaitingReason.OtpProblem => "OTP problem",
+        _ => "Other",
+    }];
+
+    /// <summary>How far a waiting student's admission has got, in words.</summary>
+    public string Progress(Allotment a) => a.Status != AllotmentStatus.Allotted ? Status(a.Status)
+        : a.DraftStep == 0 ? this["Not started"]
+        : F("Step {0} of {1} done", a.DraftStep, KreisAdmission.Core.Services.AdmissionService.AdmissionSteps);
+
     public string Status(AllotmentStatus s) => this[s switch
     {
         AllotmentStatus.Allotted => "Waiting",

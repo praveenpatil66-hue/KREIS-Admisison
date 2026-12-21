@@ -17,8 +17,11 @@ your school's page up to date.
 ## 2. Your students
 
 **My students** lists every student allotted to your school, with the round they came in and
-its last date. Students marked **Waiting** still need a decision from you. Click **Admit** to
-record an admission, or **Did not report** (one click) if the student never came.
+its last date. Students marked **Waiting** still need a decision from you. Under each one you see
+how far the admission has got (*Not started*, *Step 3 of 6 done*) and the reason you gave if the
+student is not admitted yet. Click **Admit** (or **Continue**) to open the student. Seats are shown
+in words first (*Seat 6: SC-C · Boys · Special E · Non-local*) with the seat code in small print.
+Only rounds that are open or about to open are listed.
 The top of the page shows how many seats are filled (for example **37 of 50 seats filled**), how
 many days are left in the open round, and a button to **admit the next student**. Next to it,
 **Your seats** shows all your seats as numbered boxes:
@@ -32,19 +35,22 @@ The website never admits more students than your school's seats in the seat matr
 
 ### The student joined
 
-Fill in **The student has joined: record the admission**. Every field is required; fill it from
-the original documents.
+The admission is done in **six short steps**, one screen each, with a progress line at the top.
+Click **Save and continue** after each step: what you entered is saved, so you can stop and carry
+on later, and a step you finished can be opened again from the progress line. Every field is
+required; fill it from the original documents. Dates are typed as **dd-mm-yyyy** (on a phone,
+type just the digits, for example 14062016; the dashes are put in for you).
 
-| Section | What to enter |
+| Step | What to enter |
 |---|---|
-| 1. Student | SATS ID (6–12 digits, cannot be used twice), date of birth, date of admission (not a future date, not before the round opened). |
+| 1. Student | SATS ID (6–12 digits, cannot be used twice) and date of birth. The date of admission is always the day you confirm with the parent's OTP; it cannot be changed. |
 | 2. Parents and guardian | Father's and mother's names, parent's mobile (10 digits: **the OTP goes to this number**), guardian's name and mobile. |
 | 3. Address | House/street, village or town, taluk, district, 6-digit PIN code. |
 | 4. Certificates checked | Tick only after you have seen the original. Caste certificate and its RD number (not for GM), income certificate number and annual family income (always), special-category certificate for a special (A–E) seat. |
 | 5. Photo | JPG or PNG, up to 500 KB. On a phone you can take it with the camera. |
-| 6. Declaration | Tick: *I certify that all the original documents of this student have been verified by me and found correct.* |
+| 6. Check and confirm | Everything you entered is shown once more, with a **Change** link for each step. Tick the declaration: *I certify that all the original documents of this student have been verified by me and found correct.* |
 
-Then:
+The photo is asked for only here, in step 5. Then, in step 6:
 
 1. Click **Send OTP to parent**. The parent receives a 6-digit OTP by SMS (valid 10 minutes).
 2. Ask the parent for the OTP, type it in the **OTP** box and click **Confirm admission**
@@ -65,12 +71,24 @@ joined the hostel and whether the TC was received, with its number. You can do t
 during the year, even after the round has closed. Missing documents are shown in red on your
 list and to the district and division officers.
 
+### The student is not admitted yet: tell us why
+
+If a student is still waiting, choose the reason under **Not admitted yet? Tell us why**:
+parent not reached yet, parent asked for a few days, waiting for caste or income certificate,
+child unwell, parent thinking of another school, OTP problem, or other (write a note). The
+district, division and head office see these reasons and how many days each student has waited,
+so they know where admissions are held up and can help.
+
 ### The student did not join
 
-- **Did not report by the last date**: the student never came.
-- **Declined the seat**: the student or parent refused. Write the reason.
+Open **The student did not come, or declined the seat** at the bottom of the student's page.
+You must write what the school did to reach the parent (calls and dates) before you record:
 
-The seat goes back to head office for the next round.
+- **Did not report by the last date**: the student never came.
+- **Declined the seat**: the student or parent refused.
+
+The seat goes back to head office for the next round. This is no longer a button on the list,
+so a student cannot be marked by a wrong tap.
 
 ### The student left after admission
 

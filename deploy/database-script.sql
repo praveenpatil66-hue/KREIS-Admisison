@@ -901,3 +901,64 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221135441_AdmissionStepsAndWaitingReasons'
+)
+BEGIN
+    ALTER TABLE [Allotments] ADD [DraftStep] int NOT NULL DEFAULT 0;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221135441_AdmissionStepsAndWaitingReasons'
+)
+BEGIN
+    ALTER TABLE [Allotments] ADD [ReportedOn] date NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221135441_AdmissionStepsAndWaitingReasons'
+)
+BEGIN
+    ALTER TABLE [Allotments] ADD [WaitingNote] nvarchar(300) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221135441_AdmissionStepsAndWaitingReasons'
+)
+BEGIN
+    ALTER TABLE [Allotments] ADD [WaitingReason] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221135441_AdmissionStepsAndWaitingReasons'
+)
+BEGIN
+    ALTER TABLE [Allotments] ADD [WaitingReasonAt] datetime2 NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221135441_AdmissionStepsAndWaitingReasons'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261221135441_AdmissionStepsAndWaitingReasons', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

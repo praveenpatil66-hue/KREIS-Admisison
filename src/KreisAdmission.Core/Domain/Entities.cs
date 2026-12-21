@@ -105,6 +105,18 @@ public enum AllotmentStatus
     Upgraded = 5,
 }
 
+/// <summary>Why an allotted student is not admitted yet. The school picks one; officers see them all.</summary>
+public enum WaitingReason
+{
+    ParentNotReached = 1,
+    ParentAskedForTime = 2,
+    CertificatesAwaited = 3,
+    ChildUnwell = 4,
+    ConsideringOtherSchool = 5,
+    OtpProblem = 6,
+    Other = 9,
+}
+
 public enum RoundKind
 {
     State = 0,
@@ -265,6 +277,15 @@ public sealed class Allotment
     public DateOnly? HostelJoinedOn { get; set; }
     public bool TcReceived { get; set; }
     public string? TcNumber { get; set; }
+
+    /// <summary>The day the school first started this student's admission (the child came to school).</summary>
+    public DateOnly? ReportedOn { get; set; }
+    /// <summary>The last step of the admission form the school has saved (0 = not started, 1–5; 6 = admitted).</summary>
+    public int DraftStep { get; set; }
+    /// <summary>Why the student is still waiting, as the school last recorded it; shown to officers.</summary>
+    public WaitingReason? WaitingReason { get; set; }
+    public string? WaitingNote { get; set; }
+    public DateTime? WaitingReasonAt { get; set; }
 
     public List<StudentFile> Files { get; set; } = [];
 

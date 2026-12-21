@@ -122,6 +122,9 @@ namespace KreisAdmission.Core.Data.Migrations
                     b.Property<bool>("DeclarationConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<int>("DraftStep")
+                        .HasColumnType("int");
+
                     b.Property<string>("FatherName")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
@@ -179,6 +182,9 @@ namespace KreisAdmission.Core.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<DateOnly?>("ReportedOn")
+                        .HasColumnType("date");
+
                     b.Property<int>("RoundId")
                         .HasColumnType("int");
 
@@ -229,6 +235,16 @@ namespace KreisAdmission.Core.Data.Migrations
                     b.Property<string>("Village")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("WaitingNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("WaitingReason")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("WaitingReasonAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<bool>("WantsUpgrade")
                         .HasColumnType("bit");

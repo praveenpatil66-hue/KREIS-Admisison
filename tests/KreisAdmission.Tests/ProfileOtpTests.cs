@@ -122,7 +122,7 @@ public class StudentProfileTests
         await t.ImportRoundAsync(("B1", "A", "F", 202, "C1F_REG_L", null), ("B2", "B", "F", 202, "C1F_REG_L", null));
         var b1 = await t.AllotmentAsync("B1");
         await t.UploadPhotoAsync(b1.Id);
-        await t.Service.MarkNotReportedAsync(b1.Id, null, TestDb.School(202));
+        await t.Service.MarkNotReportedAsync(b1.Id, "Parent not reached by phone", TestDb.School(202));
         await t.ImportRoundAsync(("B9", "Z", "F", 202, "C1F_REG_L", null));
         var ex = await Assert.ThrowsAsync<AdmissionRuleException>(() => t.AdmitAsync(b1.Id, t.GoodAdmission(), TestDb.School(202)));
         Assert.Contains("given to another student", ex.Message);

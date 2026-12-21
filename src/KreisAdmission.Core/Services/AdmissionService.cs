@@ -99,8 +99,11 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
         return v.Length > max ? v[..max] : v;
     }
 
-    /// <summary>Checks every admission rule except the OTP. Returns the student, loaded for change.</summary>
-    private async Task<(Allotment Student, string Sats, string Mobile, string GuardianMobile)> ValidateAsync(int allotmentId, AdmitDetails d, AreaScope who)
+    /// <summary>The admission form's steps: 1 student, 2 parents and guardian, 3 address, 4 certificates, 5 photo, 6 confirm.</summary>
+    public const int AdmissionSteps = 6;
+
+    /// <summary>Checks the student can still be admitted here (status, seat, no later seat elsewhere).</summary>
+    private async Task<Allotment> LoadForAdmissionAsync(int allotmentId, AreaScope who)
     {
         var a = await LoadForChange(allotmentId, who);
         RequireOpenRound(a, who);
@@ -123,58 +126,131 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
             if (elsewhere is not null)
                 throw new AdmissionRuleException("This student now has a seat in school {0} from a later round.", elsewhere);
         }
+        return a;
+    }
 
-        var sats = (d.SatsId ?? "").Trim();
-        if (!SatsPattern().IsMatch(sats))
-            throw new AdmissionRuleException("Enter the student's SATS ID (6 to 12 digits).");
-        var duplicate = await db.Allotments.Where(x => x.Year == a.Year && x.Id != a.Id && x.SatsId == sats &&
-                (x.Status == AllotmentStatus.Admitted || x.Status == AllotmentStatus.Allotted))
-            .Select(x => new { x.Seat!.SchoolCode, x.StudentName }).FirstOrDefaultAsync();
-        if (duplicate is not null)
-            throw new AdmissionRuleException("SATS ID {0} is already used for a student admitted in school {1}.", sats, duplicate.SchoolCode);
-
-        if (d.AdmittedOn > Today) throw new AdmissionRuleException("The admission date cannot be in the future.");
-        if (d.AdmittedOn < a.Round!.OpensOn) throw new AdmissionRuleException("The admission date is before this round started.");
-
-        if (d.DateOfBirth is not { } dob) throw new AdmissionRuleException("Enter the student's date of birth.");
-        if (dob > d.AdmittedOn) throw new AdmissionRuleException("The date of birth cannot be after the admission date.");
-        var age = d.AdmittedOn.Year - dob.Year - (d.AdmittedOn < dob.AddYears(d.AdmittedOn.Year - dob.Year) ? 1 : 0);
-        if (age < 5 || age > 20) throw new AdmissionRuleException("Check the date of birth: the student would be {0} years old.", age);
-
-        Required(d.FatherName, "Enter the father's name.");
-        Required(d.MotherName, "Enter the mother's name.");
-        var mobile = NormaliseMobile(d.ParentMobile);
-        if (mobile is null || !MobilePattern().IsMatch(mobile))
-            throw new AdmissionRuleException("Enter the parent's 10-digit mobile number.");
-        Required(d.GuardianName, "Enter the guardian's name.");
-        var guardianMobile = NormaliseMobile(d.GuardianMobile);
-        if (guardianMobile is null || !MobilePattern().IsMatch(guardianMobile))
-            throw new AdmissionRuleException("Enter the guardian's 10-digit mobile number.");
-
-        Required(d.AddressLine, "Enter the house / street of the address.", 200);
-        Required(d.Village, "Enter the village or town.", 100);
-        Required(d.Taluk, "Enter the taluk.", 60);
-        Required(d.AddressDistrict, "Enter the district of the address.", 60);
-        if (!PinPattern().IsMatch((d.Pin ?? "").Trim())) throw new AdmissionRuleException("Enter the 6-digit PIN code.");
-
-        var seat = a.Seat!;
-        if (seat.Category != "GM")
+    /// <summary>Checks the rules of one step of the admission form (the OTP is checked separately).</summary>
+    private async Task CheckStepAsync(int step, Allotment a, AdmitDetails d)
+    {
+        switch (step)
         {
-            if (!d.CasteCertificateChecked) throw new AdmissionRuleException("Check the caste certificate before admitting.");
-            Required(d.CasteCertificateNo, "Enter the caste certificate (RD) number.", 40);
+            case 1:
+                var sats = (d.SatsId ?? "").Trim();
+                if (!SatsPattern().IsMatch(sats))
+                    throw new AdmissionRuleException("Enter the student's SATS ID (6 to 12 digits).");
+                var duplicate = await db.Allotments.Where(x => x.Year == a.Year && x.Id != a.Id && x.SatsId == sats &&
+                        x.Status == AllotmentStatus.Admitted)
+                    .Select(x => new { x.Seat!.SchoolCode }).FirstOrDefaultAsync();
+                if (duplicate is not null)
+                    throw new AdmissionRuleException("SATS ID {0} is already used for a student admitted in school {1}.", sats, duplicate.SchoolCode);
+                if (d.AdmittedOn > Today) throw new AdmissionRuleException("The admission date cannot be in the future.");
+                if (d.AdmittedOn < a.Round!.OpensOn) throw new AdmissionRuleException("The admission date is before this round started.");
+                if (d.DateOfBirth is not { } dob) throw new AdmissionRuleException("Enter the student's date of birth as dd-mm-yyyy.");
+                if (dob > d.AdmittedOn) throw new AdmissionRuleException("The date of birth cannot be after the admission date.");
+                var age = d.AdmittedOn.Year - dob.Year - (d.AdmittedOn < dob.AddYears(d.AdmittedOn.Year - dob.Year) ? 1 : 0);
+                if (age < 5 || age > 20) throw new AdmissionRuleException("Check the date of birth: the student would be {0} years old.", age);
+                break;
+            case 2:
+                Required(d.FatherName, "Enter the father's name.");
+                Required(d.MotherName, "Enter the mother's name.");
+                var mobile = NormaliseMobile(d.ParentMobile);
+                if (mobile is null || !MobilePattern().IsMatch(mobile))
+                    throw new AdmissionRuleException("Enter the parent's 10-digit mobile number.");
+                Required(d.GuardianName, "Enter the guardian's name.");
+                var guardianMobile = NormaliseMobile(d.GuardianMobile);
+                if (guardianMobile is null || !MobilePattern().IsMatch(guardianMobile))
+                    throw new AdmissionRuleException("Enter the guardian's 10-digit mobile number.");
+                break;
+            case 3:
+                Required(d.AddressLine, "Enter the house / street of the address.", 200);
+                Required(d.Village, "Enter the village or town.", 100);
+                Required(d.Taluk, "Enter the taluk.", 60);
+                Required(d.AddressDistrict, "Enter the district of the address.", 60);
+                if (!PinPattern().IsMatch((d.Pin ?? "").Trim())) throw new AdmissionRuleException("Enter the 6-digit PIN code.");
+                break;
+            case 4:
+                var seat = a.Seat!;
+                if (seat.Category != "GM")
+                {
+                    if (!d.CasteCertificateChecked) throw new AdmissionRuleException("Check the caste certificate before admitting.");
+                    Required(d.CasteCertificateNo, "Enter the caste certificate (RD) number.", 40);
+                }
+                if (!d.IncomeCertificateChecked)
+                    throw new AdmissionRuleException("Check the income certificate before admitting.");
+                Required(d.IncomeCertificateNo, "Enter the income certificate number.", 40);
+                if (d.AnnualIncome is not { } income || income < 0) throw new AdmissionRuleException("Enter the annual family income in rupees.");
+                if (seat.OriginalGroup != SeatCode.Regular && seat.Group != SeatCode.Regular && !d.SpecialCertificateChecked)
+                    throw new AdmissionRuleException("Check the special category {0} certificate before admitting.", seat.Group);
+                break;
+            case 5:
+                if (!await db.StudentFiles.AnyAsync(f => f.AllotmentId == a.Id && f.Kind == FileKind.Photo))
+                    throw new AdmissionRuleException("Upload the student's photo before admitting.");
+                break;
+            case 6:
+                if (!d.Declaration)
+                    throw new AdmissionRuleException("Tick the declaration that all original documents were verified and found correct.");
+                break;
         }
-        if (!d.IncomeCertificateChecked)
-            throw new AdmissionRuleException("Check the income certificate before admitting.");
-        Required(d.IncomeCertificateNo, "Enter the income certificate number.", 40);
-        if (d.AnnualIncome is not { } income || income < 0) throw new AdmissionRuleException("Enter the annual family income in rupees.");
-        if (seat.OriginalGroup != SeatCode.Regular && seat.Group != SeatCode.Regular && !d.SpecialCertificateChecked)
-            throw new AdmissionRuleException("Check the special category {0} certificate before admitting.", seat.Group);
+    }
 
-        if (!await db.StudentFiles.AnyAsync(f => f.AllotmentId == a.Id && f.Kind == FileKind.Photo))
-            throw new AdmissionRuleException("Upload the student's photo before admitting.");
-        if (!d.Declaration)
-            throw new AdmissionRuleException("Tick the declaration that all original documents were verified and found correct.");
-        return (a, sats, mobile, guardianMobile);
+    /// <summary>Checks every admission rule except the OTP. Returns the student, loaded for change.</summary>
+    private async Task<(Allotment Student, string Sats, string Mobile, string GuardianMobile)> ValidateAsync(int allotmentId, AdmitDetails d, AreaScope who)
+    {
+        if (who.IsSchool) d = d with { AdmittedOn = Today };
+        var a = await LoadForAdmissionAsync(allotmentId, who);
+        for (var step = 1; step <= AdmissionSteps; step++) await CheckStepAsync(step, a, d);
+        return (a, d.SatsId!.Trim(), NormaliseMobile(d.ParentMobile)!, NormaliseMobile(d.GuardianMobile)!);
+    }
+
+    /// <summary>
+    /// Saves one step of the admission form so the school can stop and carry on later. The student stays
+    /// "waiting" until the last step is confirmed with the parent's OTP. The first save records the day the
+    /// student reported at the school.
+    /// </summary>
+    public async Task SaveStepAsync(int allotmentId, int step, AdmitDetails d, AreaScope who)
+    {
+        if (step is < 1 or >= AdmissionSteps) throw new AdmissionRuleException("Student not found.");
+        if (who.IsSchool) d = d with { AdmittedOn = Today };
+        var a = await LoadForAdmissionAsync(allotmentId, who);
+        await CheckStepAsync(step, a, d);
+        var before = Describe(a);
+        switch (step)
+        {
+            case 1: a.SatsId = d.SatsId!.Trim(); a.DateOfBirth = d.DateOfBirth; break;
+            case 2:
+                a.FatherName = d.FatherName!.Trim(); a.MotherName = d.MotherName!.Trim();
+                a.ParentMobile = NormaliseMobile(d.ParentMobile);
+                a.GuardianName = d.GuardianName!.Trim(); a.GuardianMobile = NormaliseMobile(d.GuardianMobile);
+                break;
+            case 3:
+                a.AddressLine = d.AddressLine!.Trim(); a.Village = d.Village!.Trim(); a.Taluk = d.Taluk!.Trim();
+                a.AddressDistrict = d.AddressDistrict!.Trim(); a.Pin = d.Pin!.Trim();
+                break;
+            case 4:
+                a.CasteCertificateChecked = d.CasteCertificateChecked; a.CasteCertificateNo = d.CasteCertificateNo?.Trim();
+                a.IncomeCertificateChecked = d.IncomeCertificateChecked; a.IncomeCertificateNo = d.IncomeCertificateNo!.Trim();
+                a.AnnualIncome = d.AnnualIncome; a.SpecialCertificateChecked = d.SpecialCertificateChecked;
+                break;
+        }
+        a.ReportedOn ??= Today;
+        a.DraftStep = Math.Max(a.DraftStep, step);
+        await SaveChange(a, who, "StepSaved", before, $" (step {step} of {AdmissionSteps} saved)");
+    }
+
+    /// <summary>Records why a student is still waiting, so officers can see where admissions are held up.</summary>
+    public async Task SetWaitingReasonAsync(int allotmentId, WaitingReason reason, string? note, AreaScope who)
+    {
+        var a = await LoadForChange(allotmentId, who);
+        RequireOpenRound(a, who);
+        if (a.Status != AllotmentStatus.Allotted) throw new AdmissionRuleException("This student is already admitted or has left.");
+        if (!Enum.IsDefined(reason)) throw new AdmissionRuleException("Choose why the student is still waiting.");
+        note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()[..Math.Min(note.Trim().Length, 300)];
+        if (reason == WaitingReason.Other && note is null) throw new AdmissionRuleException("Write the reason in a few words.");
+        var before = Describe(a);
+        a.WaitingReason = reason;
+        a.WaitingNote = note;
+        a.WaitingReasonAt = Now;
+        await SaveChange(a, who, "WaitingReason", before, $" (waiting: {reason}{(note is null ? "" : ", " + note)})");
     }
 
     /// <summary>
@@ -183,6 +259,7 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
     /// </summary>
     public async Task AdmitAsync(int allotmentId, AdmitDetails d, AreaScope who)
     {
+        if (who.IsSchool) d = d with { AdmittedOn = Today }; // a school cannot back-date an admission
         var (a, sats, mobile, guardianMobile) = await ValidateAsync(allotmentId, d, who);
         string confirmedBy;
         if (who.IsHeadOffice && string.IsNullOrWhiteSpace(d.Otp)) confirmedBy = "HeadOffice";
@@ -216,6 +293,10 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
         a.WantsUpgrade = d.WantsUpgrade && a.OptionNo is > 1;
         a.Reason = null;
         a.LeftOn = null;
+        a.ReportedOn ??= a.AdmittedOn;
+        a.DraftStep = AdmissionSteps;
+        a.WaitingReason = null;
+        a.WaitingNote = null;
         await SaveChange(a, who, "Admitted", before, $" (confirmed by {confirmedBy}){(a.WantsUpgrade ? ", wants a higher option" : "")}");
     }
 
@@ -398,6 +479,8 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
             throw new AdmissionRuleException("This student is admitted. If they left the school, record that they left.");
         if (status == AllotmentStatus.Declined && string.IsNullOrWhiteSpace(reason))
             throw new AdmissionRuleException("Enter the reason the student declined.");
+        if (status == AllotmentStatus.NotReported && who.IsSchool && string.IsNullOrWhiteSpace(reason))
+            throw new AdmissionRuleException("Write what the school did to reach the parent before recording that the student did not report.");
         var before = Describe(a);
         a.Status = status;
         a.Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();

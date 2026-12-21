@@ -67,7 +67,11 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AuthorizeFolder("/Reports", Policies.Officer);
     o.Conventions.AllowAnonymousToFolder("/Account");
     o.Conventions.AllowAnonymousToPage("/Error");
-}).AddMvcOptions(o => o.Filters.Add<MustChangePasswordFilter>());
+}).AddMvcOptions(o =>
+{
+    o.Filters.Add<MustChangePasswordFilter>();
+    o.ModelBinderProviders.Insert(0, new DateBinderProvider());
+});
 
 // Keep the keys that protect sign-in cookies and forms on disk, so an IIS app-pool recycle
 // does not sign everyone out. The IIS app pool needs Modify rights on this folder.

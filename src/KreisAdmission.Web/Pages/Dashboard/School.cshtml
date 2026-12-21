@@ -30,7 +30,12 @@
         <tr>
             <td data-label="@T["Allotment no."]">@a.AllotmentNo</td><td data-label="@T["Student"]">@a.StudentName</td>
             <td data-label="@T["Seat"]">@Model.SeatNo[a.SeatId] · <code>@a.Seat!.Code</code>@(a.SubGroup is null ? "" : $" · {a.SubGroup}")</td><td data-label="@T["Round"]">@T.Round(a.Round!.Name)</td>
-            <td data-label="@T["Status"]"><span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span></td>
+            <td data-label="@T["Status"]"><span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span>
+                @if (a.Status == AllotmentStatus.Allotted)
+                {
+                    <div class="small progress-note">@T.Progress(a)@if (a.WaitingReason is { } wr) {<span> · @T.Waiting(wr)@(a.WaitingNote is null ? "" : $": {a.WaitingNote}")</span>}</div>
+                }
+            </td>
             <td data-label="@T["SATS ID"]">@a.SatsId</td>
             <td data-label="@T["Date of birth"]">@a.DateOfBirth?.ToString("dd-MM-yyyy")</td>
             <td data-label="@T["Parents and guardian"]" class="small">@a.FatherName@(a.MotherName is null ? "" : " / " + a.MotherName)@if (a.GuardianName is not null) {<div class="text-muted">@T["Guardian"]: @a.GuardianName</div>}</td>

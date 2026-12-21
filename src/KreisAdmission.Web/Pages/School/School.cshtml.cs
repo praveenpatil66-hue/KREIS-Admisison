@@ -31,6 +31,10 @@ public abstract class SchoolPage(AdmissionDb db, CurrentUser me, YearSetting yea
         return true;
     }
 
+    /// <summary>A date for a dd-mm-yyyy text box: what the user typed if it could not be read, else the stored date.</summary>
+    public string DateText(string name, DateOnly? value) =>
+        ModelState.TryGetValue(name, out var e) && e.Errors.Count > 0 && e.AttemptedValue is { } typed ? typed : value?.ToString(DateBinder.Format) ?? "";
+
     public string Link(string page, object? extra = null) =>
         Url.Page(page, extra is null ? new { code = Code } : MergeCode(extra))!;
 
@@ -103,7 +107,6 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, TimeP
     public int MissingDocs(Allotment a) => a.Status != AllotmentStatus.Admitted ? 0
         : StudentFiles.ExpectedDocuments(a.Seat!).Count(k => a.Files.All(f => f.Kind != k));
     public bool HasPhoto(Allotment a) => a.Files.Any(f => f.Kind == FileKind.Photo);
-    public bool CanMarkNotReported(Allotment a) => a.Status == AllotmentStatus.Allotted && (Scope.IsHeadOffice || a.Round!.IsOpenOn(Today));
     public bool Overdue(Allotment a) => a.Status == AllotmentStatus.Allotted && !a.Round!.IsOpenOn(Today) && Today > a.Round.OpensOn;
 }
 
@@ -126,8 +129,17 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
     public bool CanAdmit => CanEdit && Student.Status is AllotmentStatus.Allotted or AllotmentStatus.NotReported or AllotmentStatus.Declined;
     public bool CanUpload => (Scope.IsSchool || Scope.IsHeadOffice) && Student.Status is AllotmentStatus.Allotted or AllotmentStatus.Admitted;
 
+    /// <summary>The admission form's step shown: the one asked for if already reached, else the next one to fill.</summary>
+    [BindProperty(SupportsGet = true)] public int? Step { get; set; }
+    public int Steps => AdmissionService.AdmissionSteps;
+    public int Reached => Math.Min(Student.DraftStep + 1, Steps);
+    public int CurrentStep => Step is { } s && s >= 1 && s <= Reached ? s : Reached;
+    public static readonly string[] StepNames = ["Student", "Parents and guardian", "Address", "Certificates", "Photo", "Check and confirm"];
+    public int DaysWaiting => Math.Max(0, Today.DayNumber - Student.Round!.OpensOn.DayNumber);
+    [BindProperty] public WaitingReason? Waiting { get; set; }
+    [BindProperty] public string? WaitingNote { get; set; }
+
     [BindProperty] public string? SatsId { get; set; }
-    [BindProperty] public DateOnly? AdmittedOn { get; set; }
     [BindProperty] public bool Caste { get; set; }
     [BindProperty] public bool Income { get; set; }
     [BindProperty] public bool Special { get; set; }
@@ -184,7 +196,7 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
         if (!await LoadAsync()) return NotFound();
         var a = Student;
         SatsId = a.SatsId;
-        AdmittedOn = a.AdmittedOn ?? Today;
+        LeftOn = Today;
         Mobile = Scope.SeesFullMobile ? a.ParentMobile : AreaScope.MaskMobile(a.ParentMobile);
         Caste = a.CasteCertificateChecked; Income = a.IncomeCertificateChecked; Special = a.SpecialCertificateChecked;
         DateOfBirth = a.DateOfBirth; FatherName = a.FatherName; MotherName = a.MotherName;
@@ -193,11 +205,37 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
         CasteNo = a.CasteCertificateNo; IncomeNo = a.IncomeCertificateNo; AnnualIncome = a.AnnualIncome;
         HostelJoinedOn = a.HostelJoinedOn; TcReceived = a.TcReceived; TcNumber = a.TcNumber;
         WantsUpgrade = a.WantsUpgrade;
-        LeftOn = Today;
+        Waiting = a.WaitingReason; WaitingNote = a.WaitingNote;
         return Page();
     }
 
-    private AdmitDetails Details() => new(SatsId ?? "", AdmittedOn ?? Today, Caste, Income, Special, Mobile ?? "")
+    /// <summary>Each step posts only its own fields: the others come from what earlier steps saved.</summary>
+    private void FillFromSaved()
+    {
+        var a = Student;
+        var form = Request.HasFormContentType ? Request.Form : null;
+        bool Posted(string name) => form?.ContainsKey(name) == true;
+        if (!Posted(nameof(SatsId))) SatsId = a.SatsId;
+        if (!Posted(nameof(DateOfBirth))) DateOfBirth = a.DateOfBirth;
+        if (!Posted(nameof(FatherName))) FatherName = a.FatherName;
+        if (!Posted(nameof(MotherName))) MotherName = a.MotherName;
+        if (!Posted(nameof(Mobile))) Mobile = a.ParentMobile;
+        if (!Posted(nameof(GuardianName))) GuardianName = a.GuardianName;
+        if (!Posted(nameof(GuardianMobile))) GuardianMobile = a.GuardianMobile;
+        if (!Posted(nameof(AddressLine))) AddressLine = a.AddressLine;
+        if (!Posted(nameof(Village))) Village = a.Village;
+        if (!Posted(nameof(Taluk))) Taluk = a.Taluk;
+        if (!Posted(nameof(AddressDistrict))) AddressDistrict = a.AddressDistrict ?? School.District;
+        if (!Posted(nameof(Pin))) Pin = a.Pin;
+        if (!Posted(nameof(Caste))) Caste = a.CasteCertificateChecked;
+        if (!Posted(nameof(CasteNo))) CasteNo = a.CasteCertificateNo;
+        if (!Posted(nameof(Income))) Income = a.IncomeCertificateChecked;
+        if (!Posted(nameof(IncomeNo))) IncomeNo = a.IncomeCertificateNo;
+        if (!Posted(nameof(AnnualIncome))) AnnualIncome = a.AnnualIncome;
+        if (!Posted(nameof(Special))) Special = a.SpecialCertificateChecked;
+    }
+
+    private AdmitDetails Details() => new(SatsId ?? "", Today, Caste, Income, Special, Mobile ?? "")
     {
         DateOfBirth = DateOfBirth, FatherName = FatherName, MotherName = MotherName, GuardianName = GuardianName,
         GuardianMobile = GuardianMobile, AddressLine = AddressLine, Village = Village, Taluk = Taluk,
@@ -220,6 +258,8 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
     private async Task<IActionResult> Stay(Func<Task<string>> action)
     {
         if (!await LoadAsync()) return NotFound();
+        FillFromSaved();
+        Step = Steps;
         try
         {
             ViewData["Notice"] = await action();
@@ -262,9 +302,44 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
         return t["Request sent to head office. When head office gives you the code, enter it in the OTP box."];
     });
 
+    /// <summary>Saves one step of the admission form and opens the next.</summary>
+    public async Task<IActionResult> OnPostStepAsync(int step)
+    {
+        if (!await LoadAsync()) return NotFound();
+        FillFromSaved();
+        try
+        {
+            if (step == 5) await SavePhotoAsync();
+            await service.SaveStepAsync(Id, step, Details(), Scope);
+            return Redirect(Link("/School/Student", new { id = Id, step = step + 1 }) + "#admission");
+        }
+        catch (AdmissionRuleException ex)
+        {
+            ProblemNow(t.Rule(ex));
+            await LoadAsync();
+            Step = step;
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostWaitingAsync()
+    {
+        if (!await LoadAsync()) return NotFound();
+        try
+        {
+            if (Waiting is not { } w) throw new AdmissionRuleException("Choose why the student is still waiting.");
+            await service.SetWaitingReasonAsync(Id, w, WaitingNote, Scope);
+            Notice(t["Saved. District and head office can see why this student is still waiting."]);
+        }
+        catch (AdmissionRuleException ex) { Problem(t.Rule(ex)); }
+        return Redirect(Link("/School/Student", new { id = Id }));
+    }
+
     public async Task<IActionResult> OnPostAdmitAsync()
     {
         if (!await LoadAsync()) return NotFound();
+        FillFromSaved();
+        Step = Steps;
         try
         {
             await SavePhotoAsync();

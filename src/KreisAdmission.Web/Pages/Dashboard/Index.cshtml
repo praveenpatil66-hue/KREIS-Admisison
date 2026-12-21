@@ -248,6 +248,34 @@ else
     </ol>
 }
 
+@if (Model.Waiting.Total > 0)
+{
+    var w = Model.Waiting;
+    <section class="why-waiting mt-4" aria-labelledby="why-waiting-title">
+        <h2 class="h5" id="why-waiting-title">@T.F("Why {0} students are still waiting", w.Total.ToString("N0"))</h2>
+        <p class="small text-muted">@T["Schools record how far each admission has got and why a student is not admitted yet."]</p>
+        <div class="why-grid">
+            <div class="card card-body">
+                <h3 class="h6">@T["How far the schools have got"]</h3>
+                <dl class="why-list">
+                    <dt>@T["Admission not started"]</dt><dd>@w.NotStarted.ToString("N0")</dd>
+                    <dt>@T["Admission form partly filled"]</dt><dd>@w.InProgress.ToString("N0")</dd>
+                </dl>
+            </div>
+            <div class="card card-body">
+                <h3 class="h6">@T["Reasons the schools gave"]</h3>
+                <dl class="why-list">
+                    @foreach (var (reason, count) in w.Reasons)
+                    {
+                        <dt>@T.Waiting(reason)</dt><dd>@count.ToString("N0")</dd>
+                    }
+                    <dt class="why-none">@T["No reason given yet"]</dt><dd class="why-none">@w.NoReason.ToString("N0")</dd>
+                </dl>
+            </div>
+        </div>
+    </section>
+}
+
 <h2 class="h5 mt-4">@T["Seats and admissions by category"]</h2>
 <p class="small text-muted">@T["Each cell shows admitted / seats. Special seats are counted under their group in the seat matrix, including any later converted to regular."]
     @if (Model.ConvertedSeats > 0) { @T.F("{0} special seats have been converted to regular.", Model.ConvertedSeats) }</p>

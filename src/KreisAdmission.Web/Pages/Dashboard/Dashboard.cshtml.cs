@@ -91,10 +91,27 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, Repor
         OpenRound = Rounds.Where(r => r.IsOpenOn(Today)).OrderBy(r => r.ClosesOn).FirstOrDefault();
         SchoolCount = facts.Select(f => f.SchoolCode).Distinct().Count();
         if (Level == "School") await LoadSchoolLinesAsync();
+        await LoadWaitingAsync();
         if (IsState || Level == "District")
             DistrictsByDivision = facts.GroupBy(f => f.Division).ToDictionary(g => g.Key,
                 g => ReportService.TallyBy(g, f => f.District, f => f.District, closed).OrderBy(d => d.FillPercent).ThenBy(d => d.Label).ToList());
         return Page();
+    }
+
+    /// <summary>Students still waiting in this area: how far their admission has got, and the reasons schools gave.</summary>
+    public sealed record WaitingView(int Total, int NotStarted, int InProgress, int NoReason, List<(WaitingReason Reason, int Count)> Reasons);
+    public WaitingView Waiting { get; private set; } = new(0, 0, 0, 0, []);
+
+    private async Task LoadWaitingAsync()
+    {
+        var q = Scope.Allotments(db.Allotments).Where(a => a.Year == Year && a.Status == AllotmentStatus.Allotted);
+        if (District is not null) q = q.Where(a => a.Seat!.School!.District == District);
+        else if (Division is not null) q = q.Where(a => a.Seat!.School!.Division == Division);
+        var rows = await q.Select(a => new { a.DraftStep, a.WaitingReason }).ToListAsync();
+        Waiting = new WaitingView(rows.Count, rows.Count(r => r.DraftStep == 0), rows.Count(r => r.DraftStep > 0),
+            rows.Count(r => r.WaitingReason is null),
+            rows.Where(r => r.WaitingReason is not null).GroupBy(r => r.WaitingReason!.Value)
+                .Select(g => (g.Key, g.Count())).OrderByDescending(x => x.Item2).ToList());
     }
 
     private async Task LoadSchoolLinesAsync()

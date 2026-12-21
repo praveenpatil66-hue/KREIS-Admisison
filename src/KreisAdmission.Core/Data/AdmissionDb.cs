@@ -92,6 +92,7 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
             e.Property(a => a.IncomeCertificateNo).HasMaxLength(40);
             e.Property(a => a.ConfirmedBy).HasMaxLength(20);
             e.Property(a => a.TcNumber).HasMaxLength(40);
+            e.Property(a => a.WaitingNote).HasMaxLength(300);
             e.HasOne(a => a.KeaStudent).WithMany().HasForeignKey(a => a.KeaStudentId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(a => a.KeaStudentId);
             e.HasOne(a => a.SpecialApplication).WithMany().HasForeignKey(a => a.SpecialApplicationId).OnDelete(DeleteBehavior.Restrict);

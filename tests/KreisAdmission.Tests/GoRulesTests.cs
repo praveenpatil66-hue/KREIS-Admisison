@@ -208,12 +208,12 @@ public class GoRulesTests
             new K("B2", 2, "BHARAT", "M", "2A", "BAGALKOTE", "TALUK", null, 101),
             new K("C1", 3, "CHETAN", "M", "C1", "BAGALKOTE", "TALUK", null, 101));
         await RoundAsync(t);
-        await t.Service.MarkNotReportedAsync((await t.Db.Allotments.SingleAsync()).Id, null, TestDb.School(101));
+        await t.Service.MarkNotReportedAsync((await t.Db.Allotments.SingleAsync()).Id, "Parent not reached by phone", TestDb.School(101));
         // BHARAT (2A boy) still waits, so the freed seat stays 2A boys'.
         Assert.DoesNotContain((await Go(t).PreviewAsync(TestDb.Year, null, TestDb.HeadOffice)).Lines, l => l.From.ToString() == "2AM_REG_L");
 
         await RoundAsync(t); // BHARAT takes it
-        await t.Service.MarkNotReportedAsync((await t.Db.Allotments.SingleAsync(a => a.StudentName == "BHARAT")).Id, null, TestDb.School(101));
+        await t.Service.MarkNotReportedAsync((await t.Db.Allotments.SingleAsync(a => a.StudentName == "BHARAT")).Id, "Parent not reached by phone", TestDb.School(101));
         var p = await Go(t).PreviewAsync(TestDb.Year, null, TestDb.HeadOffice);
         // No 2A girl waits; C1 is next for 2A. CHETAN is the only one waiting, so the empty SC girls' seat stays.
         Assert.Equal(("2AM_REG_L", "C1M_REG_L"), (Assert.Single(p.Lines).From.ToString(), p.Lines[0].To.ToString()));

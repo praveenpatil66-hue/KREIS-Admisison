@@ -123,7 +123,7 @@ public class AllotmentRunnerTests
         var p = await Runner(t).PreviewAsync(State, TestDb.HeadOffice);
 
         var g1 = await t.Db.Allotments.SingleAsync();
-        await t.Service.MarkNotReportedAsync(g1.Id, null, TestDb.School(202));
+        await t.Service.MarkNotReportedAsync(g1.Id, "Parent not reached by phone", TestDb.School(202));
 
         var ex = await Assert.ThrowsAsync<AdmissionRuleException>(() =>
             Runner(t).ConfirmAsync(State, p.Fingerprint, null, t.Today, t.Today.AddDays(7), TestDb.HeadOffice));
@@ -137,7 +137,7 @@ public class AllotmentRunnerTests
         await t.SeedAsync();
         await ImportKeaAsync(t, new K("G1", 1, "CHAITRA", "F", "C1", "MYSURU", "TALUK", null, 202));
         await ConfirmAsync(t, State, TestDb.HeadOffice);
-        await t.Service.MarkNotReportedAsync((await t.Db.Allotments.SingleAsync()).Id, null, TestDb.School(202));
+        await t.Service.MarkNotReportedAsync((await t.Db.Allotments.SingleAsync()).Id, "Parent not reached by phone", TestDb.School(202));
 
         Assert.Equal(0, (await Runner(t).PreviewAsync(State, TestDb.HeadOffice)).Students);
         await Runner(t).HandOverAsync(TestDb.Year, TestDb.HeadOffice);
@@ -190,7 +190,7 @@ public class AllotmentRunnerTests
         await t.AdmitAsync(g3.Id, t.GoodAdmission() with { WantsUpgrade = true }, TestDb.HeadOffice);
         Assert.True((await t.Db.Allotments.FindAsync(g3.Id))!.WantsUpgrade);
         // ANU does not report, so a seat at 202 is free in round 2.
-        await t.Service.MarkNotReportedAsync((await t.Db.Allotments.SingleAsync(a => a.StudentName == "ANU")).Id, null, TestDb.School(202));
+        await t.Service.MarkNotReportedAsync((await t.Db.Allotments.SingleAsync(a => a.StudentName == "ANU")).Id, "Parent not reached by phone", TestDb.School(202));
 
         var p = await Runner(t).PreviewAsync(State, TestDb.HeadOffice);
         var move = p.Allotted.Single();

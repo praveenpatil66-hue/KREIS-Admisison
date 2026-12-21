@@ -144,10 +144,11 @@ public class AdmissionRuleTests
     [Fact]
     public async Task Admission_date_cannot_be_in_the_future_or_before_the_round()
     {
+        // A school always admits on the day it confirms; head office, correcting a record, is held to the round's dates.
         using var t = await WithRoundAsync();
         var id = (await t.AllotmentAsync("A1")).Id;
-        await Assert.ThrowsAsync<AdmissionRuleException>(() => t.AdmitAsync(id, t.GoodAdmission() with { AdmittedOn = t.Today.AddDays(1) }, TestDb.School(202)));
-        await Assert.ThrowsAsync<AdmissionRuleException>(() => t.AdmitAsync(id, t.GoodAdmission() with { AdmittedOn = t.Today.AddDays(-1) }, TestDb.School(202)));
+        await Assert.ThrowsAsync<AdmissionRuleException>(() => t.AdmitAsync(id, t.GoodAdmission() with { AdmittedOn = t.Today.AddDays(1) }, TestDb.HeadOffice));
+        await Assert.ThrowsAsync<AdmissionRuleException>(() => t.AdmitAsync(id, t.GoodAdmission() with { AdmittedOn = t.Today.AddDays(-1) }, TestDb.HeadOffice));
     }
 
     [Fact]
@@ -177,7 +178,7 @@ public class AdmissionRuleTests
     public async Task A_student_who_does_not_join_frees_the_seat_for_the_next_round()
     {
         using var t = await WithRoundAsync();
-        await t.Service.MarkNotReportedAsync((await t.AllotmentAsync("A1")).Id, null, TestDb.School(202));
+        await t.Service.MarkNotReportedAsync((await t.AllotmentAsync("A1")).Id, "Parent not reached by phone", TestDb.School(202));
         await Assert.ThrowsAsync<AdmissionRuleException>(async () =>
             await t.Service.MarkDeclinedAsync((await t.AllotmentAsync("A3")).Id, "  ", TestDb.School(101)));
 
@@ -215,7 +216,7 @@ public class AdmissionRuleTests
     {
         using var t = await WithRoundAsync();
         var id = (await t.AllotmentAsync("A1")).Id;
-        await t.Service.MarkNotReportedAsync(id, null, TestDb.School(202));
+        await t.Service.MarkNotReportedAsync(id, "Parent not reached by phone", TestDb.School(202));
         await Assert.ThrowsAsync<AdmissionRuleException>(() => t.Service.ResetAsync(id, TestDb.School(202)));
         await t.Service.ResetAsync(id, TestDb.HeadOffice);
         Assert.Equal(AllotmentStatus.Allotted, (await t.AllotmentAsync("A1")).Status);
@@ -248,7 +249,7 @@ public class RoundAndReportTests
         await t.SeedAsync();
         await t.ImportRoundAsync(("A1", "ANITHA", "F", 202, "C1F_REG_L", null), ("A2", "BHAVYA", "F", 202, "SCBFEL", "E1"), ("A3", "RAVI", "M", 101, "STMAL", "A6"));
         await t.AdmitAsync((await t.AllotmentAsync("A2")).Id, t.GoodAdmission(), TestDb.School(202));
-        await t.Service.MarkNotReportedAsync((await t.AllotmentAsync("A3")).Id, null, TestDb.School(101));
+        await t.Service.MarkNotReportedAsync((await t.AllotmentAsync("A3")).Id, "Parent not reached by phone", TestDb.School(101));
         t.Clock.Now = t.Clock.Now.AddDays(10); // round 1 closed; A1 is still waiting
         var closed = await t.Reports.ClosedRoundIdsAsync(TestDb.Year);
 
