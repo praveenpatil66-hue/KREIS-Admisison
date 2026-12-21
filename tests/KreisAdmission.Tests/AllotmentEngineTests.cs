@@ -26,8 +26,8 @@ public class MeritEngineTests
             special is null ? null : rank);
     }
 
-    private static EngineResult Run(IEnumerable<EngineSeat> seats, IEnumerable<EngineStudent> kids, bool convert = false) =>
-        MeritEngine.Run(Schools, seats.ToList(), kids.ToList(), _ => true, convert);
+    private static EngineResult Run(IEnumerable<EngineSeat> seats, IEnumerable<EngineStudent> kids, bool otherGroups = false) =>
+        MeritEngine.Run(Schools, seats.ToList(), kids.ToList(), _ => true, otherGroups);
 
     [Fact]
     public void Better_rank_gets_the_seat_and_the_other_gets_the_next_option()
@@ -84,7 +84,7 @@ public class MeritEngineTests
     }
 
     [Fact]
-    public void Special_claimants_compete_only_for_their_group_until_seats_are_converted()
+    public void Special_claimants_compete_only_for_special_seats()
     {
         var special = Seat(X, "2AMCN");
         var regular = Seat(X, "2AM_REG_N", 2);
@@ -93,10 +93,32 @@ public class MeritEngineTests
         Assert.Contains(r.Unallotted, u => u.StudentId == 2);           // claimant: not on a regular seat
         Assert.Equal(regular.Id, r.Placements.Single(p => p.StudentId == 3).SeatId); // non-claimant: never on a special seat
 
-        // After conversion a claimant can also take a regular seat, their own group first.
-        var r2 = Run([special, regular], [Kid(1, 1, special: "C", options: [1]), Kid(2, 2, special: "C", options: [1])], convert: true);
-        Assert.Equal(2, r2.Placements.Count);
-        Assert.Equal(special.Id, r2.Placements.Single(p => p.StudentId == 1).SeatId);
+        // GO 27-04-2026: never a regular seat for a claimant, even when other groups are allowed.
+        var r2 = Run([special, regular], [Kid(1, 1, special: "C", options: [1]), Kid(2, 2, special: "C", options: [1])], otherGroups: true);
+        Assert.Single(r2.Placements);
+    }
+
+    [Fact]
+    public void A_special_seat_no_child_of_its_group_takes_goes_to_another_special_group_of_the_same_category_and_gender()
+    {
+        var aSeat = Seat(X, "2AMAN");
+        // Only in district rounds: in a state round the A seat stays empty.
+        Assert.Empty(Run([aSeat], [Kid(1, 1, special: "C", options: [1])]).Placements);
+        var r = Run([aSeat], [Kid(1, 1, special: "C", options: [1])], otherGroups: true);
+        Assert.Equal(aSeat.Id, r.Placements.Single().SeatId);
+
+        // A child of the seat's own group comes first, even with a later place in the special order.
+        var r2 = Run([aSeat], [Kid(1, 1, special: "C", options: [1]), Kid(2, 9, special: "A", options: [1])], otherGroups: true);
+        Assert.Equal(2, r2.Placements.Single().StudentId);
+
+        // A child's own group anywhere in their list comes before another group's seat at a better option.
+        var cSeat = Seat(Y, "2AMCN");
+        var r3 = Run([aSeat, cSeat], [Kid(1, 1, special: "C", options: [1, 2])], otherGroups: true);
+        Assert.Equal(cSeat.Id, r3.Placements.Single().SeatId);
+
+        // Social category and gender still have to match; children without a claim never take special seats.
+        Assert.Empty(Run([aSeat], [Kid(1, 1, cat: "3B", special: "C", options: [1]), Kid(2, 2, g: 'F', special: "C", options: [1]), Kid(3, 3, options: [1])],
+            otherGroups: true).Placements);
     }
 
     [Fact]

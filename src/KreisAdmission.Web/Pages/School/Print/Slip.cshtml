@@ -31,7 +31,7 @@
                 <tr><th>@T["Caste certificate (RD) no."]</th><td>@(a.CasteCertificateNo ?? "–")</td><th>@T["Income certificate no."]</th><td>@a.IncomeCertificateNo (₹@a.AnnualIncome?.ToString("N0"))</td></tr>
                 @if (a.Rank is not null)
                 {
-                    <tr><th>@T["KEA rank"]</th><td>@a.Rank</td><th>@T["Option"]</th><td>@T.F("option {0} of {1}", a.OptionNo, a.OptionCount)@(a.WantsUpgrade ? " · " + T["asked for a higher option"] : "")</td></tr>
+                    <tr><th>@T["KEA rank"]</th><td>@a.Rank</td><th>@T["Option"]</th><td>@(a.OptionNo is null ? T["placed by head office, outside the child's own list"] : T.F("option {0} of {1}", a.OptionNo, a.OptionCount))@(a.WantsUpgrade ? " · " + T["asked for a higher option"] : "")</td></tr>
                 }
                 <tr><th>@T["Round"]</th><td>@a.Round?.Name</td><th>@T["Admitted on"]</th><td>@a.AdmittedOn?.ToString("dd-MM-yyyy")</td></tr>
                 @if (a.SubGroup is not null) { <tr><th>@T["Special sub-category"]</th><td colspan="3">@T.SubGroupName(a.SubGroup)</td></tr> }

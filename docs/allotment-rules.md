@@ -3,7 +3,8 @@
 This page sets out, in our own words, how the website applies the Government Orders (GOs) on class 6
 admission to KREIS residential schools. It also records what KREIS decided where a GO leaves room,
 and the questions still open. The GOs themselves are the authority. If this page and a GO disagree,
-the GO is right and the website should be changed.
+the GO is right and the website should be changed. Where two GOs differ, the **latest GO** is
+followed (KREIS decision); GO 27-04-2026 is the latest on special seats.
 
 ## Seats
 
@@ -39,9 +40,9 @@ the GO is right and the website should be changed.
 - Only applications with **documents verified** take part.
 - **Order inside each district:** children who wrote the KEA exam come first, in KEA rank order;
   then the others in the order their applications were received.
-- A child from the register gets a special seat only. A child who claimed a special group does not
-  compete for regular seats, unless head office has turned unfilled special seats into regular seats
-  (see below); then they compete for those too.
+- **Special seats are for special-category children only** (GO 27-04-2026). A child who claimed a
+  special group competes for special seats, never for regular seats, and a child with no claim never
+  takes a special seat. Special seats are never turned into regular seats.
 - When a register entry has a KEA application number, the two are the same child: one record in
   the rounds, holding at most one seat. Their claims are the union of both lists.
 
@@ -53,6 +54,39 @@ the GO is right and the website should be changed.
 - Every round is a preview first; nothing changes until the officer confirms. Confirmed students
   appear at once in the principal's login, and the school admits them through the website. No
   admission is made by letter or outside the website.
+
+## Special seats left empty (GO 27-04-2026)
+
+The GO widens an empty special seat step by step, always to special-category children and always
+keeping the seat's social category and gender:
+
+1. **State rounds:** each special seat goes only to children of its own group (A to E).
+2. **District rounds:** a special seat that no child of its own group in the district takes goes to
+   a special child of **another group** of the same district. A child of the seat's own group always
+   comes before a child of another group, and every child first tries the seats of their own groups
+   in all their schools before another group's seat.
+3. **Division round** (Administration → Division round for special children, head office only,
+   after the district rounds): special children of the division who still hold no seat are placed on
+   vacant special seats in **other districts of the same revenue division**. They are taken in the
+   special order (exam-takers by rank, then by time received). Each child tries their own schools
+   first, then the schools of the nearest other district, and so on. Local seats are open to them
+   here. The school shows "placed by head office, outside the child's own list" instead of an option
+   number. The child appears in that school's login like any other allotted student.
+
+"Nearest" uses a list of neighbouring districts in each division (in the code, `Divisions.Neighbours`),
+drawn from the map as a default for KREIS to check:
+
+| Division | District: nearest districts first |
+|---|---|
+| Belagavi | Bagalkote: Vijayapura, Belagavi, Gadag · Belagavi: Bagalkote, Vijayapura, Dharwad, Uttara Kannada · Dharwad: Gadag, Haveri, Belagavi, Uttara Kannada · Gadag: Dharwad, Haveri, Bagalkote · Haveri: Dharwad, Gadag, Uttara Kannada · Uttara Kannada: Belagavi, Dharwad, Haveri · Vijayapura: Bagalkote, Belagavi |
+| Bengaluru | Bengaluru Urban: Bengaluru Rural, Ramanagara · Bengaluru Rural: Bengaluru Urban, Ramanagara, Tumakuru, Chikkaballapura, Kolar · Chikkaballapura: Kolar, Bengaluru Rural, Tumakuru · Chitradurga: Davanagere, Tumakuru · Davanagere: Chitradurga, Shivamogga · Kolar: Chikkaballapura, Bengaluru Rural · Ramanagara: Bengaluru Urban, Bengaluru Rural, Tumakuru · Shivamogga: Davanagere · Tumakuru: Bengaluru Rural, Ramanagara, Chikkaballapura, Chitradurga |
+| Kalaburagi | Ballari: Vijayanagara, Koppal, Raichur · Bidar: Kalaburagi · Kalaburagi: Bidar, Yadgiri · Koppal: Raichur, Ballari, Vijayanagara · Raichur: Yadgiri, Koppal, Ballari · Vijayanagara: Ballari, Koppal · Yadgiri: Kalaburagi, Raichur |
+| Mysuru | Chamarajanagara: Mysuru · Chikkamagaluru: Hassan, Udupi, Dakshina Kannada · Dakshina Kannada: Udupi, Kodagu, Hassan, Chikkamagaluru · Hassan: Chikkamagaluru, Kodagu, Mandya, Mysuru, Dakshina Kannada · Kodagu: Mysuru, Hassan, Dakshina Kannada · Mandya: Mysuru, Hassan, Chamarajanagara · Mysuru: Mandya, Chamarajanagara, Kodagu, Hassan · Udupi: Dakshina Kannada, Chikkamagaluru |
+
+Districts of the division not in a district's list come after it, in alphabetical order.
+
+Earlier years' "convert unfilled special seats to regular" page has been removed. Seats converted
+that way before stay in the converted-seats report.
 
 ## Empty seats after a round (GO 12-11-2021, para 10)
 
@@ -80,7 +114,7 @@ Page: **Fill empty seats as the GO says** (head office, or the district officer 
   change is in the change history.
 - Each re-tagged seat keeps its original seat-matrix tag, the date and who changed it. Schools see
   this on their seat register, and head office sees it in the converted-seats report.
-- Special seats are **not** changed here (see open questions).
+- Special seats are **not** changed here; they follow GO 27-04-2026 (above).
 
 ## Staff children
 
@@ -91,6 +125,14 @@ Page: **Fill empty seats as the GO says** (head office, or the district officer 
   totals, outside every merit round and every report of seats filled. The school admits the child
   through the website like any other student.
 
+## Orders read as data, not rules
+
+- The Sevalal school (75% Banjara/Lambani SC, 25% other SC) and the D. Devaraj Urs schools for
+  nomadic communities (60 seats a class) are set through the seat matrix: their seats carry those
+  tags, so the rounds fill them like any other seat.
+- The 29-08-2023 order giving nomadic (Alemari) children a statewide share of vacant seats is
+  treated as an order for that year, replaced by GO 27-04-2026.
+
 ## Children who are not placed by head office directly
 
 Head office does not place farmer-suicide or COVID-orphan children directly on the website (KREIS
@@ -98,17 +140,14 @@ decision).
 
 ## Open questions (current behaviour until KREIS decides)
 
-1. **Special seats with no special child in the district:** the GO widens them stepwise to other
-   districts and then the division. Should seats still empty after that become regular, or wait for
-   a head office order? Now: special seats stay special, and change only by head office's order on
-   the "Convert unfilled special seats" page (into regular seats of the same category, gender and
-   locality). Widening to other districts and the division is not yet built.
-2. **2B line of GO 12-11-2021 para 10:** the order printed for 2B has a typing mistake. Now read as
+1. **2B line of GO 12-11-2021 para 10:** the order printed for 2B has a typing mistake. Now read as
    Category-1, 2A, 3A, 3B, SC, ST. KREIS will check the correct order.
-3. **Local seats with no local child:** can an empty local (75%) seat go to a child from another
+2. **Local seats with no local child:** can an empty local (75%) seat go to a child from another
    taluk of the same district, and from which round? Now: local seats stay for children of the
    school's taluk.
-4. **Rounds:** is there still a state round after the district rounds? Now: state rounds, then
+3. **Rounds:** is there still a state round after the district rounds? Now: state rounds, then
    hand-over, then district rounds only.
-5. **SC internal groups:** whether an empty SC-A seat passes to SC-B or SC-C before ST. The GO does
+4. **SC internal groups:** whether an empty SC-A seat passes to SC-B or SC-C before ST. The GO does
    not say. Now: yes, the other SC groups come first. To be confirmed.
+5. **Neighbouring districts** used by the division round (table above): a default from the map.
+   KREIS to check, especially where two districts are equally near.

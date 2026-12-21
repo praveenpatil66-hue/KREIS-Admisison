@@ -185,31 +185,64 @@ public class RoundsModel(AdmissionDb db, YearSetting years, CurrentUser me, Time
     }
 }
 
-public class ConvertModel(AdmissionService service, YearSetting years, CurrentUser me, AdmissionDb db) : AppPage
+/// <summary>
+/// GO 27-04-2026: after the district rounds, head office places special children still without a seat on vacant special
+/// seats of other districts in the same revenue division, nearest district first. Preview, then confirm.
+/// </summary>
+public class DivisionModel(AdmissionDb db, YearSetting years, CurrentUser me, TimeProvider clock, AllotmentRunner runner, Text t) : AppPage
 {
     public string Year { get; private set; } = "";
-    public int Count { get; private set; }
-    public List<(string Group, int N)> ByGroup { get; private set; } = [];
-    public int Waiting { get; private set; }
+    public bool HandedOver { get; private set; }
+    public List<Round> Rounds { get; private set; } = [];
+    public RunPreview? Preview { get; private set; }
+    public DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
-    public async Task OnGetAsync()
+    [BindProperty(SupportsGet = true)] public string? Division { get; set; }
+    [BindProperty] public string? RoundName { get; set; }
+    [BindProperty] public DateOnly? OpensOn { get; set; }
+    [BindProperty] public DateOnly? ClosesOn { get; set; }
+
+    private async Task LoadAsync()
     {
         Year = await years.GetAsync();
-        Count = await service.ConvertVacantSpecialSeatsAsync(Year, await me.ScopeAsync(), dryRun: true);
-        ByGroup = (await db.Seats.Where(s => s.Year == Year && s.Group != SeatCode.Regular &&
-                !s.Allotments.Any(a => a.Status == AllotmentStatus.Allotted || a.Status == AllotmentStatus.Admitted))
-            .GroupBy(s => s.Group).Select(g => new { g.Key, N = g.Count() }).ToListAsync())
-            .OrderBy(x => x.Key).Select(x => (x.Key, x.N)).ToList();
-        Waiting = await db.Allotments.CountAsync(a => a.Year == Year && a.Status == AllotmentStatus.Allotted && a.Seat!.Group != SeatCode.Regular);
+        Division = Divisions.Find(Division);
+        HandedOver = await runner.HandedOverAsync(Year);
+        Rounds = await db.Rounds.Where(r => r.Year == Year && r.Kind == RoundKind.Division).OrderBy(r => r.Number).ToListAsync();
+        OpensOn ??= Today;
+        ClosesOn ??= Today.AddDays(7);
     }
 
-    public async Task<IActionResult> OnPostAsync(string confirm)
+    private RunRequest Run => new(Year, RoundKind.Division, Division);
+
+    public async Task OnGetAsync() => await LoadAsync();
+
+    public async Task<IActionResult> OnPostPreviewAsync()
     {
-        Year = await years.GetAsync();
-        if (confirm != "CONVERT") { Problem("Type CONVERT to confirm."); return RedirectToPage(); }
-        var n = await service.ConvertVacantSpecialSeatsAsync(Year, await me.ScopeAsync());
-        Notice($"{n} vacant special seats are now regular seats of the same category, gender and local/non-local.");
-        return RedirectToPage("/Admin/Index");
+        await LoadAsync();
+        try { Preview = await runner.PreviewAsync(Run, await me.ScopeAsync()); }
+        catch (AdmissionRuleException ex) { ProblemNow(t.Rule(ex)); }
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostConfirmAsync(string? fingerprint)
+    {
+        await LoadAsync();
+        if (OpensOn is null || ClosesOn is null) { ProblemNow(t["Give an opening date and a closing date on or after it."]); return Page(); }
+        try
+        {
+            var (round, result) = await runner.ConfirmAsync(Run, fingerprint ?? "", RoundName, OpensOn.Value, ClosesOn.Value, await me.ScopeAsync());
+            Notice(t.F("{0} confirmed: {1} students allotted. They are now in the schools' logins, who can admit them until {2}.",
+                round.Name, result.Allotted.Count, round.ClosesOn.ToString("dd-MM-yyyy")));
+            return RedirectToPage(new { Division });
+        }
+        catch (AdmissionRuleException ex) { ProblemNow(t.Rule(ex)); return Page(); }
+    }
+
+    public async Task<IActionResult> OnGetPreviewFileAsync()
+    {
+        await LoadAsync();
+        try { return PreviewCsv.File(await runner.PreviewAsync(Run, await me.ScopeAsync()), t, $"division-round-preview-{Division}-{Year}-{Today:yyyy-MM-dd}.csv"); }
+        catch (AdmissionRuleException ex) { Problem(t.Rule(ex)); return RedirectToPage(new { Division }); }
     }
 }
 

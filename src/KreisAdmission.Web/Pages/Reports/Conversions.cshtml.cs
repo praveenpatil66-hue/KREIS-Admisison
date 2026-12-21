@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KreisAdmission.Web.Pages.Reports;
 
-/// <summary>Every special seat converted to regular: school, seat, from-tag → to-tag, when and by whom.</summary>
+/// <summary>Every converted seat (GO para 10, and special seats converted in earlier years): school, seat, from-tag → to-tag, when and by whom.</summary>
 public class ConversionsModel(CurrentUser me, YearSetting years, AdmissionDb db, KreisAdmission.Core.Services.Reports reports, Text t) : AppPage
 {
     [BindProperty(SupportsGet = true)] public string? Division { get; set; }

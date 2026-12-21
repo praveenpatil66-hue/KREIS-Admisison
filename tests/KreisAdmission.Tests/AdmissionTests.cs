@@ -222,33 +222,8 @@ public class AdmissionRuleTests
     }
 }
 
-public class SeatConversionAndReportTests
+public class RoundAndReportTests
 {
-    [Fact]
-    public async Task Vacant_special_seats_become_regular_seats_of_the_same_kind()
-    {
-        using var t = new TestDb();
-        await t.SeedAsync();
-        await t.ImportRoundAsync(("A2", "BHAVYA", "F", 202, "SCBFEL", "E1"));
-
-        Assert.Equal(3, await t.Service.ConvertVacantSpecialSeatsAsync(TestDb.Year, TestDb.HeadOffice, dryRun: true));
-        await Assert.ThrowsAsync<AdmissionRuleException>(() => t.Service.ConvertVacantSpecialSeatsAsync(TestDb.Year, TestDb.School(202)));
-        Assert.Equal(3, await t.Service.ConvertVacantSpecialSeatsAsync(TestDb.Year, TestDb.HeadOffice));
-
-        var converted = await t.Db.Seats.SingleAsync(s => s.SchoolCode == 202 && s.MatrixNo == 4);
-        Assert.Equal("3BF_REG_N", converted.Code.ToString());
-        Assert.Equal("D", converted.OriginalGroup);
-        Assert.Equal("E", (await t.Db.Seats.SingleAsync(s => s.SchoolCode == 202 && s.MatrixNo == 3)).Group); // held seat stays special
-
-        // A regular student can now be allotted to the converted seat.
-        await t.ImportRoundAsync(("B1", "KAVYA", "F", 202, "3BF_REG_N", null));
-
-        // The special category report still shows the D seat, as converted.
-        var report = Reports.SpecialGroupReport(await t.Reports.FactsAsync(TestDb.Year, TestDb.HeadOffice));
-        var d = report.Single(r => r.District == "MYSURU" && r.Group == "D");
-        Assert.Equal((1, 0, 0, 1), (d.Seats, d.Allotted, d.Admitted, d.Converted));
-    }
-
     [Fact]
     public async Task A_round_closed_by_head_office_on_its_first_day_counts_as_closed()
     {

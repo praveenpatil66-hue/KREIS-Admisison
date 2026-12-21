@@ -131,6 +131,60 @@ public static class Divisions
 
     public static readonly string[] Names = ["Belagavi", "Bengaluru", "Kalaburagi", "Mysuru"];
 
+    /// <summary>
+    /// Neighbouring districts in the same division, nearest first. Used by the division round to offer the nearest
+    /// vacant special seat. A default drawn from the map, for KREIS to check; districts not listed follow in alphabetical order.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string[]> Neighbours = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["BAGALKOTE"] = ["VIJAYAPURA", "BELAGAVI", "GADAG"],
+        ["BELAGAVI"] = ["BAGALKOTE", "VIJAYAPURA", "DHARWAD", "UTTARA KANNADA"],
+        ["DHARWAD"] = ["GADAG", "HAVERI", "BELAGAVI", "UTTARA KANNADA"],
+        ["GADAG"] = ["DHARWAD", "HAVERI", "BAGALKOTE"],
+        ["HAVERI"] = ["DHARWAD", "GADAG", "UTTARA KANNADA"],
+        ["UTTARA KANNADA"] = ["BELAGAVI", "DHARWAD", "HAVERI"],
+        ["VIJAYAPURA"] = ["BAGALKOTE", "BELAGAVI"],
+        ["BENGALURU URBAN"] = ["BENGALURU RURAL", "RAMANAGARA"],
+        ["BENGALURU RURAL"] = ["BENGALURU URBAN", "RAMANAGARA", "TUMAKURU", "CHIKKABALLAPURA", "KOLAR"],
+        ["CHIKKABALLAPURA"] = ["KOLAR", "BENGALURU RURAL", "TUMAKURU"],
+        ["CHITRADURGA"] = ["DAVANAGERE", "TUMAKURU"],
+        ["DAVANAGERE"] = ["CHITRADURGA", "SHIVAMOGGA"],
+        ["KOLAR"] = ["CHIKKABALLAPURA", "BENGALURU RURAL"],
+        ["RAMANAGARA"] = ["BENGALURU URBAN", "BENGALURU RURAL", "TUMAKURU"],
+        ["SHIVAMOGGA"] = ["DAVANAGERE"],
+        ["TUMAKURU"] = ["BENGALURU RURAL", "RAMANAGARA", "CHIKKABALLAPURA", "CHITRADURGA"],
+        ["BALLARI"] = ["VIJAYANAGARA", "KOPPAL", "RAICHUR"],
+        ["BIDAR"] = ["KALABURAGI"],
+        ["KALABURAGI"] = ["BIDAR", "YADGIRI"],
+        ["KOPPAL"] = ["RAICHUR", "BALLARI", "VIJAYANAGARA"],
+        ["RAICHUR"] = ["YADGIRI", "KOPPAL", "BALLARI"],
+        ["VIJAYANAGARA"] = ["BALLARI", "KOPPAL"],
+        ["YADGIRI"] = ["KALABURAGI", "RAICHUR"],
+        ["CHAMARAJANAGARA"] = ["MYSURU"],
+        ["CHIKKAMAGALURU"] = ["HASSAN", "UDUPI", "DAKSHINA KANNADA"],
+        ["DAKSHINA KANNADA"] = ["UDUPI", "KODAGU", "HASSAN", "CHIKKAMAGALURU"],
+        ["HASSAN"] = ["CHIKKAMAGALURU", "KODAGU", "MANDYA", "MYSURU", "DAKSHINA KANNADA"],
+        ["KODAGU"] = ["MYSURU", "HASSAN", "DAKSHINA KANNADA"],
+        ["MANDYA"] = ["MYSURU", "HASSAN", "CHAMARAJANAGARA"],
+        ["MYSURU"] = ["MANDYA", "CHAMARAJANAGARA", "KODAGU", "HASSAN"],
+        ["UDUPI"] = ["DAKSHINA KANNADA", "CHIKKAMAGALURU"],
+    };
+
+    /// <summary>The other districts of <paramref name="district"/>'s division, nearest first.</summary>
+    public static IReadOnlyList<string> OthersNearestFirst(string district)
+    {
+        if (!DistrictToDivision.TryGetValue(district, out var division)) return [];
+        var near = Neighbours.GetValueOrDefault(district) ?? [];
+        var rest = DistrictToDivision.Where(d => d.Value == division && !Same(d.Key, district) && !near.Contains(d.Key, StringComparer.OrdinalIgnoreCase))
+            .Select(d => d.Key).Order(StringComparer.OrdinalIgnoreCase);
+        return near.Concat(rest).ToList();
+    }
+
+    public static string? Find(string? name) =>
+        Names.FirstOrDefault(n => string.Equals(n, name?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Reports sometimes spell district names differently.</summary>
     public static string NormaliseDistrict(string name)
     {

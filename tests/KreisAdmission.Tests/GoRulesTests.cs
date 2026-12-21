@@ -267,4 +267,54 @@ public class GoRulesTests
         await t.AdmitAsync(a.Id, t.GoodAdmission(), TestDb.School(101));
         Assert.Equal(AllotmentStatus.Admitted, (await t.Db.Allotments.FindAsync(a.Id))!.Status);
     }
+
+    // ---- GO 27-04-2026: special seats only for special children, widened to other groups, then the division ----
+
+    [Fact]
+    public async Task Division_round_places_unplaced_special_children_in_nearby_districts_own_group_first()
+    {
+        using var t = new TestDb();
+        // Mysuru division: 202 Mysuru; Mandya is Mysuru's nearest neighbour, Hassan comes later. 505 Bagalkote is another division.
+        var file = SeatMatrixImport.Parse(
+            TestDb.SeatSheet([(1, "SCBFEL", 202, "GIRLS"), (1, "SCBFAL", 303, "GIRLS"), (1, "SCBFCN", 404, "GIRLS"), (1, "SCBFCN", 505, "GIRLS")]),
+            TestDb.AbstractSheet([(202, "MYSURU", "HUNSUR", 1), (303, "MANDYA", "MADDUR", 1), (404, "HASSAN", "ARKALGUD", 1), (505, "BAGALKOTE", "MUDHOL", 1)]),
+            TestDb.Year);
+        Assert.Empty(file.Errors);
+        await SeatMatrixImport.SaveAsync(t.Db, file, TestDb.Year, "ho");
+        await ImportSpecialAsync(t,
+            new S("S1", "01-06-2027 09:00", "BHAVANA", "F", "SC-B", "E1", "MYSURU", "TALUK", "Y", null, 202),
+            new S("S2", "02-06-2027 09:00", "CHARU", "F", "SC-B", "C1", "MYSURU", "TALUK", "Y", null, 202),
+            new S("S3", "03-06-2027 09:00", "DIVYA", "F", "SC-B", "C2", "MYSURU", "TALUK", "Y", null, 202));
+        Assert.Equal(["S1"], (await RoundAsync(t)).Allotted.Select(a => a.ApplicationNo));
+
+        var division = new RunRequest(TestDb.Year, RoundKind.Division, "Mysuru");
+        await Assert.ThrowsAsync<AdmissionRuleException>(() => Runner(t).PreviewAsync(division, TestDb.HeadOffice)); // not handed over yet
+        await Runner(t).HandOverAsync(TestDb.Year, TestDb.HeadOffice);
+        await Assert.ThrowsAsync<AdmissionRuleException>(() => Runner(t).PreviewAsync(division, TestDb.District("MYSURU")));
+
+        var p = await Runner(t).PreviewAsync(division, TestDb.HeadOffice);
+        Assert.Equal(2, p.Students); // BHAVANA holds a seat, so she is not in it
+        // CHARU (earlier) takes the C seat in Hassan, her own group, before the A seat in nearer Mandya; DIVYA gets the A seat.
+        Assert.Equal(["CHARU 404 0", "DIVYA 303 0"], p.Allotted.OrderBy(a => a.Name).Select(a => $"{a.Name} {a.School} {a.OptionNo}"));
+        var (round, _) = await Runner(t).ConfirmAsync(division, p.Fingerprint, null, t.Today, t.Today.AddDays(7), TestDb.HeadOffice);
+        Assert.Equal(("Mysuru division round 1 (special seats)", "Mysuru"), (round.Name, round.District));
+        var charu = await t.Db.Allotments.Include(a => a.Seat).SingleAsync(a => a.StudentName == "CHARU");
+        Assert.Equal((404, (int?)null, "C1"), (charu.Seat!.SchoolCode, charu.OptionNo, charu.SubGroup));
+        Assert.Single(await TestDb.School(303).Allotments(t.Db.Allotments).ToListAsync()); // shows in the Mandya school's login
+        Assert.Empty(await TestDb.School(505).Allotments(t.Db.Allotments).ToListAsync());
+    }
+
+    [Fact]
+    public async Task District_round_gives_a_special_seat_to_another_group_when_its_own_group_has_no_child()
+    {
+        using var t = new TestDb();
+        await t.SeedAsync();
+        await ImportSpecialAsync(t, new S("S1", "01-06-2027 09:00", "BHAVANA", "F", "SC-B", "C1", "MYSURU", "TALUK", "Y", null, 202));
+        // State round: the E seat (SCBFEL) is only for group E.
+        Assert.Empty((await Runner(t).PreviewAsync(State, TestDb.HeadOffice)).Allotted);
+        await Runner(t).HandOverAsync(TestDb.Year, TestDb.HeadOffice);
+        var req = new RunRequest(TestDb.Year, RoundKind.District, "MYSURU");
+        var p = await Runner(t).PreviewAsync(req, TestDb.District("MYSURU"));
+        Assert.Equal(("BHAVANA", "SCBFEL", 1), (p.Allotted.Single().Name, p.Allotted.Single().SeatCode, p.Allotted.Single().OptionNo));
+    }
 }

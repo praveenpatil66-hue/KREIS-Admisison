@@ -303,7 +303,14 @@ public class ConversionHistoryTests
         using var t = new TestDb();
         await t.SeedAsync();
         await t.ImportRoundAsync(("A2", "BHAVYA", "F", 202, "SCBFEL", "E1"));
-        await t.Service.ConvertVacantSpecialSeatsAsync(TestDb.Year, TestDb.HeadOffice);
+        // Special seats converted to regular in an earlier year (before GO 27-04-2026 stopped it): the report still shows them.
+        var at = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+        var held = await t.Db.Allotments.Select(a => a.SeatId).ToListAsync();
+        foreach (var s in await t.Db.Seats.Where(s => s.Year == TestDb.Year && s.Group != SeatCode.Regular && !held.Contains(s.Id)).ToListAsync())
+        {
+            s.Group = SeatCode.Regular; s.ConvertedAt = at; s.ConvertedBy = "admin"; s.ConvertedAfterRound = 1;
+        }
+        await t.Db.SaveChangesAsync();
 
         var rows = await t.Reports.ConversionsAsync(TestDb.Year, TestDb.HeadOffice);
         // Vacant special seats: 101 STMAL (no. 3), 101 GMFCL (no. 4), 202 3BFDN (no. 4). 202 SCBFEL is held, so not converted.

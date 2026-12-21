@@ -60,7 +60,7 @@
                     <td>@a.Name<div class="small text-muted">@a.ApplicationNo · @(a.Gender == 'F' ? T["Girl"] : T["Boy"])</div></td>
                     <td>@a.Category @if (a.SpecialClaim is not null) {<span class="small text-muted">@a.SpecialClaim</span>}</td>
                     <td><strong>@a.School</strong> @a.SchoolName
-                        <div class="small text-muted">@a.SeatCode · @T.F("option {0} of {1}", a.OptionNo, a.OptionCount)
+                        <div class="small text-muted">@a.SeatCode · @(a.OptionNo == 0 ? T["placed by head office, outside the child's own list"] : T.F("option {0} of {1}", a.OptionNo, a.OptionCount))
                             @if (a.MovedFromSchool is int from) { <span>· @T.F("moves up from school {0}", from)</span> }</div></td>
                 </tr>
             }

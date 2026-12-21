@@ -101,8 +101,9 @@ officer has an **Allotment** page:
 ## After a round closes
 
 - **Did not report or declined:** the seat goes back into the next round.
-- **Special seats still empty after the last special round:** head office converts them to
-  regular seats, as today. Each seat keeps its tag before and after.
+- **Special seats still empty:** they stay special (GO 27-04-2026). They go to other special
+  groups in the district rounds, then to special children of other districts in head office's
+  division round. See [allotment-rules.md](allotment-rules.md).
 - **Every allotment is recorded:** the round, the student's rank and option, who confirmed it,
   and when.
 
@@ -145,9 +146,8 @@ Everything is in English and Kannada and works on phones, like the rest of the w
 1. **Did not report:** if a student did not report in round 1, can they be allotted again in a
    later round, or are they out? Built as proposed: out of state rounds; the district officer
    can bring them back in a district round with a tick box.
-2. **After conversion:** once empty special seats become regular, can students who claimed a
-   special category compete for them as regular seats in their category? Built as proposed:
-   yes, from the first round after head office converts seats; their own special group first.
+2. **After conversion:** replaced by GO 27-04-2026: special seats are no longer converted to
+   regular seats, and children who claimed a special category compete only for special seats.
 3. **Number of options:** how many schools can a student list? This only matters for the file layout.
 4. **Results to students:** does KEA or KREIS tell students their result? Built: head office can
    download every student's result (rank, school, option, or the reason for no seat) from the

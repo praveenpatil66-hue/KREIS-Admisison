@@ -43,7 +43,7 @@
                     @if (a is not null)
                     {
                         <span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span>
-                        <span class="small">@a.Seat!.SchoolCode @a.Seat.School!.Name · @T.F("option {0} of {1}", a.OptionNo, a.OptionCount)</span>
+                        <span class="small">@a.Seat!.SchoolCode @a.Seat.School!.Name · @(a.OptionNo is null ? T["placed by head office, outside the child's own list"] : T.F("option {0} of {1}", a.OptionNo, a.OptionCount))</span>
                     }
                     else if (k.LastReason is not null) { <span class="status status-notreported">@T["No seat"]</span> <span class="small">@T.Reason(k.LastReason)</span> }
                     else { <span class="text-muted small">@T["Not yet in a round"]</span> }

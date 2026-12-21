@@ -64,8 +64,9 @@ to see the school (section 3). **Back to division** returns to your division.
 ## 5. Reports in the menu
 
 - **Special categories**: special (A–E) seats and admissions in your area, with a CSV download.
-- **Converted seats**: special seats that were not filled and became regular seats, showing each
-  seat's tag before and after, the date and who converted it. Download as Excel.
+- **Converted seats**: every seat whose tag was changed (empty regular seats under GO para 10, and
+  special seats converted in earlier years), showing the tag before and after, the date and who
+  converted it. Download as Excel.
 
 ## 6. District allotment rounds (district officers)
 
@@ -92,7 +93,11 @@ as the GO says**. Click **Show which seats would change**: each empty regular se
 student of its own category and gender wants is shown with its new tag, following GO 12-11-2021
 para 10 (first the other gender of the same category in co-education schools, then the next
 category). Nothing changes until you click **Confirm**. Then run the next round to fill those seats.
-Special seats (A–E) are not changed here.
+Special seats (A–E) are not changed here. Under GO 27-04-2026 they go only to special-category
+children: in your district rounds an A–E seat that no child of its own group takes goes to a special
+child of another group (same category and gender), and children still without a seat after the
+district rounds are placed by head office in the **division round**, in nearby districts of the
+same division. Those children show in the school's login as "placed by head office".
 
 ## 7. What to do each week of a round
 

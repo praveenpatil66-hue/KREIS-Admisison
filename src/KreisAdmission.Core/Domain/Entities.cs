@@ -111,6 +111,11 @@ public enum RoundKind
     District = 1,
     /// <summary>Head office's exceptions outside the merit rounds (staff children on extra seats).</summary>
     Exception = 2,
+    /// <summary>
+    /// GO 27-04-2026: head office places special children still without a seat after the district rounds on vacant special
+    /// seats in other districts of the same revenue division. <see cref="Round.District"/> holds the division name.
+    /// </summary>
+    Division = 3,
 }
 
 /// <summary>A student from KEA's list: merit rank, category, residence and school options in order of preference.</summary>

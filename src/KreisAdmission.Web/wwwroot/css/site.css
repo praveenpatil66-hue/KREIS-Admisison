@@ -27,6 +27,7 @@ body {
 
 .narrow { max-width: 28rem; margin: 2rem auto; }
 .narrow-form { max-width: 40rem; }
+.measure { max-width: 62rem; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; }
 .tile { background: #fff; border: 1px solid #dde2ea; border-radius: 6px; padding: .75rem 1rem; }

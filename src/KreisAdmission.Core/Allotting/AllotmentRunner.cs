@@ -7,7 +7,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KreisAdmission.Core.Allotting;
 
-/// <summary>What to run: a state round (head office) or a district round (that district's officer).</summary>
+/// <summary>
+/// What to run: a state round (head office), a district round (that district's officer), or a division round
+/// (head office; <see cref="District"/> then holds the division name).
+/// </summary>
 public sealed record RunRequest(string Year, RoundKind Kind, string? District = null, bool IncludeNotReported = false);
 
 /// <param name="Rank">KEA rank in the student's district; null for a special applicant who did not write the exam.</param>
@@ -60,7 +63,13 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
     private async Task CheckAllowedAsync(RunRequest req, AreaScope who)
     {
         var handedOver = await HandedOverAsync(req.Year);
-        if (req.Kind == RoundKind.State)
+        if (req.Kind == RoundKind.Division)
+        {
+            if (!who.IsHeadOffice) throw new AdmissionRuleException("Only head office can run a division round.");
+            if (Divisions.Find(req.District) is null) throw new AdmissionRuleException("Choose the division.");
+            if (!handedOver) throw new AdmissionRuleException("The division round comes after the district rounds.");
+        }
+        else if (req.Kind == RoundKind.State)
         {
             if (!who.IsHeadOffice) throw new AdmissionRuleException("Only head office can run a state round.");
             if (handedOver) throw new AdmissionRuleException("State rounds are over: allotment has been handed over to districts.");
@@ -83,7 +92,7 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
 
     private sealed record Loaded(
         List<EngineSchool> Schools, Dictionary<int, (string Name, string District)> SchoolInfo, List<EngineSeat> Seats,
-        List<EngineStudent> Students, Dictionary<int, Participant> People, Dictionary<int, int> HoldingSchool, bool SpecialMayTakeRegular,
+        List<EngineStudent> Students, Dictionary<int, Participant> People, Dictionary<int, int> HoldingSchool,
         Func<int, bool> InRound, string Fingerprint);
 
     /// <summary>Engine id of a register-only child: negative, so it never clashes with a KEA student's id.</summary>
@@ -102,9 +111,14 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
         var kea = await db.KeaStudents.AsNoTracking().Where(k => k.Year == req.Year).ToListAsync();
         var register = await db.SpecialApplications.AsNoTracking().Where(a => a.Year == req.Year).ToListAsync();
 
-        Func<int, bool> inRound = req.Kind == RoundKind.State
-            ? _ => true
-            : code => info.TryGetValue(code, out var i) && string.Equals(i.District, req.District, StringComparison.OrdinalIgnoreCase);
+        var division = req.Kind == RoundKind.Division ? Divisions.Find(req.District) : null;
+        bool InArea(string district) => req.Kind switch
+        {
+            RoundKind.State => true,
+            RoundKind.Division => Divisions.DistrictToDivision.TryGetValue(district, out var d) && d == division,
+            _ => string.Equals(district, req.District, StringComparison.OrdinalIgnoreCase),
+        };
+        Func<int, bool> inRound = code => info.TryGetValue(code, out var i) && InArea(i.District);
 
         // Who is who: KEA students keep their id; a register child who wrote the exam is the same child as their KEA record.
         var keaByNo = kea.ToDictionary(k => k.ApplicationNo, StringComparer.OrdinalIgnoreCase);
@@ -132,6 +146,12 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
             .OrderBy(p => p.District).ThenBy(p => p.Rank is null ? 1 : 0).ThenBy(p => p.Rank ?? 0)
             .ThenBy(p => p.Special?.ReceivedAt ?? DateTime.MaxValue).ThenBy(p => p.ApplicationNo, StringComparer.OrdinalIgnoreCase)
             .Select((p, i) => (p.EngineId, i + 1)).ToDictionary(x => x.EngineId, x => x.Item2);
+        if (division is not null)
+            // Across a division: exam-takers first (ranks are district-wise, so equal ranks go district by district), then by time received.
+            specialOrder = people.Values.Where(p => p.Claims is not null)
+                .OrderBy(p => p.Rank is null ? 1 : 0).ThenBy(p => p.Rank ?? 0).ThenBy(p => p.District)
+                .ThenBy(p => p.Special?.ReceivedAt ?? DateTime.MaxValue).ThenBy(p => p.ApplicationNo, StringComparer.OrdinalIgnoreCase)
+                .Select((p, i) => (p.EngineId, i + 1)).ToDictionary(x => x.EngineId, x => x.Item2);
 
         var holding = allotments.Where(a => a.Status is AllotmentStatus.Allotted or AllotmentStatus.Admitted).ToList();
         var heldSeats = holding.Select(a => a.SeatId).ToHashSet();
@@ -147,8 +167,16 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
         var inPlay = new HashSet<int>(seatRows.Where(s => !s.IsExtra && !heldSeats.Contains(s.Id) && inRound(s.SchoolCode)).Select(s => s.Id));
         foreach (var p in people.Values)
         {
-            if (req.Kind == RoundKind.District && !string.Equals(p.District, req.District, StringComparison.OrdinalIgnoreCase)) continue;
+            if (req.Kind != RoundKind.State && !InArea(p.District)) continue;
+            // The division round is for special children only, and only those still without a seat.
+            if (division is not null && (p.Claims is null || holdingByStudent.ContainsKey(p.EngineId))) continue;
             EngineHolding? h = null;
+            var options = p.Options;
+            if (division is not null)
+                // Their own schools first, then every school of the nearest other districts of the division.
+                options = [.. p.Options, .. Divisions.OthersNearestFirst(p.District)
+                    .SelectMany(d => info.Where(i => string.Equals(i.Value.District, d, StringComparison.OrdinalIgnoreCase)).Select(i => i.Key).Order())
+                    .Where(c => !p.Options.Contains(c))];
             if (holdingByStudent.TryGetValue(p.EngineId, out var a))
             {
                 if (a.Status != AllotmentStatus.Admitted || !a.WantsUpgrade || !seatSchool.ContainsKey(a.SeatId)) continue;
@@ -158,14 +186,12 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
                 inPlay.Add(a.SeatId);
                 holdingSchool[p.EngineId] = seatSchool[a.SeatId];
             }
-            else if (droppedOut.Contains(p.EngineId) && !(req.Kind == RoundKind.District && req.IncludeNotReported)) continue;
+            else if (droppedOut.Contains(p.EngineId) && !(req.Kind != RoundKind.State && req.IncludeNotReported)) continue;
             students.Add(new EngineStudent(p.EngineId, p.Rank, p.Gender, p.Category, p.ScInternal, Claims.Groups(p.Claims), p.District, p.Taluk,
-                p.Options, h, specialOrder.TryGetValue(p.EngineId, out var o) ? o : null));
+                options, h, specialOrder.TryGetValue(p.EngineId, out var o) ? o : null));
         }
         var seats = seatRows.Where(s => inPlay.Contains(s.Id))
             .Select(s => new EngineSeat(s.Id, s.SchoolCode, s.Category, s.ScInternal, s.Gender, s.Group, s.Locality, s.MatrixNo)).ToList();
-        // Special-group students may also take regular seats once special seats were converted to regular.
-        var specialMayTakeRegular = seatRows.Any(s => s.ConvertedAt != null && s.OriginalGroup != SeatCode.Regular && s.Group == SeatCode.Regular);
 
         // Everything the result depends on; a preview can be confirmed only if none of it changed.
         var sb = new StringBuilder($"{req.Year}|{req.Kind}|{req.District}|{req.IncludeNotReported}|");
@@ -175,15 +201,23 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
         foreach (var a in register.OrderBy(a => a.Id)) sb.Append('s').Append(a.Id).Append(':').Append(a.ImportedAt.Ticks).Append(';');
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())))[..32];
 
-        return new Loaded(schools, info, seats, students, people, holdingSchool, specialMayTakeRegular, inRound, fingerprint);
+        return new Loaded(schools, info, seats, students, people, holdingSchool, inRound, fingerprint);
     }
 
     public async Task<RunPreview> PreviewAsync(RunRequest req, AreaScope who)
     {
         await CheckAllowedAsync(req, who);
         var l = await LoadAsync(req);
-        return Build(req, l, MeritEngine.Run(l.Schools, l.Seats, l.Students, l.InRound, l.SpecialMayTakeRegular));
+        return Build(req, l, Engine(req, l));
     }
+
+    /// <summary>
+    /// State rounds: each special seat only for its own group. District and division rounds (GO 27-04-2026): a special seat
+    /// no child of its group takes goes to another special group; the division round also opens local seats to children of other districts.
+    /// </summary>
+    private static EngineResult Engine(RunRequest req, Loaded l) =>
+        MeritEngine.Run(l.Schools, l.Seats, l.Students, l.InRound,
+            otherSpecialGroups: req.Kind != RoundKind.State, anyLocality: req.Kind == RoundKind.Division);
 
     private static RunPreview Build(RunRequest req, Loaded l, EngineResult r)
     {
@@ -194,7 +228,8 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
             var seat = seatById[p.SeatId];
             var info = l.SchoolInfo[p.School];
             return new PreviewLine(k.EngineId, k.ApplicationNo, k.Rank, k.Name, k.Gender, k.ReportCategory, k.Claims, p.School, info.Name, info.District,
-                p.SeatId, new SeatCode(seat.Category, seat.ScInternal, seat.Gender, seat.Group, seat.Locality).ToString(), p.OptionNo,
+                p.SeatId, new SeatCode(seat.Category, seat.ScInternal, seat.Gender, seat.Group, seat.Locality).ToString(),
+                p.OptionNo > k.Options.Count ? 0 : p.OptionNo,
                 k.Options.Count, p.MovedFromAllotmentId is null ? null : l.HoldingSchool[k.EngineId], k.District);
         }).ToList();
         var unallotted = r.Unallotted.Select(u =>
@@ -220,22 +255,26 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
         var l = await LoadAsync(req);
         if (l.Fingerprint != fingerprint)
             throw new AdmissionRuleException("Seats or students changed after this preview was made. Make a fresh preview and check it again.");
-        var result = Build(req, l, MeritEngine.Run(l.Schools, l.Seats, l.Students, l.InRound, l.SpecialMayTakeRegular));
+        var result = Build(req, l, Engine(req, l));
         if (result.Allotted.Count == 0) throw new AdmissionRuleException("This round would allot no student, so it was not saved.");
 
         var now = Now;
         var number = (await db.Rounds.Where(r => r.Year == req.Year).MaxAsync(r => (int?)r.Number) ?? 0) + 1;
-        var districtRounds = req.Kind == RoundKind.District
-            ? await db.Rounds.CountAsync(r => r.Year == req.Year && r.Kind == RoundKind.District && r.District == req.District) : 0;
+        var districtRounds = req.Kind is RoundKind.District or RoundKind.Division
+            ? await db.Rounds.CountAsync(r => r.Year == req.Year && r.Kind == req.Kind && r.District == req.District) : 0;
         var stateRounds = req.Kind == RoundKind.State ? await db.Rounds.CountAsync(r => r.Year == req.Year && r.Kind == RoundKind.State) : 0;
-        var defaultName = req.Kind == RoundKind.State
-            ? $"State round {stateRounds + 1}"
-            : $"{System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(req.District!.ToLowerInvariant())} district round {districtRounds + 1}";
+        var place = req.District is null ? "" : System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(req.District.ToLowerInvariant());
+        var defaultName = req.Kind switch
+        {
+            RoundKind.State => $"State round {stateRounds + 1}",
+            RoundKind.Division => $"{place} division round {districtRounds + 1} (special seats)",
+            _ => $"{place} district round {districtRounds + 1}",
+        };
         var round = new Round
         {
             Year = req.Year, Number = number, Name = string.IsNullOrWhiteSpace(roundName) ? defaultName : roundName.Trim()[..Math.Min(roundName.Trim().Length, 100)],
             OpensOn = opensOn, ClosesOn = closesOn, ImportedAt = now, ImportedBy = who.UserName, Kind = req.Kind,
-            District = req.Kind == RoundKind.District ? req.District : null,
+            District = req.Kind == RoundKind.District ? req.District : req.Kind == RoundKind.Division ? Divisions.Find(req.District) : null,
         };
         db.Rounds.Add(round);
 
@@ -270,7 +309,7 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
                 Round = round, SeatId = p.SeatId, Year = req.Year,
                 AllotmentNo = k.Kea is not null ? $"{k.ApplicationNo}/{number}" : $"SP-{k.ApplicationNo}/{number}",
                 StudentName = k.Name, Gender = k.Gender, KeaStudentId = k.Kea?.Id, SpecialApplicationId = k.Special?.Id,
-                Rank = k.Rank, OptionNo = p.OptionNo, OptionCount = p.OptionCount,
+                Rank = k.Rank, OptionNo = p.OptionNo == 0 ? null : p.OptionNo, OptionCount = p.OptionCount,
                 SubGroup = group != SeatCode.Regular ? Claims.For(k.Claims, group) : null, ParentMobile = k.ParentMobile, DateOfBirth = k.DateOfBirth,
                 Status = AllotmentStatus.Allotted, UpdatedAt = now, UpdatedBy = who.UserName,
             });

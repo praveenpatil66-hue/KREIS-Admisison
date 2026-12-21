@@ -453,35 +453,4 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
         });
         await db.SaveChangesAsync();
     }
-
-    /// <summary>
-    /// Turns every special seat (A–E) that no student holds into a regular seat of the same
-    /// social category, gender and local/non-local. Returns how many seats were converted.
-    /// </summary>
-    public async Task<int> ConvertVacantSpecialSeatsAsync(string year, AreaScope who, bool dryRun = false)
-    {
-        if (!who.IsHeadOffice) throw new AdmissionRuleException("Only head office can convert special seats.");
-        var seats = await db.Seats
-            .Where(s => s.Year == year && s.Group != SeatCode.Regular &&
-                        !s.Allotments.Any(a => a.Status == AllotmentStatus.Allotted || a.Status == AllotmentStatus.Admitted))
-            .ToListAsync();
-        if (dryRun) return seats.Count;
-        var now = clock.GetUtcNow().UtcDateTime;
-        var lastRound = await db.Rounds.Where(r => r.Year == year).MaxAsync(r => (int?)r.Number);
-        foreach (var s in seats)
-        {
-            s.Group = SeatCode.Regular;
-            s.ConvertedAt = now;
-            s.ConvertedBy = who.UserName;
-            s.ConvertedAfterRound = lastRound;
-        }
-        db.Audit.Add(new AuditEntry
-        {
-            At = now, User = who.UserName, Action = "SpecialSeatsConverted", Entity = "Seat", EntityId = year,
-            Details = $"{seats.Count} vacant special seats converted to regular: " +
-                      string.Join(", ", seats.GroupBy(s => s.OriginalGroup).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}")),
-        });
-        await db.SaveChangesAsync();
-        return seats.Count;
-    }
 }

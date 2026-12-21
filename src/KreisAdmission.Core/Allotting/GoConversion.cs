@@ -141,7 +141,6 @@ public sealed class GoConversion(AdmissionDb db, TimeProvider clock, AllotmentRu
         var dropped = (await db.Allotments.Where(a => a.Year == year && a.KeaStudentId != null &&
                 (a.Status == AllotmentStatus.NotReported || a.Status == AllotmentStatus.Declined || a.Status == AllotmentStatus.Left))
             .Select(a => a.KeaStudentId!.Value).ToListAsync()).ToHashSet();
-        var specialMayTakeRegular = seats.Any(s => s.ConvertedAt != null && s.OriginalGroup != SeatCode.Regular && s.Group == SeatCode.Regular);
         var registerClaims = (await db.SpecialApplications.Where(a => a.Year == year && a.DocumentsVerified && a.KeaApplicationNo != null)
             .Select(a => a.KeaApplicationNo!).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -154,7 +153,7 @@ public sealed class GoConversion(AdmissionDb db, TimeProvider clock, AllotmentRu
         {
             if (!InScope(k.District) || withSeat.Contains(k.Id) || dropped.Contains(k.Id)) continue;
             var claimsSpecial = !string.IsNullOrEmpty(k.SpecialClaim) || registerClaims.Contains(k.ApplicationNo);
-            if (claimsSpecial && !specialMayTakeRegular) continue;
+            if (claimsSpecial) continue; // GO 27-04-2026: special children take special seats only
             foreach (var code in k.Options.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(int.Parse))
             {
                 if (!schools.TryGetValue(code, out var sc)) continue;

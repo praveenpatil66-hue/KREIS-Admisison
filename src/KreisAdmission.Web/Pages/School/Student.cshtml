@@ -33,7 +33,7 @@
                 <dt>@T["Allotment no."]</dt><dd>@a.AllotmentNo</dd>
                 @if (a.Rank is not null)
                 {
-                    <dt>@T["KEA rank"]</dt><dd>@a.Rank · @T.F("option {0} of {1}", a.OptionNo, a.OptionCount)</dd>
+                    <dt>@T["KEA rank"]</dt><dd>@a.Rank · @(a.OptionNo is null ? T["placed by head office, outside the child's own list"] : T.F("option {0} of {1}", a.OptionNo, a.OptionCount))</dd>
                 }
                 @if (a.WantsUpgrade && a.Status == AllotmentStatus.Admitted)
                 {

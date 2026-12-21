@@ -56,16 +56,20 @@ public static class MeritEngine
         public List<EngineSeat> Seats { get; } = [];
         public HashSet<int> Holders { get; } = [];
         /// <summary>Tentatively accepted students, worst last.</summary>
-        public SortedSet<(int Priority, int Order, int Id)> Held { get; } = new();
+        public SortedSet<(int Priority, int Tier, int Order, int Id)> Held { get; } = new();
     }
 
     /// <param name="schools">Every school a student may name.</param>
     /// <param name="seats">Seats in play: vacant seats in the round's area, plus seats held by <paramref name="students"/> with a holding.</param>
     /// <param name="students">Students taking part.</param>
     /// <param name="inRound">Schools a student can be placed at in this round (a district round: that district's schools).</param>
-    /// <param name="specialMayTakeRegular">Students who claim a special category may also take regular seats (after special seats were converted).</param>
+    /// <param name="otherSpecialGroups">
+    /// GO 27-04-2026: a special seat that no child of its own group takes goes to a special child of another group
+    /// (same social category and gender). Children of the seat's own group always come first.
+    /// </param>
+    /// <param name="anyLocality">Local seats are open to non-local children too (the division round, where children come from other districts).</param>
     public static EngineResult Run(IReadOnlyCollection<EngineSchool> schools, IReadOnlyCollection<EngineSeat> seats,
-        IReadOnlyCollection<EngineStudent> students, Func<int, bool> inRound, bool specialMayTakeRegular)
+        IReadOnlyCollection<EngineStudent> students, Func<int, bool> inRound, bool otherSpecialGroups = false, bool anyLocality = false)
     {
         var schoolByCode = schools.ToDictionary(s => s.Code);
         var classes = new Dictionary<ClassKey, SeatClass>();
@@ -89,17 +93,24 @@ public static class MeritEngine
             var list = new List<(SeatClass, int)>();
             var limit = st.Holding?.OptionNo - 1 ?? st.Options.Count;
             var anyInRound = false;
-            for (var i = 0; i < Math.Min(limit, st.Options.Count); i++)
+            void Add(IEnumerable<string> groups)
             {
-                var code = st.Options[i];
-                if (!inRound(code) || !schoolByCode.TryGetValue(code, out var school)) continue;
-                anyInRound = true;
-                var local = Same(school.District, st.District) && Same(school.Taluk, st.Taluk);
-                foreach (var group in Groups(st, specialMayTakeRegular))
-                    foreach (var loc in local ? "LN" : "N")
-                        if (classes.TryGetValue(new ClassKey(code, st.Category, st.ScInternal, st.Gender, group, loc), out var c))
-                            list.Add((c, i + 1));
+                for (var i = 0; i < Math.Min(limit, st.Options.Count); i++)
+                {
+                    var code = st.Options[i];
+                    if (!inRound(code) || !schoolByCode.TryGetValue(code, out var school)) continue;
+                    anyInRound = true;
+                    var local = anyLocality || (Same(school.District, st.District) && Same(school.Taluk, st.Taluk));
+                    foreach (var group in groups)
+                        foreach (var loc in local ? "LN" : "N")
+                            if (classes.TryGetValue(new ClassKey(code, st.Category, st.ScInternal, st.Gender, group, loc), out var c))
+                                list.Add((c, i + 1));
+                }
             }
+            Add(Groups(st));
+            // Seats of other special groups come after every seat of the child's own groups.
+            if (otherSpecialGroups && IsSpecial(st))
+                Add(AllSpecialGroups.Where(g => !st.SpecialGroups.Contains(g)));
             if (list.Count == 0) reasons[st.Id] = anyInRound ? UnallottedReason.NoMatchingSeat : UnallottedReason.NoOptionInRound;
             if (st.Holding is { } h && seatClass.TryGetValue(h.SeatId, out var own)) list.Add((own, h.OptionNo));
             prefs[st.Id] = list;
@@ -117,7 +128,8 @@ public static class MeritEngine
             {
                 var (c, optionNo) = list[next[id]++];
                 var order = c.Key.Group == SeatCode.Regular ? st.Rank ?? int.MaxValue : st.SpecialOrder ?? int.MaxValue;
-                var me = (c.Holders.Contains(id) ? 0 : 1, order, id);
+                var tier = c.Key.Group == SeatCode.Regular || st.SpecialGroups.Contains(c.Key.Group) ? 0 : 1;
+                var me = (c.Holders.Contains(id) ? 0 : 1, tier, order, id);
                 if (c.Held.Count < c.Seats.Count)
                 {
                     c.Held.Add(me);
@@ -148,7 +160,7 @@ public static class MeritEngine
             var taken = stayers.Select(id => byId[id].Holding!.SeatId).ToHashSet();
             var freeSeats = new Queue<EngineSeat>(c.Seats.Where(s => !taken.Contains(s.Id)));
             kept.AddRange(stayers);
-            foreach (var (_, _, id) in c.Held.Where(x => x.Priority != 0))
+            foreach (var (_, _, _, id) in c.Held.Where(x => x.Priority != 0))
             {
                 var seat = freeSeats.Dequeue();
                 placements.Add(new Placement(id, seat.Id, seat.School, placedIn[id].OptionNo, byId[id].Holding?.AllotmentId));
@@ -164,16 +176,20 @@ public static class MeritEngine
             unallotted.OrderBy(u => Sort1(u.StudentId)).ThenBy(u => Sort2(u.StudentId)).ToList(), kept);
     }
 
+    private static readonly string[] AllSpecialGroups = ["A", "B", "C", "D", "E"];
+
+    private static bool IsSpecial(EngineStudent st) => st.SpecialOrder is not null && st.SpecialGroups.Count > 0;
+
     /// <summary>
-    /// The kinds of seat a student may take, best first: their special groups in the order claimed, then regular seats.
-    /// A student who claims a special group takes regular seats only once special seats were converted, and only with a KEA rank.
+    /// The kinds of seat a student may take, best first. A child who claims special groups takes only special seats
+    /// (GO 27-04-2026: special seats are for special children only, and they compete there); others take regular seats
+    /// if they have a KEA rank.
     /// </summary>
-    private static IEnumerable<string> Groups(EngineStudent st, bool specialMayTakeRegular)
+    private static IEnumerable<string> Groups(EngineStudent st)
     {
-        var special = st.SpecialOrder is not null && st.SpecialGroups.Count > 0;
-        if (special)
+        if (IsSpecial(st))
             foreach (var g in st.SpecialGroups) yield return g;
-        if (st.Rank is not null && (!special || specialMayTakeRegular)) yield return SeatCode.Regular;
+        else if (st.Rank is not null) yield return SeatCode.Regular;
     }
 
     private static bool Same(string a, string b) =>

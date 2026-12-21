@@ -1,0 +1,70 @@
+@page
+@model DivisionModel
+@using KreisAdmission.Core.Domain
+@{ ViewData["Title"] = T["Division round for special children"]; }
+<p><a href="/Admin">← @T["Administration"]</a></p>
+<h1 class="h3 mb-2">@T["Division round for special children"] · @Model.Year</h1>
+<p class="measure">@T["GO 27-04-2026: special-category seats go only to special-category children. A seat left empty in a district goes first to another special group of the same district (this happens in the district rounds), then to special children of other districts in the same revenue division. This page does that last step."]</p>
+<p class="small text-muted measure">@T["Who takes part: verified special-category children living in the division who hold no seat. They are taken in the special order (exam-takers by rank, then by the time the application was received). Each gets a vacant special seat of their social category and gender: first in their own schools, then in the nearest other district of the division. A child of the seat's own group comes before a child of another group."]</p>
+
+@if (!Model.HandedOver)
+{
+    <div class="alert alert-info">@T["The division round comes after the district rounds."]</div>
+}
+else
+{
+    <form method="get" class="card card-body narrow-form">
+        <label class="form-label" for="Division">@T["Division"]</label>
+        <div class="d-flex gap-2">
+            <select class="form-select" id="Division" name="Division">
+                <option value="">@T["Choose the division."]</option>
+                @foreach (var d in Divisions.Names) { <option value="@d" selected="@(d == Model.Division)">@d</option> }
+            </select>
+            <button class="btn btn-outline-secondary">@T["Show"]</button>
+        </div>
+    </form>
+
+    @if (Model.Division is not null)
+    {
+        <div class="card card-body mt-3">
+            <h2 class="h5">@T.F("{0} division", Model.Division)</h2>
+            <form method="post" asp-page-handler="Preview" asp-route-division="@Model.Division"><button class="btn btn-outline-primary">@T["Make a preview"]</button></form>
+        </div>
+
+        @if (Model.Preview is { } p)
+        {
+            ViewData["DownloadUrl"] = Url.Page("/Admin/Division", "PreviewFile", new { division = Model.Division });
+            <div class="card card-body mt-3">
+                <partial name="_RunPreview" model="p" />
+                @if (p.Allotted.Count > 0)
+                {
+                    <form method="post" asp-page-handler="Confirm" asp-route-division="@Model.Division" class="confirm-run mt-3">
+                        <h3 class="h6">@T["Confirm this round"]</h3>
+                        <p class="small">@T["When you confirm, every allotted student appears at once in their school's login, and the school admits them through the website. Nothing is sent by letter."]</p>
+                        <input type="hidden" name="fingerprint" value="@p.Fingerprint" />
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4"><label class="form-label" for="RoundName">@T["Round name"]</label><input class="form-control" asp-for="RoundName" /></div>
+                            <div class="col-md-4"><label class="form-label" for="OpensOn">@T["Schools can update from"]</label><input class="form-control" asp-for="OpensOn" type="date" /></div>
+                            <div class="col-md-4"><label class="form-label" for="ClosesOn">@T["Last date for schools"]</label><input class="form-control" asp-for="ClosesOn" type="date" /></div>
+                        </div>
+                        <button class="btn btn-primary">@T.F("Confirm and send {0} students to schools", p.Allotted.Count.ToString("N0"))</button>
+                    </form>
+                }
+            </div>
+        }
+    }
+}
+
+@if (Model.Rounds.Count > 0)
+{
+    <table class="table table-sm data-table mt-4">
+        <caption>@T["Division rounds so far"]</caption>
+        <thead><tr><th>#</th><th>@T["Round"]</th><th>@T["Confirmed"]</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Rounds)
+        {
+            <tr><td>@r.Number</td><td>@r.Name</td><td class="small">@r.ImportedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · @r.ImportedBy</td></tr>
+        }
+        </tbody>
+    </table>
+}

@@ -12,7 +12,7 @@
     {
         <tr>
             <td>@r.Number</td>
-            <td>@r.Name<div class="small text-muted">@(r.Kind == RoundKind.District ? T["District round"] : T["State round"])</div></td>
+            <td>@r.Name<div class="small text-muted">@(r.Kind switch { RoundKind.District => T["District round"], RoundKind.Division => T["Division round"], RoundKind.Exception => T["Exception (head office)"], _ => T["State round"] })</div></td>
             <td class="small">@r.ImportedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")<br />@r.ImportedBy</td>
             <td class="num">@n</td><td class="num">@adm</td><td class="num">@wait</td>
             <td>
