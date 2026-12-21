@@ -77,6 +77,10 @@ public static class KarnatakaMap
     public static string DivisionName(string division, bool kannada) =>
         kannada && DivisionKannada.TryGetValue(division, out var k) ? k : TitleCase(division);
 
+    /// <summary>A division or a district, whichever the name is, for the screen.</summary>
+    public static string PlaceName(string place, bool kannada) =>
+        DivisionKannada.ContainsKey(place.Trim()) ? DivisionName(place.Trim(), kannada) : Name(place.Trim(), kannada);
+
     public static string TitleCase(string s) =>
         System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(s.Trim().ToLowerInvariant());
 

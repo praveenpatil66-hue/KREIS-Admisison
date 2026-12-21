@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using KreisAdmission.Core.Domain;
 
 namespace KreisAdmission.Web.Infrastructure;
@@ -25,6 +26,32 @@ public sealed class Text
     public static bool IsKannada => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "kn";
 
     public string this[string english] => IsKannada && _kn.TryGetValue(english, out var k) && k.Length > 0 ? k : english;
+
+    /// <summary>
+    /// A round's name for the screen. Names the website gives rounds itself ("State round 2",
+    /// "Gadag district round 1", ...) are shown in the chosen language; a name head office typed is shown as typed.
+    /// </summary>
+    public string Round(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || !IsKannada) return name ?? "";
+        var n = name.Trim();
+        Match m;
+        if ((m = RoundPattern.State.Match(n)).Success) return F("State round {0}", m.Groups[1].Value);
+        if ((m = RoundPattern.Division.Match(n)).Success)
+            return F("{0} division round {1} (special seats)", KarnatakaMap.PlaceName(m.Groups[1].Value, true), m.Groups[2].Value);
+        if ((m = RoundPattern.District.Match(n)).Success)
+            return F("{0} district round {1}", KarnatakaMap.PlaceName(m.Groups[1].Value, true), m.Groups[2].Value);
+        if ((m = RoundPattern.Plain.Match(n)).Success) return F("Round {0}", m.Groups[1].Value);
+        return this[n];
+    }
+
+    private static class RoundPattern
+    {
+        public static readonly Regex State = new(@"^State round (\d+)$", RegexOptions.IgnoreCase);
+        public static readonly Regex Division = new(@"^(.+) division round (\d+) \(special seats\)$", RegexOptions.IgnoreCase);
+        public static readonly Regex District = new(@"^(.+) district round (\d+)$", RegexOptions.IgnoreCase);
+        public static readonly Regex Plain = new(@"^Round (\d+)$", RegexOptions.IgnoreCase);
+    }
 
     /// <summary>Text with {0}-style placeholders.</summary>
     public string F(string english, params object?[] args) => string.Format(CultureInfo.CurrentCulture, this[english], args);

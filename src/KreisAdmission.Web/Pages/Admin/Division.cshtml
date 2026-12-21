@@ -63,7 +63,7 @@ else
         <tbody>
         @foreach (var r in Model.Rounds)
         {
-            <tr><td>@r.Number</td><td>@r.Name</td><td class="small">@r.ImportedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · @r.ImportedBy</td></tr>
+            <tr><td>@r.Number</td><td>@T.Round(r.Name)</td><td class="small">@r.ImportedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · @r.ImportedBy</td></tr>
         }
         </tbody>
     </table>

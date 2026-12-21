@@ -39,7 +39,7 @@
                 {
                     <dt>@T["Higher option"]</dt><dd>@T["The parent asked for a higher option. If the next round gives one, the student moves there and this seat is freed."]</dd>
                 }
-                <dt>@T["Round"]</dt><dd>@a.Round!.Name (@a.Round.OpensOn.ToString("dd-MM-yyyy") – @a.Round.ClosesOn.ToString("dd-MM-yyyy"))</dd>
+                <dt>@T["Round"]</dt><dd>@T.Round(a.Round!.Name) (@a.Round.OpensOn.ToString("dd-MM-yyyy") – @a.Round.ClosesOn.ToString("dd-MM-yyyy"))</dd>
                 <dt>@T["Seat"]</dt><dd>@if (seat.IsExtra) {<span class="badge badge-extra">@T["Extra seat (staff child)"]</span> <span class="small">@seat.ExtraReason</span><br />} else {@T.F("Seat {0} of {1}", Model.SeatNo, Model.SeatsInSchool)<span> · </span>}<code>@seat.Code</code><br /><span class="small text-muted">@T.SeatMeaning(seat.Code)</span></dd>
                 @if (seat.OriginalCode is { } was)
                 {

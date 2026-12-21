@@ -43,7 +43,7 @@
             {
                 <p class="deadline @(Model.DaysLeft <= 3 ? "deadline-soon" : "")">
                     <span class="deadline-days">@(Model.DaysLeft == 0 ? T["Today is the last day"] : T.F("{0} days left", Model.DaysLeft))</span>
-                    <span>@T.F("{0} closes on {1:dd-MM-yyyy}. Schools must record every student by then.", openRound.Name, openRound.ClosesOn)</span>
+                    <span>@T.F("{0} closes on {1:dd-MM-yyyy}. Schools must record every student by then.", T.Round(openRound.Name), openRound.ClosesOn)</span>
                 </p>
             }
             else if (Model.Rounds.Count == 0)

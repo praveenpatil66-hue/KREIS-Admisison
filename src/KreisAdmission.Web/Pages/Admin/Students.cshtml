@@ -28,7 +28,7 @@
         @foreach (var a in Model.Found)
         {
             <tr>
-                <td>@a.AllotmentNo</td><td>@a.StudentName</td><td>@a.Seat!.SchoolCode @a.Seat.School!.Name</td><td>@a.Round!.Name</td>
+                <td>@a.AllotmentNo</td><td>@a.StudentName</td><td>@a.Seat!.SchoolCode @a.Seat.School!.Name</td><td>@T.Round(a.Round!.Name)</td>
                 <td><span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span></td><td>@a.SatsId</td>
                 <td><a class="btn btn-sm btn-outline-primary" href="@Url.Page("/School/Student", new { id = a.Id, code = a.Seat.SchoolCode })">@T["Open"]</a></td>
             </tr>

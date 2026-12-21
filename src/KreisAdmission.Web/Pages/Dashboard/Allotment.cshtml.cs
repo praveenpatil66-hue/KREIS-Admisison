@@ -75,7 +75,7 @@ public class AllotmentModel(AdmissionDb db, YearSetting years, CurrentUser me, T
         {
             var (round, result) = await runner.ConfirmAsync(Run, fingerprint ?? "", null, OpensOn.Value, ClosesOn.Value, who);
             Notice(t.F("{0} confirmed: {1} students allotted. They are now in the schools' logins, who can admit them until {2}.",
-                round.Name, result.Allotted.Count, round.ClosesOn.ToString("dd-MM-yyyy")));
+                t.Round(round.Name), result.Allotted.Count, round.ClosesOn.ToString("dd-MM-yyyy")));
             return RedirectToPage(new { district = who.IsHeadOffice ? District : null });
         }
         catch (AdmissionRuleException ex) { ProblemNow(t.Rule(ex)); return Page(); }

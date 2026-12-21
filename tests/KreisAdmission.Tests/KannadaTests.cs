@@ -72,4 +72,34 @@ public sealed class KannadaTests
         Assert.Contains("268", shown);
         Assert.DoesNotContain("{", shown);
     }
+
+    sealed class Env(string root) : Microsoft.AspNetCore.Hosting.IWebHostEnvironment
+    {
+        public string WebRootPath { get; set; } = root;
+        public Microsoft.Extensions.FileProviders.IFileProvider WebRootFileProvider { get; set; } = null!;
+        public string ApplicationName { get; set; } = "t";
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = null!;
+        public string ContentRootPath { get; set; } = root;
+        public string EnvironmentName { get; set; } = "Test";
+    }
+
+    [Fact]
+    public void Round_names_the_website_makes_are_shown_in_Kannada_and_typed_names_as_typed()
+    {
+        var t = new KreisAdmission.Web.Infrastructure.Text(new Env(Path.Combine(Root(), "src", "KreisAdmission.Web")));
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("kn-IN");
+            Assert.Equal("ರಾಜ್ಯ ಸುತ್ತು 2", t.Round("State round 2"));
+            Assert.Equal("ಗದಗ ಜಿಲ್ಲಾ ಸುತ್ತು 1", t.Round("Gadag district round 1"));
+            Assert.Equal("ಬೆಳಗಾವಿ ವಿಭಾಗ ಸುತ್ತು 1 (ವಿಶೇಷ ಸೀಟುಗಳು)", t.Round("Belagavi division round 1 (special seats)"));
+            Assert.Equal("ಸಿಬ್ಬಂದಿ ಮಕ್ಕಳು (ವಿನಾಯಿತಿ)", t.Round("Staff children (exception)"));
+            Assert.Equal("ಸುತ್ತು 9", t.Round("Round 9"));
+            Assert.Equal("Special drive March", t.Round("Special drive March"));
+            System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("en-IN");
+            Assert.Equal("State round 2", t.Round("State round 2"));
+        }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = before; }
+    }
 }

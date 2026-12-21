@@ -21,7 +21,7 @@
         {
             <p class="deadline @(Model.DaysLeft <= 3 ? "deadline-soon" : "")">
                 <span class="deadline-days">@(Model.DaysLeft == 0 ? T["Today is the last day"] : T.F("{0} days left", Model.DaysLeft))</span>
-                <span>@T.F("{0} closes on {1:dd-MM-yyyy}. Record every student by then.", openRound.Name, openRound.ClosesOn)</span>
+                <span>@T.F("{0} closes on {1:dd-MM-yyyy}. Record every student by then.", T.Round(openRound.Name), openRound.ClosesOn)</span>
             </p>
         }
         else if (Model.Rounds.Count == 0)
@@ -79,7 +79,7 @@
         {
             var open = r.IsOpenOn(Model.Today);
             <li class="@(open ? "round-open" : "round-closed")">
-                <strong>@r.Name</strong>:
+                <strong>@T.Round(r.Name)</strong>:
                 @if (open) { @T.F("open until {0:dd-MM-yyyy}. Record every student by this date.", r.ClosesOn) }
                 else if (Model.Today < r.OpensOn) { @T.F("opens on {0:dd-MM-yyyy}.", r.OpensOn) }
                 else { @T.F("closed on {0:dd-MM-yyyy}.", r.ClosesOn) }
@@ -118,7 +118,7 @@
                 @if (missing > 0) { <span class="flag">@T.F("{0} documents missing", missing)</span> }
             </td>
             <td data-label="@T["Seat"]">@Model.SeatNo[a.SeatId] · <code>@a.Seat!.Code</code> <span class="small text-muted">@T.Group(a.Seat.Group)@(a.SubGroup is null ? "" : $" · {a.SubGroup}")</span></td>
-            <td data-label="@T["Round"]">@a.Round!.Name</td>
+            <td data-label="@T["Round"]">@T.Round(a.Round!.Name)</td>
             <td data-label="@T["Status"]"><span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span></td>
             <td class="text-end row-actions">
                 <a class="btn btn-sm btn-primary" href="@Model.Link("/School/Student", new { id = a.Id })">@(a.Status == AllotmentStatus.Allotted ? T["Admit"] : T["Open"])</a>

@@ -147,7 +147,7 @@ public class RoundsModel(AdmissionDb db, YearSetting years, CurrentUser me, Time
         {
             var (round, result) = await runner.ConfirmAsync(Run, fingerprint ?? "", RoundName, OpensOn.Value, ClosesOn.Value, await me.ScopeAsync());
             Notice(t.F("{0} confirmed: {1} students allotted. They are now in the schools' logins, who can admit them until {2}.",
-                round.Name, result.Allotted.Count, round.ClosesOn.ToString("dd-MM-yyyy")));
+                t.Round(round.Name), result.Allotted.Count, round.ClosesOn.ToString("dd-MM-yyyy")));
             return RedirectToPage();
         }
         catch (AdmissionRuleException ex) { ProblemNow(t.Rule(ex)); return Page(); }
@@ -180,7 +180,7 @@ public class RoundsModel(AdmissionDb db, YearSetting years, CurrentUser me, Time
         db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = (await me.ScopeAsync()).UserName, Action = "RoundChanged", Entity = "Round", EntityId = $"{r.Year} #{r.Number}",
             Details = $"{before} → {opensOn:yyyy-MM-dd}–{closesOn:yyyy-MM-dd}{(closed ? " closed" : "")}" });
         await db.SaveChangesAsync();
-        Notice($"{r.Name} updated.");
+        Notice(t.F("{0} updated.", t.Round(r.Name)));
         return RedirectToPage();
     }
 }
@@ -232,7 +232,7 @@ public class DivisionModel(AdmissionDb db, YearSetting years, CurrentUser me, Ti
         {
             var (round, result) = await runner.ConfirmAsync(Run, fingerprint ?? "", RoundName, OpensOn.Value, ClosesOn.Value, await me.ScopeAsync());
             Notice(t.F("{0} confirmed: {1} students allotted. They are now in the schools' logins, who can admit them until {2}.",
-                round.Name, result.Allotted.Count, round.ClosesOn.ToString("dd-MM-yyyy")));
+                t.Round(round.Name), result.Allotted.Count, round.ClosesOn.ToString("dd-MM-yyyy")));
             return RedirectToPage(new { Division });
         }
         catch (AdmissionRuleException ex) { ProblemNow(t.Rule(ex)); return Page(); }

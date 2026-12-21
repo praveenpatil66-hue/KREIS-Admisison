@@ -638,5 +638,10 @@
   "This division's districts, placed as on the map. Open a district to see its schools.": "ಈ ವಿಭಾಗದ ಜಿಲ್ಲೆಗಳು, ನಕ್ಷೆಯಲ್ಲಿರುವಂತೆ. ಜಿಲ್ಲೆಯ ಶಾಲೆಗಳನ್ನು ನೋಡಲು ಆ ಜಿಲ್ಲೆಯನ್ನು ತೆರೆಯಿರಿ.",
   "{0}: {1} of {2} seats filled": "{0}: {2} ಸೀಟುಗಳಲ್ಲಿ {1} ಭರ್ತಿ",
   "Least filled first. Open a school to see its seats and students.": "ಕಡಿಮೆ ಭರ್ತಿಯಾದ ಶಾಲೆಗಳು ಮೊದಲು. ಸೀಟುಗಳು ಮತ್ತು ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು ನೋಡಲು ಶಾಲೆಯನ್ನು ತೆರೆಯಿರಿ.",
-  "Every school, seat by seat": "ಪ್ರತಿ ಶಾಲೆ, ಸೀಟುವಾರು"
+  "Every school, seat by seat": "ಪ್ರತಿ ಶಾಲೆ, ಸೀಟುವಾರು",
+  "State round {0}": "ರಾಜ್ಯ ಸುತ್ತು {0}",
+  "{0} division round {1} (special seats)": "{0} ವಿಭಾಗ ಸುತ್ತು {1} (ವಿಶೇಷ ಸೀಟುಗಳು)",
+  "{0} district round {1}": "{0} ಜಿಲ್ಲಾ ಸುತ್ತು {1}",
+  "Staff children (exception)": "ಸಿಬ್ಬಂದಿ ಮಕ್ಕಳು (ವಿನಾಯಿತಿ)",
+  "{0} updated.": "{0} ನವೀಕರಿಸಲಾಗಿದೆ."
 }

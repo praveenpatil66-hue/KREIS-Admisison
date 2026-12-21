@@ -40,7 +40,7 @@ else
             <tbody>
             @foreach (var (r, n, adm, wait) in Model.Rounds)
             {
-                <tr><td>@r.Name</td><td class="small">@r.ImportedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · @r.ImportedBy</td>
+                <tr><td>@T.Round(r.Name)</td><td class="small">@r.ImportedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · @r.ImportedBy</td>
                     <td class="num">@n</td><td class="num">@adm</td><td class="num">@wait</td><td>@r.ClosesOn.ToString("dd-MM-yyyy")</td></tr>
             }
             </tbody>
