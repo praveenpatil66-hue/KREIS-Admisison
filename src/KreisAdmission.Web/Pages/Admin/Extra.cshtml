@@ -1,0 +1,42 @@
+@page
+@model ExtraModel
+@using KreisAdmission.Core.Domain
+@{ ViewData["Title"] = T["Staff children (extra seats)"]; }
+<p><a href="/Admin">← @T["Administration"]</a></p>
+<h1 class="h3">@T["Staff children (extra seats)"] · @Model.Year</h1>
+<p class="small text-muted">@T["A child of the school's staff can be admitted above the school's seats only as an exception approved here. Each gets an extra seat marked as extra; it is not in the seat matrix totals and not in any merit round. The child appears in the school's login and the school admits them like any other student."]</p>
+
+<table class="table table-sm align-middle data-table">
+    <thead><tr><th>@T["School"]</th><th>@T["Child"]</th><th>@T["Seat"]</th><th>@T["Reason"]</th><th>@T["Status"]</th></tr></thead>
+    <tbody>
+    @foreach (var (seat, a) in Model.Lines)
+    {
+        <tr>
+            <td>@seat.SchoolCode @seat.School?.Name</td>
+            <td>@a?.StudentName</td>
+            <td><code>@seat.Code</code> <span class="badge badge-extra">@T["Extra"]</span></td>
+            <td class="small">@seat.ExtraReason</td>
+            <td>@if (a is not null) { <span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span> }</td>
+        </tr>
+    }
+    @if (Model.Lines.Count == 0) { <tr><td colspan="5" class="text-muted">@T["No extra seats approved this year."]</td></tr> }
+    </tbody>
+</table>
+
+<h2 class="h5 mt-4">@T["Approve an extra seat"]</h2>
+<form method="post" class="card card-body narrow-form">
+    <div class="row g-3">
+        <div class="col-sm-4"><label class="form-label" for="School">@T["School code"]</label><input class="form-control" asp-for="School" inputmode="numeric" required /></div>
+        <div class="col-sm-8"><label class="form-label" for="Name">@T["Child's name"]</label><input class="form-control" asp-for="Name" required /></div>
+        <div class="col-sm-4"><label class="form-label" for="Gender">@T["Gender"]</label>
+            <select class="form-select" asp-for="Gender" required><option value="">—</option><option value="F">@T["Girl"]</option><option value="M">@T["Boy"]</option></select></div>
+        <div class="col-sm-4"><label class="form-label" for="Category">@T["Category"]</label>
+            <select class="form-select" asp-for="Category" required><option value="">—</option>
+                @foreach (var c in new[] { "SC-A", "SC-B", "SC-C", "ST", "C1", "2A", "2B", "3A", "3B", "GM" }) { <option value="@c">@c</option> }</select></div>
+        <div class="col-sm-4"><label class="form-label" for="ParentMobile">@T["Parent's mobile"]</label><input class="form-control" asp-for="ParentMobile" inputmode="numeric" /></div>
+        <div class="col-12"><label class="form-label" for="Reason">@T["Why the exception is approved"]</label>
+            <input class="form-control" asp-for="Reason" placeholder="@T["Staff member, post, and order number"]" required /></div>
+        <div class="col-sm-4"><label class="form-label" for="LastDate">@T["Last date for the school"]</label><input class="form-control" asp-for="LastDate" type="date" required /></div>
+    </div>
+    <div class="mt-3"><button class="btn btn-primary">@T["Approve the extra seat"]</button></div>
+</form>

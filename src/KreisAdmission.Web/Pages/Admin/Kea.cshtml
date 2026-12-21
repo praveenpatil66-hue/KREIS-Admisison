@@ -57,7 +57,7 @@
 
 <h2 class="h5 mt-4">@T["Import KEA's student list"]</h2>
 <p class="small text-muted">@T["Upload the list KEA sends (.xlsx or .csv). Upload it again whenever KEA sends corrections: students already loaded are updated, new ones are added. Everything is checked before anything is saved."]
-    <br />@T["Columns needed: APPLICATION NO, RANK, STUDENT NAME, GENDER, CATEGORY, DISTRICT, TALUK, and OPTION 1, OPTION 2, ... (school codes in order of preference). Optional: MARKS, DATE OF BIRTH, SPECIAL CATEGORY (A1–E1), PARENT MOBILE."]</p>
+    <br />@T["Columns needed: APPLICATION NO, RANK (KEA's district-wise rank), STUDENT NAME, GENDER, CATEGORY, DISTRICT, TALUK, and OPTION 1, OPTION 2, ... (schools in the student's own district, in order of preference). Optional: MARKS, DATE OF BIRTH, SPECIAL CATEGORY (one or more of A1–E1, separated by commas), PARENT MOBILE."]</p>
 <partial name="../Admin/_ImportErrors" model="(Model.Checked, Model.Errors)" />
 <form method="post" asp-page="/Admin/Kea" enctype="multipart/form-data" class="card card-body narrow-form">
     <label class="form-label" for="file">@T["KEA student list"]</label>

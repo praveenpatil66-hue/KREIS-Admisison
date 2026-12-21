@@ -38,10 +38,29 @@ public sealed class Seat
     public char Locality { get; set; }
     public DateTime? ConvertedAt { get; set; }
     public string? ConvertedBy { get; set; }
-    /// <summary>Number of the last allotment round before the seat was converted to regular.</summary>
+    /// <summary>Number of the last allotment round before the seat was converted.</summary>
     public int? ConvertedAfterRound { get; set; }
-    /// <summary>The seat code before conversion (e.g. SCAFEL); null if never converted.</summary>
-    public SeatCode? OriginalCode => Group == OriginalGroup ? null : Code with { Group = OriginalGroup };
+    /// <summary>Category, SC internal group and gender in the seat matrix, never changed (empty for seats loaded before these were kept).</summary>
+    public string OriginalCategory { get; set; } = "";
+    public string? OriginalScInternal { get; set; }
+    public char OriginalGender { get; set; }
+    /// <summary>An extra seat above the school's seats in the matrix, added by head office as an exception (a staff child).</summary>
+    public bool IsExtra { get; set; }
+    public string? ExtraReason { get; set; }
+
+    /// <summary>The seat code in the seat matrix (e.g. SCAFEL), or null if the seat was never converted.</summary>
+    public SeatCode? OriginalCode
+    {
+        get
+        {
+            var original = new SeatCode(
+                OriginalCategory.Length > 0 ? OriginalCategory : Category,
+                OriginalCategory.Length > 0 ? OriginalScInternal : ScInternal,
+                OriginalGender != '\0' ? OriginalGender : Gender,
+                OriginalGroup, Locality);
+            return original == Code ? null : original;
+        }
+    }
 
     public SeatCode Code => new(Category, ScInternal, Gender, Group, Locality);
     public string ReportCategory => Category == "SC" && ScInternal is not null ? $"SC-{ScInternal}" : Category;
@@ -90,6 +109,8 @@ public enum RoundKind
 {
     State = 0,
     District = 1,
+    /// <summary>Head office's exceptions outside the merit rounds (staff children on extra seats).</summary>
+    Exception = 2,
 }
 
 /// <summary>A student from KEA's list: merit rank, category, residence and school options in order of preference.</summary>
@@ -99,7 +120,7 @@ public sealed class KeaStudent
     public string Year { get; set; } = "";
     /// <summary>KEA application number; unique within a year.</summary>
     public string ApplicationNo { get; set; } = "";
-    /// <summary>KEA merit rank; no ties.</summary>
+    /// <summary>KEA merit rank within the student's district (KEA gives district-wise ranks); no ties in a district.</summary>
     public int Rank { get; set; }
     public decimal? Marks { get; set; }
     public string Name { get; set; } = "";
@@ -109,7 +130,7 @@ public sealed class KeaStudent
     public string Category { get; set; } = "";
     /// <summary>A, B or C for SC students.</summary>
     public string? ScInternal { get; set; }
-    /// <summary>Special sub-category claimed (A1..E1), checked by the principal at admission.</summary>
+    /// <summary>Special sub-categories claimed (A1..E1), comma separated, e.g. "C2,D1"; checked by the principal at admission.</summary>
     public string? SpecialClaim { get; set; }
     public string District { get; set; } = "";
     public string Taluk { get; set; } = "";
@@ -121,8 +142,56 @@ public sealed class KeaStudent
     public DateTime ImportedAt { get; set; }
 
     public string ReportCategory => Category == "SC" && ScInternal is not null ? $"SC-{ScInternal}" : Category;
-    public string? SpecialGroup => SpecialClaim is { Length: > 0 } c ? c[..1] : null;
+    /// <summary>Special groups claimed (A–E), in the order claimed.</summary>
+    public IReadOnlyList<string> SpecialGroups => Claims.Groups(SpecialClaim);
 
+    public IReadOnlyList<int> OptionList =>
+        Options.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(int.Parse).ToList();
+}
+
+/// <summary>Helpers for comma-separated special claims such as "C2,D1".</summary>
+public static class Claims
+{
+    public static IReadOnlyList<string> List(string? claims) =>
+        (claims ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
+    public static IReadOnlyList<string> Groups(string? claims) => List(claims).Select(c => c[..1]).Distinct().ToList();
+
+    /// <summary>The first claimed sub-category in group <paramref name="group"/>, e.g. "C2" for group C.</summary>
+    public static string? For(string? claims, string group) => List(claims).FirstOrDefault(c => c.StartsWith(group, StringComparison.Ordinal));
+}
+
+/// <summary>
+/// An application for a special seat (groups A–E). Under GO 27-04-2026 special seats are given without the entrance exam:
+/// children who also wrote the exam come first (by KEA rank), then the rest in the order their applications were received.
+/// </summary>
+public sealed class SpecialApplication
+{
+    public int Id { get; set; }
+    public string Year { get; set; } = "";
+    public string ApplicationNo { get; set; } = "";
+    /// <summary>When the application was received: first come, first allotted.</summary>
+    public DateTime ReceivedAt { get; set; }
+    public string Name { get; set; } = "";
+    public char Gender { get; set; }
+    public DateOnly? DateOfBirth { get; set; }
+    public string Category { get; set; } = "";
+    public string? ScInternal { get; set; }
+    /// <summary>Special sub-categories claimed, comma separated, e.g. "C2,D1".</summary>
+    public string Claims { get; set; } = "";
+    public string District { get; set; } = "";
+    public string Taluk { get; set; } = "";
+    public string? ParentMobile { get; set; }
+    public string Options { get; set; } = "";
+    /// <summary>KEA application number, if the child also wrote the entrance exam; the two are the same child.</summary>
+    public string? KeaApplicationNo { get; set; }
+    /// <summary>The documents were checked; only checked applications take part in allotment.</summary>
+    public bool DocumentsVerified { get; set; }
+    public string? LastReason { get; set; }
+    public DateTime ImportedAt { get; set; }
+
+    public string ReportCategory => Category == "SC" && ScInternal is not null ? $"SC-{ScInternal}" : Category;
+    public IReadOnlyList<string> SpecialGroups => Domain.Claims.Groups(Claims);
     public IReadOnlyList<int> OptionList =>
         Options.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(int.Parse).ToList();
 }
@@ -143,6 +212,9 @@ public sealed class Allotment
     /// <summary>The KEA student this allotment was made for (null for allotments made before the website allotted seats).</summary>
     public int? KeaStudentId { get; set; }
     public KeaStudent? KeaStudent { get; set; }
+    /// <summary>The special application this allotment was made for, for a child who did not write the exam.</summary>
+    public int? SpecialApplicationId { get; set; }
+    public SpecialApplication? SpecialApplication { get; set; }
     /// <summary>KEA rank at the time of allotment.</summary>
     public int? Rank { get; set; }
     /// <summary>Which of the student's options this school was (1 = first choice), and how many options they gave.</summary>

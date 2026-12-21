@@ -200,6 +200,18 @@ public sealed class WebTests : IClassFixture<WebTests.Site>
         var results = await ho.GetStringAsync("/Admin/Kea?handler=Export");
         Assert.Contains("WEB-2", results);
         Assert.Contains("NO SEAT", results);
+
+        // The GO pages open for head office; LATA waits for a 2B girls' seat, so nothing needs re-tagging.
+        foreach (var url in new[] { "/Admin/Special", "/Admin/Extra", "/Admin/ConversionOrder", "/Dashboard/FillEmpty" })
+            Assert.Equal(HttpStatusCode.OK, (await ho.GetAsync(url)).StatusCode);
+        var fill = await ho.GetStringAsync("/Dashboard/FillEmpty?district=DHARWAD");
+        r = await ho.PostAsync("/Dashboard/FillEmpty?district=DHARWAD&handler=Preview", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = Token(fill, "/Dashboard/FillEmpty?district=DHARWAD&amp;handler=Preview"),
+        }));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.DoesNotContain("name=\"fingerprint\"", await r.Content.ReadAsStringAsync());
+        Assert.NotEqual(HttpStatusCode.OK, (await school.GetAsync("/Admin/Extra")).StatusCode);
     }
 
     [Fact]

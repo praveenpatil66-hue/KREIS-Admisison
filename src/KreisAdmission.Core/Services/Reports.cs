@@ -62,14 +62,15 @@ public sealed class Reports(AdmissionDb db, TimeProvider clock)
     {
         // Two flat reads, joined in memory. Asking the database about each seat's students one seat
         // at a time took over a minute for a full year (43,000 seats).
-        var seats = await scope.Seats(db.Seats).Where(s => s.Year == year)
+        // Extra seats (staff children, approved as exceptions) are outside the seat matrix and counted separately.
+        var seats = await scope.Seats(db.Seats).Where(s => s.Year == year && !s.IsExtra)
             .Select(s => new
             {
                 s.Id, s.SchoolCode, SchoolName = s.School!.Name, s.School.District, s.School.Division,
                 s.Category, s.ScInternal, s.Gender, s.Locality, s.Group, s.OriginalGroup,
             })
             .ToListAsync();
-        var allotments = (await scope.Seats(db.Seats).Where(s => s.Year == year)
+        var allotments = (await scope.Seats(db.Seats).Where(s => s.Year == year && !s.IsExtra)
             .SelectMany(s => s.Allotments)
             .Select(a => new { a.SeatId, a.Id, a.Status, a.SubGroup, a.RoundId })
             .ToListAsync())

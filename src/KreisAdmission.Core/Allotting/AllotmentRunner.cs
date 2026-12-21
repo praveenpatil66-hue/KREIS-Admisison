@@ -10,10 +10,12 @@ namespace KreisAdmission.Core.Allotting;
 /// <summary>What to run: a state round (head office) or a district round (that district's officer).</summary>
 public sealed record RunRequest(string Year, RoundKind Kind, string? District = null, bool IncludeNotReported = false);
 
-public sealed record PreviewLine(int StudentId, string ApplicationNo, int Rank, string Name, char Gender, string Category, string? SpecialClaim,
-    int School, string SchoolName, string SchoolDistrict, int SeatId, string SeatCode, int OptionNo, int OptionCount, int? MovedFromSchool);
+/// <param name="Rank">KEA rank in the student's district; null for a special applicant who did not write the exam.</param>
+public sealed record PreviewLine(int StudentId, string ApplicationNo, int? Rank, string Name, char Gender, string Category, string? SpecialClaim,
+    int School, string SchoolName, string SchoolDistrict, int SeatId, string SeatCode, int OptionNo, int OptionCount, int? MovedFromSchool,
+    string District = "");
 
-public sealed record UnallottedLine(int StudentId, string ApplicationNo, int Rank, string Name, char Gender, string Category,
+public sealed record UnallottedLine(int StudentId, string ApplicationNo, int? Rank, string Name, char Gender, string Category,
     string? SpecialClaim, string District, string Taluk, int OptionCount, string Reason);
 
 public sealed record RunPreview(
@@ -70,14 +72,22 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
                 throw new AdmissionRuleException("You can run allotment only for your own district.");
             if (!handedOver) throw new AdmissionRuleException("District rounds start after head office hands over to districts.");
         }
-        if (!await db.KeaStudents.AnyAsync(k => k.Year == req.Year))
+        if (!await db.KeaStudents.AnyAsync(k => k.Year == req.Year) && !await db.SpecialApplications.AnyAsync(a => a.Year == req.Year))
             throw new AdmissionRuleException("Import the KEA student list first.");
     }
 
+    /// <summary>One child taking part: from KEA's list, from the special register, or both (a special applicant who also wrote the exam).</summary>
+    private sealed record Participant(int EngineId, string ApplicationNo, int? Rank, string Name, char Gender, string Category, string? ScInternal,
+        string ReportCategory, string? Claims, string District, string Taluk, IReadOnlyList<int> Options, string? ParentMobile, DateOnly? DateOfBirth,
+        KeaStudent? Kea, SpecialApplication? Special);
+
     private sealed record Loaded(
         List<EngineSchool> Schools, Dictionary<int, (string Name, string District)> SchoolInfo, List<EngineSeat> Seats,
-        List<EngineStudent> Students, Dictionary<int, KeaStudent> Kea, Dictionary<int, int> HoldingSchool, bool SpecialMayTakeRegular,
+        List<EngineStudent> Students, Dictionary<int, Participant> People, Dictionary<int, int> HoldingSchool, bool SpecialMayTakeRegular,
         Func<int, bool> InRound, string Fingerprint);
+
+    /// <summary>Engine id of a register-only child: negative, so it never clashes with a KEA student's id.</summary>
+    private static int SpecialId(int applicationId) => -applicationId;
 
     private async Task<Loaded> LoadAsync(RunRequest req)
     {
@@ -85,56 +95,87 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
         var schools = schoolRows.Select(s => new EngineSchool(s.Code, s.District, s.Taluk)).ToList();
         var info = schoolRows.ToDictionary(s => s.Code, s => (s.Name, s.District));
         var seatRows = await db.Seats.AsNoTracking().Where(s => s.Year == req.Year)
-            .Select(s => new { s.Id, s.SchoolCode, s.Category, s.ScInternal, s.Gender, s.Group, s.Locality, s.MatrixNo, s.ConvertedAt })
+            .Select(s => new { s.Id, s.SchoolCode, s.Category, s.ScInternal, s.Gender, s.Group, s.Locality, s.MatrixNo, s.ConvertedAt, s.OriginalGroup, s.IsExtra })
             .ToListAsync();
         var allotments = await db.Allotments.AsNoTracking().Where(a => a.Year == req.Year)
-            .Select(a => new { a.Id, a.SeatId, a.KeaStudentId, a.Status, a.WantsUpgrade, a.OptionNo }).ToListAsync();
+            .Select(a => new { a.Id, a.SeatId, a.KeaStudentId, a.SpecialApplicationId, a.Status, a.WantsUpgrade, a.OptionNo }).ToListAsync();
         var kea = await db.KeaStudents.AsNoTracking().Where(k => k.Year == req.Year).ToListAsync();
+        var register = await db.SpecialApplications.AsNoTracking().Where(a => a.Year == req.Year).ToListAsync();
 
         Func<int, bool> inRound = req.Kind == RoundKind.State
             ? _ => true
             : code => info.TryGetValue(code, out var i) && string.Equals(i.District, req.District, StringComparison.OrdinalIgnoreCase);
 
+        // Who is who: KEA students keep their id; a register child who wrote the exam is the same child as their KEA record.
+        var keaByNo = kea.ToDictionary(k => k.ApplicationNo, StringComparer.OrdinalIgnoreCase);
+        var people = new Dictionary<int, Participant>();
+        var specialForKea = register.Where(a => a.KeaApplicationNo is not null && a.DocumentsVerified && keaByNo.ContainsKey(a.KeaApplicationNo))
+            .GroupBy(a => keaByNo[a.KeaApplicationNo!].Id).ToDictionary(g => g.Key, g => g.First());
+        foreach (var k in kea)
+        {
+            var app = specialForKea.GetValueOrDefault(k.Id);
+            var claims = string.Join(",", Claims.List(k.SpecialClaim).Concat(Claims.List(app?.Claims)).Distinct());
+            people[k.Id] = new Participant(k.Id, k.ApplicationNo, k.Rank, k.Name, k.Gender, k.Category, k.ScInternal, k.ReportCategory,
+                claims.Length == 0 ? null : claims, k.District, k.Taluk, k.OptionList, k.ParentMobile ?? app?.ParentMobile, k.DateOfBirth ?? app?.DateOfBirth, k, app);
+        }
+        foreach (var a in register.Where(a => a.KeaApplicationNo is null || !keaByNo.ContainsKey(a.KeaApplicationNo)))
+        {
+            if (!a.DocumentsVerified) continue;
+            people[SpecialId(a.Id)] = new Participant(SpecialId(a.Id), a.ApplicationNo, null, a.Name, a.Gender, a.Category, a.ScInternal, a.ReportCategory,
+                a.Claims, a.District, a.Taluk, a.OptionList, a.ParentMobile, a.DateOfBirth, null, a);
+        }
+        int EngineIdOf(int? keaId, int? specialId) =>
+            keaId ?? (specialId is { } s ? (people.ContainsKey(SpecialId(s)) ? SpecialId(s) : specialForKea.FirstOrDefault(x => x.Value.Id == s).Key) : 0);
+
+        // The queue for special seats, district by district: children who wrote the exam first (by KEA rank), then by time received.
+        var specialOrder = people.Values.Where(p => p.Claims is not null)
+            .OrderBy(p => p.District).ThenBy(p => p.Rank is null ? 1 : 0).ThenBy(p => p.Rank ?? 0)
+            .ThenBy(p => p.Special?.ReceivedAt ?? DateTime.MaxValue).ThenBy(p => p.ApplicationNo, StringComparer.OrdinalIgnoreCase)
+            .Select((p, i) => (p.EngineId, i + 1)).ToDictionary(x => x.EngineId, x => x.Item2);
+
         var holding = allotments.Where(a => a.Status is AllotmentStatus.Allotted or AllotmentStatus.Admitted).ToList();
         var heldSeats = holding.Select(a => a.SeatId).ToHashSet();
-        var holdingByStudent = holding.Where(a => a.KeaStudentId != null).GroupBy(a => a.KeaStudentId!.Value).ToDictionary(g => g.Key, g => g.First());
-        var droppedOut = allotments.Where(a => a.KeaStudentId != null &&
-                a.Status is AllotmentStatus.NotReported or AllotmentStatus.Declined or AllotmentStatus.Left)
-            .Select(a => a.KeaStudentId!.Value).ToHashSet();
+        var holdingByStudent = holding.Select(a => (Id: EngineIdOf(a.KeaStudentId, a.SpecialApplicationId), A: a)).Where(x => x.Id != 0)
+            .GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First().A);
+        var droppedOut = allotments.Where(a => a.Status is AllotmentStatus.NotReported or AllotmentStatus.Declined or AllotmentStatus.Left)
+            .Select(a => EngineIdOf(a.KeaStudentId, a.SpecialApplicationId)).Where(id => id != 0).ToHashSet();
         var seatSchool = seatRows.ToDictionary(s => s.Id, s => s.SchoolCode);
 
         var students = new List<EngineStudent>();
         var holdingSchool = new Dictionary<int, int>();
-        var inPlay = new HashSet<int>(seatRows.Where(s => !heldSeats.Contains(s.Id) && inRound(s.SchoolCode)).Select(s => s.Id));
-        foreach (var k in kea)
+        // Extra seats (staff children) are outside the merit rounds.
+        var inPlay = new HashSet<int>(seatRows.Where(s => !s.IsExtra && !heldSeats.Contains(s.Id) && inRound(s.SchoolCode)).Select(s => s.Id));
+        foreach (var p in people.Values)
         {
-            if (req.Kind == RoundKind.District && !string.Equals(k.District, req.District, StringComparison.OrdinalIgnoreCase)) continue;
-            var options = k.OptionList;
+            if (req.Kind == RoundKind.District && !string.Equals(p.District, req.District, StringComparison.OrdinalIgnoreCase)) continue;
             EngineHolding? h = null;
-            if (holdingByStudent.TryGetValue(k.Id, out var a))
+            if (holdingByStudent.TryGetValue(p.EngineId, out var a))
             {
-                if (a.Status != AllotmentStatus.Admitted || !a.WantsUpgrade) continue;
-                var optionNo = a.OptionNo ?? (options.ToList().IndexOf(seatSchool[a.SeatId]) + 1);
+                if (a.Status != AllotmentStatus.Admitted || !a.WantsUpgrade || !seatSchool.ContainsKey(a.SeatId)) continue;
+                var optionNo = a.OptionNo ?? (p.Options.ToList().IndexOf(seatSchool[a.SeatId]) + 1);
                 if (optionNo <= 1) continue;
                 h = new EngineHolding(a.Id, a.SeatId, optionNo);
                 inPlay.Add(a.SeatId);
-                holdingSchool[k.Id] = seatSchool[a.SeatId];
+                holdingSchool[p.EngineId] = seatSchool[a.SeatId];
             }
-            else if (droppedOut.Contains(k.Id) && !(req.Kind == RoundKind.District && req.IncludeNotReported)) continue;
-            students.Add(new EngineStudent(k.Id, k.Rank, k.Gender, k.Category, k.ScInternal, k.SpecialGroup, k.District, k.Taluk, options, h));
+            else if (droppedOut.Contains(p.EngineId) && !(req.Kind == RoundKind.District && req.IncludeNotReported)) continue;
+            students.Add(new EngineStudent(p.EngineId, p.Rank, p.Gender, p.Category, p.ScInternal, Claims.Groups(p.Claims), p.District, p.Taluk,
+                p.Options, h, specialOrder.TryGetValue(p.EngineId, out var o) ? o : null));
         }
         var seats = seatRows.Where(s => inPlay.Contains(s.Id))
             .Select(s => new EngineSeat(s.Id, s.SchoolCode, s.Category, s.ScInternal, s.Gender, s.Group, s.Locality, s.MatrixNo)).ToList();
-        var specialMayTakeRegular = seatRows.Any(s => s.ConvertedAt != null);
+        // Special-group students may also take regular seats once special seats were converted to regular.
+        var specialMayTakeRegular = seatRows.Any(s => s.ConvertedAt != null && s.OriginalGroup != SeatCode.Regular && s.Group == SeatCode.Regular);
 
         // Everything the result depends on; a preview can be confirmed only if none of it changed.
         var sb = new StringBuilder($"{req.Year}|{req.Kind}|{req.District}|{req.IncludeNotReported}|");
-        foreach (var s in seatRows.OrderBy(s => s.Id)) sb.Append(s.Id).Append(s.Group).Append(';');
+        foreach (var s in seatRows.OrderBy(s => s.Id)) sb.Append(s.Id).Append(s.Group).Append(s.Category).Append(s.ScInternal).Append(s.Gender).Append(';');
         foreach (var a in allotments.OrderBy(a => a.Id)) sb.Append(a.Id).Append(':').Append((int)a.Status).Append(a.WantsUpgrade ? 'u' : '-').Append(';');
         foreach (var k in kea.OrderBy(k => k.Id)) sb.Append(k.Id).Append(':').Append(k.ImportedAt.Ticks).Append(';');
+        foreach (var a in register.OrderBy(a => a.Id)) sb.Append('s').Append(a.Id).Append(':').Append(a.ImportedAt.Ticks).Append(';');
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())))[..32];
 
-        return new Loaded(schools, info, seats, students, kea.ToDictionary(k => k.Id), holdingSchool, specialMayTakeRegular, inRound, fingerprint);
+        return new Loaded(schools, info, seats, students, people, holdingSchool, specialMayTakeRegular, inRound, fingerprint);
     }
 
     public async Task<RunPreview> PreviewAsync(RunRequest req, AreaScope who)
@@ -149,18 +190,18 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
         var seatById = l.Seats.ToDictionary(s => s.Id);
         var allotted = r.Placements.Select(p =>
         {
-            var k = l.Kea[p.StudentId];
+            var k = l.People[p.StudentId];
             var seat = seatById[p.SeatId];
             var info = l.SchoolInfo[p.School];
-            return new PreviewLine(k.Id, k.ApplicationNo, k.Rank, k.Name, k.Gender, k.ReportCategory, k.SpecialClaim, p.School, info.Name, info.District,
+            return new PreviewLine(k.EngineId, k.ApplicationNo, k.Rank, k.Name, k.Gender, k.ReportCategory, k.Claims, p.School, info.Name, info.District,
                 p.SeatId, new SeatCode(seat.Category, seat.ScInternal, seat.Gender, seat.Group, seat.Locality).ToString(), p.OptionNo,
-                k.OptionList.Count, p.MovedFromAllotmentId is null ? null : l.HoldingSchool[k.Id]);
+                k.Options.Count, p.MovedFromAllotmentId is null ? null : l.HoldingSchool[k.EngineId], k.District);
         }).ToList();
         var unallotted = r.Unallotted.Select(u =>
         {
-            var k = l.Kea[u.StudentId];
-            return new UnallottedLine(k.Id, k.ApplicationNo, k.Rank, k.Name, k.Gender, k.ReportCategory, k.SpecialClaim, k.District, k.Taluk,
-                k.OptionList.Count, u.Reason);
+            var k = l.People[u.StudentId];
+            return new UnallottedLine(k.EngineId, k.ApplicationNo, k.Rank, k.Name, k.Gender, k.ReportCategory, k.Claims, k.District, k.Taluk,
+                k.Options.Count, u.Reason);
         }).ToList();
         return new RunPreview(req, l.Fingerprint, l.Students.Count, l.Students.Count(s => s.Holding is not null), l.Seats.Count,
             allotted, unallotted, r.KeptSeat.Count);
@@ -198,13 +239,17 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
         };
         db.Rounds.Add(round);
 
-        var moving = result.Allotted.Where(a => a.MovedFromSchool is not null).Select(a => a.StudentId).ToHashSet();
+        var moving = result.Allotted.Where(a => a.MovedFromSchool is not null).ToDictionary(a => a.StudentId);
+        var movingKea = moving.Keys.Where(id => l.People[id].Kea is not null).Select(id => l.People[id].Kea!.Id).ToList();
+        var movingSpecial = moving.Keys.Where(id => l.People[id].Kea is null).Select(id => l.People[id].Special!.Id).ToList();
         var oldAllotments = moving.Count == 0 ? [] : await db.Allotments
-            .Where(a => a.Year == req.Year && a.KeaStudentId != null && moving.Contains(a.KeaStudentId.Value) && a.Status == AllotmentStatus.Admitted)
+            .Where(a => a.Year == req.Year && a.Status == AllotmentStatus.Admitted &&
+                        ((a.KeaStudentId != null && movingKea.Contains(a.KeaStudentId.Value)) ||
+                         (a.KeaStudentId == null && a.SpecialApplicationId != null && movingSpecial.Contains(a.SpecialApplicationId.Value))))
             .Include(a => a.Seat).ToListAsync();
         foreach (var old in oldAllotments)
         {
-            var to = result.Allotted.First(x => x.StudentId == old.KeaStudentId);
+            var to = old.KeaStudentId is { } kid ? moving[kid] : moving[SpecialId(old.SpecialApplicationId!.Value)];
             old.Status = AllotmentStatus.Upgraded;
             old.Reason = $"Moved to option {to.OptionNo} (school {to.School}) in {round.Name}";
             old.UpdatedAt = now;
@@ -218,22 +263,29 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
 
         foreach (var p in result.Allotted)
         {
-            var k = l.Kea[p.StudentId];
-            var group = p.SeatCode.Length > 0 && SeatCode.TryParse(p.SeatCode, out var code) ? code.Group : SeatCode.Regular;
+            var k = l.People[p.StudentId];
+            var group = SeatCode.TryParse(p.SeatCode, out var code) ? code.Group : SeatCode.Regular;
             db.Allotments.Add(new Domain.Allotment
             {
-                Round = round, SeatId = p.SeatId, Year = req.Year, AllotmentNo = $"{k.ApplicationNo}/{number}", StudentName = k.Name,
-                Gender = k.Gender, KeaStudentId = k.Id, Rank = k.Rank, OptionNo = p.OptionNo, OptionCount = p.OptionCount,
-                SubGroup = group != SeatCode.Regular ? k.SpecialClaim : null, ParentMobile = k.ParentMobile, DateOfBirth = k.DateOfBirth,
+                Round = round, SeatId = p.SeatId, Year = req.Year,
+                AllotmentNo = k.Kea is not null ? $"{k.ApplicationNo}/{number}" : $"SP-{k.ApplicationNo}/{number}",
+                StudentName = k.Name, Gender = k.Gender, KeaStudentId = k.Kea?.Id, SpecialApplicationId = k.Special?.Id,
+                Rank = k.Rank, OptionNo = p.OptionNo, OptionCount = p.OptionCount,
+                SubGroup = group != SeatCode.Regular ? Claims.For(k.Claims, group) : null, ParentMobile = k.ParentMobile, DateOfBirth = k.DateOfBirth,
                 Status = AllotmentStatus.Allotted, UpdatedAt = now, UpdatedBy = who.UserName,
             });
         }
 
         var reasons = result.Unallotted.ToDictionary(u => u.StudentId, u => u.Reason);
-        var touched = result.Allotted.Select(a => a.StudentId).Concat(reasons.Keys).ToList();
-        foreach (var chunk in touched.Chunk(2000))
+        var touched = result.Allotted.Select(a => a.StudentId).Concat(reasons.Keys).Select(id => l.People[id]).ToList();
+        var keaIds = touched.Where(p => p.Kea is not null).Select(p => p.Kea!.Id).ToList();
+        foreach (var chunk in keaIds.Chunk(2000))
             foreach (var k in await db.KeaStudents.Where(k => chunk.Contains(k.Id)).ToListAsync())
                 k.LastReason = reasons.GetValueOrDefault(k.Id);
+        var specialIds = touched.Where(p => p.Special is not null).ToDictionary(p => p.Special!.Id, p => p.EngineId);
+        foreach (var chunk in specialIds.Keys.Chunk(2000))
+            foreach (var a in await db.SpecialApplications.Where(a => chunk.Contains(a.Id)).ToListAsync())
+                a.LastReason = reasons.GetValueOrDefault(specialIds[a.Id]);
 
         db.Audit.Add(new AuditEntry
         {

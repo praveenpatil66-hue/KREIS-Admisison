@@ -91,6 +91,7 @@ public static class SeatMatrixImport
                 Year = year, SchoolCode = school.Code, MatrixNo = no,
                 Category = code.Category, ScInternal = code.ScInternal, Gender = code.Gender,
                 Group = code.Group, OriginalGroup = code.Group, Locality = code.Locality,
+                OriginalCategory = code.Category, OriginalScInternal = code.ScInternal, OriginalGender = code.Gender,
             });
         }
 

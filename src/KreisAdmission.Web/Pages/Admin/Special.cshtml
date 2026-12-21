@@ -1,0 +1,66 @@
+@page
+@model SpecialModel
+@using KreisAdmission.Core.Domain
+@{ ViewData["Title"] = T["Special-category applications"]; }
+<p><a href="/Admin">← @T["Administration"]</a></p>
+<h1 class="h3">@T["Special-category applications"] · @Model.Year</h1>
+<p class="small text-muted">@T["Special seats (groups A to E) go only to children in this register whose documents are verified. In each district, children who wrote the KEA exam come first, by KEA rank; then the others, in the order their applications were received."]</p>
+
+@if (Model.Total > 0)
+{
+    <div class="tiles mb-3">
+        <div class="tile"><div class="tile-num">@Model.Total.ToString("N0")</div><div class="tile-label">@T["Applications"]</div></div>
+        <div class="tile tile-ok"><div class="tile-num">@Model.Verified.ToString("N0")</div><div class="tile-label">@T["Documents verified"]</div></div>
+        <div class="tile"><div class="tile-num">@Model.WroteExam.ToString("N0")</div><div class="tile-label">@T["Also wrote the KEA exam"]</div></div>
+        <div class="tile"><div class="tile-num">@Model.WithSeat.ToString("N0")</div><div class="tile-label">@T["Hold a seat now"]</div></div>
+    </div>
+    <p class="small">@T["Children claiming each group (a child can claim more than one):"]
+        <strong>@string.Join(", ", Model.ByGroup.Select(x => $"{x.Group} {x.N}"))</strong></p>
+
+    <form method="get" class="d-flex gap-2 my-3 narrow-form">
+        <input class="form-control" name="q" value="@Model.Q" placeholder="@T["Application number, KEA number, name or district"]" />
+        <button class="btn btn-primary">@T["Search"]</button>
+    </form>
+    <table class="table table-sm align-middle data-table">
+        <caption>@(string.IsNullOrWhiteSpace(Model.Q) ? T["First applications by district"] : T["Applications found"])</caption>
+        <thead><tr><th>@T["Received"]</th><th>@T["Child"]</th><th>@T["Category"]</th><th>@T["Claims"]</th><th>@T["Lives in"]</th><th>@T["Options"]</th><th>@T["Result"]</th></tr></thead>
+        <tbody>
+        @foreach (var (s, a) in Model.Lines)
+        {
+            <tr>
+                <td class="small">@s.ReceivedAt.ToString("dd-MM-yyyy HH:mm")</td>
+                <td>@s.Name<div class="small text-muted">@s.ApplicationNo · @(s.Gender == 'F' ? T["Girl"] : T["Boy"])
+                    @if (s.KeaApplicationNo is not null) { <span>· KEA @s.KeaApplicationNo</span> }</div></td>
+                <td>@s.ReportCategory</td>
+                <td>@s.Claims.Replace(",", ", ")
+                    @if (!s.DocumentsVerified) { <div><span class="status status-notreported">@T["Documents not verified"]</span></div> }</td>
+                <td class="small">@s.Taluk, @s.District</td>
+                <td class="small">@string.Join(", ", s.OptionList)</td>
+                <td>
+                    @if (a is not null)
+                    {
+                        <span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span>
+                        <span class="small">@a.Seat!.SchoolCode @a.Seat.School!.Name</span>
+                    }
+                    else if (s.LastReason is not null) { <span class="status status-notreported">@T["No seat"]</span> <span class="small">@T.Reason(s.LastReason)</span> }
+                    else { <span class="text-muted small">@T["Not yet in a round"]</span> }
+                </td>
+            </tr>
+        }
+        @if (Model.Lines.Count == 0) { <tr><td colspan="7" class="text-muted">@T["No applications found."]</td></tr> }
+        </tbody>
+    </table>
+}
+
+<h2 class="h5 mt-4">@T["Import the special-category register"]</h2>
+<p class="small text-muted">@T["Upload the register of special-category applications collected by the district committees (.xlsx or .csv). Upload it again with corrections at any time: applications already loaded are updated, new ones are added. Everything is checked before anything is saved."]
+    <br />@T["Columns needed: APPLICATION NO, RECEIVED ON (date and time), STUDENT NAME, GENDER, CATEGORY, SPECIAL CATEGORY (one or more of A1–E1, separated by commas), DISTRICT, TALUK, DOCUMENTS VERIFIED (YES/NO), and OPTION 1, OPTION 2, ... (schools in the child's own district). Optional: KEA APPLICATION NO (if the child wrote the exam), DATE OF BIRTH, PARENT MOBILE."]</p>
+<partial name="../Admin/_ImportErrors" model="(Model.Checked, Model.Errors)" />
+<form method="post" asp-page="/Admin/Special" enctype="multipart/form-data" class="card card-body narrow-form">
+    <label class="form-label" for="file">@T["Special-category register"]</label>
+    <input class="form-control mb-3" type="file" id="file" name="file" accept=".xlsx,.csv" required />
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" name="action" value="check">@T["Check only"]</button>
+        <button class="btn btn-primary" name="action" value="save">@T["Check and import"]</button>
+    </div>
+</form>

@@ -43,7 +43,7 @@ public sealed class KannadaTests
         var kn = Kannada();
         var missing = new List<string>();
         var found = 0;
-        foreach (var file in new[] { "Services/AdmissionService.cs", "Services/StudentFiles.cs", "Allotting/AllotmentRunner.cs" })
+        foreach (var file in new[] { "Services/AdmissionService.cs", "Services/StudentFiles.cs", "Allotting/AllotmentRunner.cs", "Allotting/GoConversion.cs", "Allotting/ExtraSeats.cs" })
         {
             var src = File.ReadAllText(Path.Combine(Root(), "src", "KreisAdmission.Core", file));
             Assert.DoesNotContain("AdmissionRuleException($", src); // values go in {0} places, so they can be translated

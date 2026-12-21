@@ -4,7 +4,7 @@ A website to track class 6 admissions in all KREIS residential schools in Karnat
 from KEA's merit list through the website's own seat allotment to admission, for schools, district and division officers and
 head office. English and Kannada.
 
-- [Design](docs/design.md) · [Seat allotment](docs/allotment-design.md)
+- [Design](docs/design.md) · [Seat allotment](docs/allotment-design.md) · [Admission rules from the GOs](docs/allotment-rules.md)
 - [Principal's guide](docs/principal-guide.md) · [ಕನ್ನಡ](docs/principal-guide-kn.md)
 - [Guide for district and division officers](docs/officer-guide.md) · [ಕನ್ನಡ](docs/officer-guide-kn.md)
 - [Installing on IIS](deploy/INSTALL-IIS.md)

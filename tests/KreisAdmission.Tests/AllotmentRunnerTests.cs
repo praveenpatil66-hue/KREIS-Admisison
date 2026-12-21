@@ -154,8 +154,8 @@ public class AllotmentRunnerTests
         await ImportKeaAsync(t,
             new K("G1", 1, "CHAITRA", "F", "C1", "MYSURU", "TALUK", null, 202),
             new K("B1", 2, "ARJUN", "M", "2A", "BAGALKOTE", "TALUK", null, 101),
-            // A Bagalkote resident who listed a Mysuru school is not in Mysuru's round.
-            new K("G3", 3, "ESHA", "F", "C1", "BAGALKOTE", "TALUK", null, 202));
+            // A Bagalkote resident is not in Mysuru's round.
+            new K("G3", 3, "ESHA", "F", "C1", "BAGALKOTE", "TALUK", null, 101));
         var mysuruRound = new RunRequest(TestDb.Year, RoundKind.District, "MYSURU");
         var mysuru = TestDb.District("MYSURU");
 

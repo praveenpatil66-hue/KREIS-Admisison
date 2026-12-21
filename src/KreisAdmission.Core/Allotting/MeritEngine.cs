@@ -9,9 +9,12 @@ public sealed record EngineSeat(int Id, int School, string Category, string? ScI
 /// <summary>A seat the student already holds (admitted, asked for a higher option).</summary>
 public sealed record EngineHolding(int AllotmentId, int SeatId, int OptionNo);
 
+/// <param name="Rank">KEA rank within the student's district; null for a child who did not write the exam (they can take only special seats).</param>
+/// <param name="SpecialOrder">Place in the district's queue for special seats (exam-takers by rank first, then by application time); null if the child claims no special group.</param>
+/// <param name="SpecialGroups">Special groups claimed (A–E); a child may claim several and competes for the seats of each.</param>
 public sealed record EngineStudent(
-    int Id, int Rank, char Gender, string Category, string? ScInternal, string? SpecialGroup,
-    string District, string Taluk, IReadOnlyList<int> Options, EngineHolding? Holding = null);
+    int Id, int? Rank, char Gender, string Category, string? ScInternal, IReadOnlyList<string> SpecialGroups,
+    string District, string Taluk, IReadOnlyList<int> Options, EngineHolding? Holding = null, int? SpecialOrder = null);
 
 /// <summary>The student gets <see cref="SeatId"/>; <see cref="OptionNo"/> is its place in their list (1 = first choice).</summary>
 public sealed record Placement(int StudentId, int SeatId, int School, int OptionNo, int? MovedFromAllotmentId);
@@ -31,13 +34,16 @@ public sealed record Unallotted(int StudentId, string Reason);
 public sealed record EngineResult(IReadOnlyList<Placement> Placements, IReadOnlyList<Unallotted> Unallotted, IReadOnlyList<int> KeptSeat);
 
 /// <summary>
-/// Merit allotment. Students are served in KEA rank order; each gets the first school in their own list that
-/// still has a seat they can take. Students who hold a seat and asked for a higher option try only schools above
-/// it and keep their seat if none is free; a seat they leave goes back into the same round.
+/// Merit allotment. Regular seats go in KEA rank order; special seats (groups A–E) go in the special order
+/// (GO 27-04-2026: children who wrote the exam first, by rank, then the rest in the order their applications were received).
+/// Each student gets the first school in their own list that still has a seat they can take. Students who hold a seat and
+/// asked for a higher option try only schools above it and keep their seat if none is free; a seat they leave goes back
+/// into the same round.
 /// <para>
-/// Implemented as student-proposing deferred acceptance with KEA rank as every seat's priority and the holder
-/// first on their own seat. With one common merit order this gives exactly the rank-order result, and the
-/// seats freed by upgrades are re-offered until no better-ranked student could take a seat a worse-ranked one got.
+/// Implemented as student-proposing deferred acceptance: each kind of seat ranks students by its own order (rank for
+/// regular seats, special order for special seats), with the holder first on their own seat. With one common order this
+/// gives exactly the rank-order result. Ranks are district-wise, which is sound because a student's options are all in
+/// their own district, so only students of one district ever compete for a seat.
 /// </para>
 /// </summary>
 public static class MeritEngine
@@ -50,7 +56,7 @@ public static class MeritEngine
         public List<EngineSeat> Seats { get; } = [];
         public HashSet<int> Holders { get; } = [];
         /// <summary>Tentatively accepted students, worst last.</summary>
-        public SortedSet<(int Priority, int Rank, int Id)> Held { get; } = new();
+        public SortedSet<(int Priority, int Order, int Id)> Held { get; } = new();
     }
 
     /// <param name="schools">Every school a student may name.</param>
@@ -101,7 +107,7 @@ public static class MeritEngine
 
         var next = students.ToDictionary(s => s.Id, _ => 0);
         var placedIn = new Dictionary<int, (SeatClass Class, int OptionNo)>();
-        var free = new Stack<int>(students.OrderByDescending(s => s.Rank).Select(s => s.Id));
+        var free = new Stack<int>(students.OrderByDescending(s => s.Rank ?? int.MaxValue).ThenByDescending(s => s.SpecialOrder ?? int.MaxValue).Select(s => s.Id));
         while (free.Count > 0)
         {
             var id = free.Pop();
@@ -110,7 +116,8 @@ public static class MeritEngine
             while (next[id] < list.Count)
             {
                 var (c, optionNo) = list[next[id]++];
-                var me = (c.Holders.Contains(id) ? 0 : 1, st.Rank, id);
+                var order = c.Key.Group == SeatCode.Regular ? st.Rank ?? int.MaxValue : st.SpecialOrder ?? int.MaxValue;
+                var me = (c.Holders.Contains(id) ? 0 : 1, order, id);
                 if (c.Held.Count < c.Seats.Count)
                 {
                     c.Held.Add(me);
@@ -151,15 +158,22 @@ public static class MeritEngine
             .Select(s => s.Holding is null ? new Unallotted(s.Id, reasons.GetValueOrDefault(s.Id, UnallottedReason.AllTaken)) : null)
             .Where(u => u is not null).Select(u => u!).ToList();
         kept.AddRange(students.Where(s => s.Holding is not null && !placedIn.ContainsKey(s.Id)).Select(s => s.Id));
-        return new EngineResult(placements.OrderBy(p => byId[p.StudentId].Rank).ToList(),
-            unallotted.OrderBy(u => byId[u.StudentId].Rank).ToList(), kept);
+        int Sort1(int id) => byId[id].Rank ?? int.MaxValue;
+        int Sort2(int id) => byId[id].SpecialOrder ?? int.MaxValue;
+        return new EngineResult(placements.OrderBy(p => Sort1(p.StudentId)).ThenBy(p => Sort2(p.StudentId)).ToList(),
+            unallotted.OrderBy(u => Sort1(u.StudentId)).ThenBy(u => Sort2(u.StudentId)).ToList(), kept);
     }
 
+    /// <summary>
+    /// The kinds of seat a student may take, best first: their special groups in the order claimed, then regular seats.
+    /// A student who claims a special group takes regular seats only once special seats were converted, and only with a KEA rank.
+    /// </summary>
     private static IEnumerable<string> Groups(EngineStudent st, bool specialMayTakeRegular)
     {
-        if (st.SpecialGroup is null) { yield return SeatCode.Regular; yield break; }
-        yield return st.SpecialGroup;
-        if (specialMayTakeRegular) yield return SeatCode.Regular;
+        var special = st.SpecialOrder is not null && st.SpecialGroups.Count > 0;
+        if (special)
+            foreach (var g in st.SpecialGroups) yield return g;
+        if (st.Rank is not null && (!special || specialMayTakeRegular)) yield return SeatCode.Regular;
     }
 
     private static bool Same(string a, string b) =>

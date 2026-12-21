@@ -47,6 +47,7 @@ else
         </table>
     }
 
+    <p><a class="btn btn-sm btn-outline-secondary" href="@Url.Page("/Dashboard/FillEmpty", new { district = Model.District })">@T["Fill empty seats as the GO says"]</a></p>
     <form method="post" asp-page-handler="Preview" asp-route-district="@Model.District" class="card card-body mb-3">
         <h2 class="h5">@T["Run a district round"]</h2>
         <p class="small text-muted">@T["The round takes students living in the district who have no seat, and admitted students who asked for a higher option. Each gets a school only from their own list, and only a school in this district, in KEA rank order."]</p>

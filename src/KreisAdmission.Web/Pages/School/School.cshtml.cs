@@ -69,7 +69,6 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, TimeP
         if (!await LoadSchoolAsync()) return Scope.IsHeadOffice ? RedirectToPage("/Admin/Students") : NotFound();
         Rounds = await Db.Rounds.Where(r => r.Year == Year).OrderBy(r => r.Number).ToListAsync();
         SeatNo = await SeatNumbers.ForSchoolsAsync(Db, Year, [School.Code]);
-        Seats = SeatNo.Count;
         Students = await Db.Allotments.Include(a => a.Seat).Include(a => a.Round).Include(a => a.Files)
             .Where(a => a.Year == Year && a.Seat!.SchoolCode == School.Code)
             .OrderBy(a => a.Status).ThenBy(a => a.Round!.Number).ThenBy(a => a.StudentName)
@@ -77,6 +76,9 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, TimeP
         var seats = await Db.Seats.Where(s => s.Year == Year && s.SchoolCode == School.Code).OrderBy(s => s.MatrixNo).ThenBy(s => s.Id).ToListAsync();
         var holders = Students.Where(a => a.HoldsSeat).GroupBy(a => a.SeatId).ToDictionary(g => g.Key, g => g.OrderBy(a => a.Id).First());
         Map = seats.Select((s, i) => new SeatCell(i + 1, s, holders.GetValueOrDefault(s.Id))).ToList();
+        // Extra seats (staff children) are counted separately from the school's seats in the seat matrix.
+        Seats = seats.Count(s => !s.IsExtra);
+        ExtraSeats = seats.Count(s => s.IsExtra);
         OpenRound = Rounds.Where(r => r.IsOpenOn(Today)).OrderBy(r => r.ClosesOn).FirstOrDefault();
         if (!Scope.IsSchool)
         {
@@ -95,7 +97,8 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, TimeP
     };
 
     public int Count(AllotmentStatus s) => Students.Count(a => a.Status == s);
-    public int Vacant => Seats - Students.Count(a => a.HoldsSeat);
+    public int ExtraSeats { get; private set; }
+    public int Vacant => Map.Count(c => !c.Seat.IsExtra && c.Holder is null);
     /// <summary>Documents this student should have that are not uploaded yet (admitted students only).</summary>
     public int MissingDocs(Allotment a) => a.Status != AllotmentStatus.Admitted ? 0
         : StudentFiles.ExpectedDocuments(a.Seat!).Count(k => a.Files.All(f => f.Kind != k));

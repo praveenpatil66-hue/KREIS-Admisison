@@ -82,6 +82,8 @@ if (OperatingSystem.IsWindows()) protection.ProtectKeysWithDpapi(protectToLocalM
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AdmissionService>();
 builder.Services.AddScoped<KreisAdmission.Core.Allotting.AllotmentRunner>();
+builder.Services.AddScoped<KreisAdmission.Core.Allotting.GoConversion>();
+builder.Services.AddScoped<KreisAdmission.Core.Allotting.ExtraSeats>();
 
 // SMS for admission OTPs: KREIS's provider when "Sms:Url" is set, otherwise OTPs are written to the log.
 var smsOptions = builder.Configuration.GetSection("Sms").Get<SmsOptions>() ?? new SmsOptions();

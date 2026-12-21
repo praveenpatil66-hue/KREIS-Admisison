@@ -1,6 +1,6 @@
 # Class 6 seat allotment: design for approval
 
-**Status:** approved by KREIS and built, 21-12-2026. The KEA file columns are provisional until
+**Status:** approved by KREIS and built, 21-12-2026. The rules read from the GOs (district-wise ranks, the special-category register, filling empty seats under GO 12-11-2021 para 10, staff children) are in [allotment-rules.md](allotment-rules.md), which takes precedence where the two differ. The KEA file columns are provisional until
 KEA's real file (with made-up names) is shared.
 
 ## What changes
@@ -24,11 +24,11 @@ Each student needs:
 | Item | Use |
 |---|---|
 | KEA application number | Identifies the student; never used twice |
-| KEA rank | Merit order. KEA's rank has no ties, so it is used as it is |
+| KEA rank | Merit order. KEA gives ranks district-wise: unique within a district, used as they are |
 | Marks | Shown and kept for the record |
 | Name, gender, date of birth | Allotment and admission |
 | Category | 2A, 2B, 3A, 3B, C1, GM, SC-A, SC-B, SC-C or ST |
-| Special category claimed (optional) | A–E sub-category, for example C2 (orphan). Claimed only; the principal checks the certificate at admission |
+| Special category claimed (optional) | One or more A–E sub-categories, for example "C2, D1". Claimed only; the principal checks the certificate at admission |
 | District and taluk of residence | Decides whether the student is local at a school |
 | Parent's mobile | For the admission OTP |
 | School options | The schools the student wants, in order of preference |

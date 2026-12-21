@@ -51,7 +51,7 @@
         <caption>@T.F("Best-ranked {0} students in this preview", Math.Min(25, p.Allotted.Count + p.Unallotted.Count))</caption>
         <thead><tr><th class="num">@T["KEA rank"]</th><th>@T["Student"]</th><th>@T["Category"]</th><th>@T["Result"]</th></tr></thead>
         <tbody>
-        @foreach (var row in p.Allotted.Select(a => (a.Rank, (object)a)).Concat(p.Unallotted.Select(u => (u.Rank, (object)u))).OrderBy(x => x.Rank).Take(25))
+        @foreach (var row in p.Allotted.Select(a => (a.Rank, (object)a)).Concat(p.Unallotted.Select(u => (u.Rank, (object)u))).OrderBy(x => x.Rank ?? int.MaxValue).Take(25))
         {
             if (row.Item2 is KreisAdmission.Core.Allotting.PreviewLine a)
             {

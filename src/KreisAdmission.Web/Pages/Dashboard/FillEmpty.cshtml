@@ -1,0 +1,56 @@
+@page
+@model KreisAdmission.Web.Pages.Dashboard.FillEmptyModel
+@{ ViewData["Title"] = T["Fill empty seats as the GO says"]; }
+<h1 class="h3 mb-2">@T["Fill empty seats as the GO says"]@if (Model.District is not null) {<span> · @Model.District</span>} · @Model.Year</h1>
+<p class="text-muted small">@T["After a round, a regular seat that no student of its own kind is waiting for passes first to the other gender of the same category (co-education schools only), then to the next category in the order below. Special seats (A–E) do not change here. Nothing changes until you confirm."]</p>
+
+@if (Model.IsHeadOffice)
+{
+    <form method="get" class="d-flex gap-2 mb-3 narrow-form">
+        <select class="form-select" name="district" aria-label="@T["District"]">
+            <option value="">@T["All districts"]</option>
+            @foreach (var d in Model.Districts) { <option value="@d" selected="@(d == Model.District)">@d</option> }
+        </select>
+        <button class="btn btn-outline-primary">@T["Open"]</button>
+    </form>
+}
+
+<details class="mb-3">
+    <summary>@T["Order of categories"]</summary>
+    <pre class="small mt-2 mb-1">@Model.OrderText</pre>
+    @if (Model.IsHeadOffice) { <a class="small" href="/Admin/ConversionOrder">@T["Change the order"]</a> }
+</details>
+
+<form method="post" asp-page-handler="Preview" asp-route-district="@Model.District" class="mb-3">
+    <button class="btn btn-outline-primary">@T["Show which seats would change"]</button>
+</form>
+
+@if (Model.Preview is { } p)
+{
+    <div class="card card-body">
+        <p>@T.F("{0} empty regular seats; {1} would change, {2} stay as they are (a student of their own kind is waiting, or nobody is waiting for any kind they could pass to).", p.VacantRegular, p.Lines.Count, p.Unchanged)</p>
+        @if (p.Lines.Count > 0)
+        {
+            <table class="table table-sm align-middle data-table">
+                <thead><tr><th>@T["School"]</th><th>@T["Seat"]</th><th>@T["From"]</th><th>@T["To"]</th><th class="num">@T["Students waiting"]</th></tr></thead>
+                <tbody>
+                @foreach (var l in p.Lines)
+                {
+                    <tr>
+                        <td>@l.School @l.SchoolName<div class="small text-muted">@l.District</div></td>
+                        <td class="num">@l.SeatNo</td>
+                        <td><code>@l.From</code><div class="small text-muted">@T.SeatMeaning(l.From)</div></td>
+                        <td><code>@l.To</code><div class="small text-muted">@T.SeatMeaning(l.To)</div></td>
+                        <td class="num">@l.Waiting</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            <form method="post" asp-page-handler="Confirm" asp-route-district="@Model.District">
+                <input type="hidden" name="fingerprint" value="@p.Fingerprint" />
+                <p class="small">@T["Each seat keeps a record of its original tag, the date and who changed it. Schools see it on their seat register."]</p>
+                <button class="btn btn-primary">@T.F("Confirm: re-tag {0} seats", p.Lines.Count)</button>
+            </form>
+        }
+    </div>
+}

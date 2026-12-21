@@ -189,6 +189,9 @@ namespace KreisAdmission.Core.Data.Migrations
                     b.Property<int>("SeatId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SpecialApplicationId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("SpecialCertificateChecked")
                         .HasColumnType("bit");
 
@@ -244,6 +247,8 @@ namespace KreisAdmission.Core.Data.Migrations
                     b.HasIndex("SatsId");
 
                     b.HasIndex("SeatId");
+
+                    b.HasIndex("SpecialApplicationId");
 
                     b.HasIndex("Status");
 
@@ -453,8 +458,8 @@ namespace KreisAdmission.Core.Data.Migrations
                         .HasColumnType("nvarchar(1)");
 
                     b.Property<string>("SpecialClaim")
-                        .HasMaxLength(3)
-                        .HasColumnType("nvarchar(3)");
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
                     b.Property<string>("Taluk")
                         .IsRequired()
@@ -473,7 +478,7 @@ namespace KreisAdmission.Core.Data.Migrations
 
                     b.HasIndex("Year", "District");
 
-                    b.HasIndex("Year", "Rank")
+                    b.HasIndex("Year", "District", "Rank")
                         .IsUnique();
 
                     b.ToTable("KeaStudents");
@@ -657,6 +662,10 @@ namespace KreisAdmission.Core.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("ExtraReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<string>("Gender")
                         .IsRequired()
                         .HasColumnType("nvarchar(1)");
@@ -666,6 +675,9 @@ namespace KreisAdmission.Core.Data.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)");
 
+                    b.Property<bool>("IsExtra")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Locality")
                         .IsRequired()
                         .HasColumnType("nvarchar(1)");
@@ -673,10 +685,23 @@ namespace KreisAdmission.Core.Data.Migrations
                     b.Property<int>("MatrixNo")
                         .HasColumnType("int");
 
+                    b.Property<string>("OriginalCategory")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<string>("OriginalGender")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(1)");
+
                     b.Property<string>("OriginalGroup")
                         .IsRequired()
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("OriginalScInternal")
+                        .HasMaxLength(1)
+                        .HasColumnType("nvarchar(1)");
 
                     b.Property<string>("ScInternal")
                         .HasMaxLength(1)
@@ -714,6 +739,96 @@ namespace KreisAdmission.Core.Data.Migrations
                     b.HasKey("Key");
 
                     b.ToTable("Settings");
+                });
+
+            modelBuilder.Entity("KreisAdmission.Core.Domain.SpecialApplication", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ApplicationNo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<string>("Claims")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
+
+                    b.Property<string>("District")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<bool>("DocumentsVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(1)");
+
+                    b.Property<DateTime>("ImportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("KeaApplicationNo")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("LastReason")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Options")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("ParentMobile")
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ScInternal")
+                        .HasMaxLength(1)
+                        .HasColumnType("nvarchar(1)");
+
+                    b.Property<string>("Taluk")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Year")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Year", "ApplicationNo")
+                        .IsUnique();
+
+                    b.HasIndex("Year", "District");
+
+                    b.ToTable("SpecialApplications");
                 });
 
             modelBuilder.Entity("KreisAdmission.Core.Domain.StudentFile", b =>
@@ -925,11 +1040,18 @@ namespace KreisAdmission.Core.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("KreisAdmission.Core.Domain.SpecialApplication", "SpecialApplication")
+                        .WithMany()
+                        .HasForeignKey("SpecialApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("KeaStudent");
 
                     b.Navigation("Round");
 
                     b.Navigation("Seat");
+
+                    b.Navigation("SpecialApplication");
                 });
 
             modelBuilder.Entity("KreisAdmission.Core.Domain.OtpRequest", b =>

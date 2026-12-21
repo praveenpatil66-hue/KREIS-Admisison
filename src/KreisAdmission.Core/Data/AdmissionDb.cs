@@ -16,6 +16,7 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
     public DbSet<AdmissionOtp> AdmissionOtps => Set<AdmissionOtp>();
     public DbSet<OtpRequest> OtpRequests => Set<OtpRequest>();
     public DbSet<KeaStudent> KeaStudents => Set<KeaStudent>();
+    public DbSet<SpecialApplication> SpecialApplications => Set<SpecialApplication>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -48,6 +49,9 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
             e.Property(s => s.Group).HasMaxLength(3);
             e.Property(s => s.OriginalGroup).HasMaxLength(3);
             e.Property(s => s.ConvertedBy).HasMaxLength(100);
+            e.Property(s => s.OriginalCategory).HasMaxLength(2);
+            e.Property(s => s.OriginalScInternal).HasMaxLength(1);
+            e.Property(s => s.ExtraReason).HasMaxLength(300);
             e.HasOne(s => s.School).WithMany(s => s.Seats).HasForeignKey(s => s.SchoolCode).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(s => new { s.Year, s.SchoolCode, s.MatrixNo }).IsUnique();
         });
@@ -90,6 +94,8 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
             e.Property(a => a.TcNumber).HasMaxLength(40);
             e.HasOne(a => a.KeaStudent).WithMany().HasForeignKey(a => a.KeaStudentId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(a => a.KeaStudentId);
+            e.HasOne(a => a.SpecialApplication).WithMany().HasForeignKey(a => a.SpecialApplicationId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(a => a.SpecialApplicationId);
             e.HasOne(a => a.Round).WithMany().HasForeignKey(a => a.RoundId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(a => a.Seat).WithMany(s => s.Allotments).HasForeignKey(a => a.SeatId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(a => new { a.Year, a.AllotmentNo }).IsUnique();
@@ -100,7 +106,7 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
         b.Entity<KeaStudent>(e =>
         {
             e.Ignore(k => k.ReportCategory);
-            e.Ignore(k => k.SpecialGroup);
+            e.Ignore(k => k.SpecialGroups);
             e.Ignore(k => k.OptionList);
             e.Property(k => k.Year).HasMaxLength(9);
             e.Property(k => k.ApplicationNo).HasMaxLength(30);
@@ -108,14 +114,35 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
             e.Property(k => k.Name).HasMaxLength(150);
             e.Property(k => k.Category).HasMaxLength(2);
             e.Property(k => k.ScInternal).HasMaxLength(1);
-            e.Property(k => k.SpecialClaim).HasMaxLength(3);
+            e.Property(k => k.SpecialClaim).HasMaxLength(40);
             e.Property(k => k.District).HasMaxLength(60);
             e.Property(k => k.Taluk).HasMaxLength(60);
             e.Property(k => k.ParentMobile).HasMaxLength(15);
             e.Property(k => k.Options).HasMaxLength(400);
             e.Property(k => k.LastReason).HasMaxLength(40);
             e.HasIndex(k => new { k.Year, k.ApplicationNo }).IsUnique();
-            e.HasIndex(k => new { k.Year, k.Rank }).IsUnique();
+            e.HasIndex(k => new { k.Year, k.District, k.Rank }).IsUnique();
+            e.HasIndex(k => new { k.Year, k.District });
+        });
+
+        b.Entity<SpecialApplication>(e =>
+        {
+            e.Ignore(k => k.ReportCategory);
+            e.Ignore(k => k.SpecialGroups);
+            e.Ignore(k => k.OptionList);
+            e.Property(k => k.Year).HasMaxLength(9);
+            e.Property(k => k.ApplicationNo).HasMaxLength(30);
+            e.Property(k => k.Name).HasMaxLength(150);
+            e.Property(k => k.Category).HasMaxLength(2);
+            e.Property(k => k.ScInternal).HasMaxLength(1);
+            e.Property(k => k.Claims).HasMaxLength(40);
+            e.Property(k => k.District).HasMaxLength(60);
+            e.Property(k => k.Taluk).HasMaxLength(60);
+            e.Property(k => k.ParentMobile).HasMaxLength(15);
+            e.Property(k => k.Options).HasMaxLength(400);
+            e.Property(k => k.KeaApplicationNo).HasMaxLength(30);
+            e.Property(k => k.LastReason).HasMaxLength(40);
+            e.HasIndex(k => new { k.Year, k.ApplicationNo }).IsUnique();
             e.HasIndex(k => new { k.Year, k.District });
         });
 

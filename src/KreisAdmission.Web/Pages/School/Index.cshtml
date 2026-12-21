@@ -4,7 +4,7 @@
 <partial name="_SchoolHeader" model="Model" />
 
 @{
-    var filled = Model.Count(AllotmentStatus.Admitted);
+    var filled = Model.Map.Count(c => !c.Seat.IsExtra && c.State == "admitted");
     var waiting = Model.Count(AllotmentStatus.Allotted);
     var next = Model.NextWaiting;
 }
@@ -15,6 +15,7 @@
             <li><span class="dot dot-admitted"></span>@T.F("{0} admitted", filled)</li>
             <li><span class="dot dot-waiting"></span>@T.F("{0} waiting for you", waiting)</li>
             <li><span class="dot dot-vacant"></span>@T.F("{0} empty", Model.Vacant)</li>
+            @if (Model.ExtraSeats > 0) { <li>@T.F("{0} extra seats for staff children, approved by head office", Model.ExtraSeats)</li> }
         </ul>
         @if (Model.OpenRound is { } openRound)
         {

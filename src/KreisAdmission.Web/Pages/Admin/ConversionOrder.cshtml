@@ -1,0 +1,16 @@
+@page
+@model ConversionOrderModel
+@{ ViewData["Title"] = T["Order of categories for empty seats"]; }
+<p><a href="/Dashboard/FillEmpty">← @T["Fill empty seats as the GO says"]</a></p>
+<h1 class="h3">@T["Order of categories for empty seats"]</h1>
+<p class="small text-muted">@T["One line per category: the category, a colon, then the categories its empty seats pass to, in order. The other gender of the same category always comes first. This is read from GO 12-11-2021 para 10; the 2B line of the GO has a typing mistake and is read as below until KREIS confirms it."]</p>
+<form method="post" class="narrow-form">
+    <label class="form-label" for="Order">@T["Order"]</label>
+    <textarea class="form-control font-monospace mb-3" asp-for="Order" rows="8"></textarea>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary">@T["Save"]</button>
+        <button class="btn btn-outline-secondary" name="reset" value="true">@T["Put back the GO's order"]</button>
+    </div>
+</form>
+<h2 class="h6 mt-4">@T["The GO's order"]</h2>
+<pre class="small">@Model.Default</pre>

@@ -87,6 +87,13 @@ admitted students whose parent asked for a higher option.
 Run a new round whenever seats have come free, for example after a round's last date when some
 students did not report.
 
+**Empty seats nobody of their kind is waiting for.** On the allotment page, open **Fill empty seats
+as the GO says**. Click **Show which seats would change**: each empty regular seat that no waiting
+student of its own category and gender wants is shown with its new tag, following GO 12-11-2021
+para 10 (first the other gender of the same category in co-education schools, then the next
+category). Nothing changes until you click **Confirm**. Then run the next round to fill those seats.
+Special seats (A–E) are not changed here.
+
 ## 7. What to do each week of a round
 
 1. Open the Dashboard and look at **Schools to call first**.

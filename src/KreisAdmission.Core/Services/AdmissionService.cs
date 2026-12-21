@@ -113,9 +113,11 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
                 (x.Status == AllotmentStatus.Allotted || x.Status == AllotmentStatus.Admitted));
             if (taken) throw new AdmissionRuleException("This seat has been given to another student.");
         }
-        if (a.KeaStudentId is { } kea)
+        if (a.KeaStudentId is not null || a.SpecialApplicationId is not null)
         {
-            var elsewhere = await db.Allotments.Where(x => x.KeaStudentId == kea && x.Id != a.Id &&
+            int? kea = a.KeaStudentId, special = a.SpecialApplicationId;
+            var elsewhere = await db.Allotments.Where(x => x.Id != a.Id &&
+                    ((kea != null && x.KeaStudentId == kea) || (kea == null && special != null && x.SpecialApplicationId == special)) &&
                     (x.Status == AllotmentStatus.Allotted || x.Status == AllotmentStatus.Admitted))
                 .Select(x => (int?)x.Seat!.SchoolCode).FirstOrDefaultAsync();
             if (elsewhere is not null)
@@ -425,7 +427,9 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
         var taken = await db.Allotments.AnyAsync(x => x.SeatId == a.SeatId && x.Id != a.Id &&
             (x.Status == AllotmentStatus.Allotted || x.Status == AllotmentStatus.Admitted));
         if (taken && !a.HoldsSeat) throw new AdmissionRuleException("This seat has been given to another student.");
-        if (a.KeaStudentId is { } kea && !a.HoldsSeat && await db.Allotments.AnyAsync(x => x.KeaStudentId == kea && x.Id != a.Id &&
+        int? keaId = a.KeaStudentId, specialId = a.SpecialApplicationId;
+        if ((keaId is not null || specialId is not null) && !a.HoldsSeat && await db.Allotments.AnyAsync(x => x.Id != a.Id &&
+                ((keaId != null && x.KeaStudentId == keaId) || (keaId == null && specialId != null && x.SpecialApplicationId == specialId)) &&
                 (x.Status == AllotmentStatus.Allotted || x.Status == AllotmentStatus.Admitted)))
             throw new AdmissionRuleException("This student has a seat from another round. Correct that one instead.");
         var before = Describe(a);

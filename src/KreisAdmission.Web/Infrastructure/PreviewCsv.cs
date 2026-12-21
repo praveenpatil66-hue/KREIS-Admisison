@@ -16,7 +16,7 @@ public static class PreviewCsv
                 a.School, a.SchoolName, a.SchoolDistrict, a.SeatCode, a.OptionNo, a.OptionCount, a.MovedFromSchool, "", "", "")))
             .Concat(p.Unallotted.Select(u => (u.Rank, Line: Csv.Line("NO SEAT", u.Rank, u.ApplicationNo, u.Name, u.Gender, u.Category, u.SpecialClaim,
                 "", "", "", "", "", u.OptionCount, "", u.District, u.Taluk, t.Reason(u.Reason)))))
-            .OrderBy(x => x.Rank);
+            .OrderBy(x => x.Rank ?? int.MaxValue);
         foreach (var r in rows) sb.AppendLine(r.Line);
         return Csv.File(sb, name);
     }

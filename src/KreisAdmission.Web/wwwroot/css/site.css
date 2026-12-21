@@ -239,6 +239,7 @@ a.seat:focus-visible { outline-color: var(--kreis-blue); }
 }
 .badge-late { background: var(--bad); color: #fff; }
 .badge-docs { background: var(--bad-bg); color: var(--bad); border: 1px solid #f1b8b8; font-weight: 600; }
+.badge-extra { background: #fff3cd; color: #664d03; border: 1px solid #f5d47a; font-weight: 600; }
 
 /* State page: one card per division with its districts */
 .division-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }

@@ -22,7 +22,8 @@ public class MeritEngineTests
         int[]? options = null, EngineHolding? holding = null)
     {
         var sc = cat.StartsWith("SC-") ? cat[3..] : null;
-        return new EngineStudent(id, rank, g, sc is null ? cat : "SC", sc, special, "BAGALKOTE", taluk, options ?? [1, 2], holding);
+        return new EngineStudent(id, rank, g, sc is null ? cat : "SC", sc, special is null ? [] : [special], "BAGALKOTE", taluk, options ?? [1, 2], holding,
+            special is null ? null : rank);
     }
 
     private static EngineResult Run(IEnumerable<EngineSeat> seats, IEnumerable<EngineStudent> kids, bool convert = false) =>
@@ -182,15 +183,16 @@ public class MeritEngineTests
         {
             var cat = cats[rnd.Next(cats.Length)];
             var options = Enumerable.Range(0, 5).Select(_ => rnd.Next(1, schools + 1)).Distinct().ToList();
+            var special = rnd.Next(4) == 0 ? Categories.Groups[rnd.Next(5)] : null;
             return new EngineStudent(i, ranks[i - 1], rnd.Next(2) == 0 ? 'M' : 'F', cat.StartsWith("SC") ? "SC" : cat, cat.StartsWith("SC-") ? cat[3..] : null,
-                rnd.Next(4) == 0 ? Categories.Groups[rnd.Next(5)] : null, "D", taluks[rnd.Next(taluks.Length)], options);
+                special is null ? [] : [special], "D", taluks[rnd.Next(taluks.Length)], options, null, special is null ? null : ranks[i - 1]);
         }).ToList();
         return (schoolList, seats, kids);
     }
 
     private static bool Fits(EngineStudent k, EngineSeat s, EngineSchool school) =>
         s.Category == k.Category && s.ScInternal == k.ScInternal && s.Gender == k.Gender &&
-        s.Group == (k.SpecialGroup ?? SeatCode.Regular) && (s.Locality == 'N' || school.Taluk == k.Taluk);
+        s.Group == (k.SpecialGroups.FirstOrDefault() ?? SeatCode.Regular) && (s.Locality == 'N' || school.Taluk == k.Taluk);
 
     [Theory]
     [InlineData(1)]

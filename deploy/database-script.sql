@@ -724,3 +724,180 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    DROP INDEX [IX_KeaStudents_Year_Rank] ON [KeaStudents];
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    ALTER TABLE [Seats] ADD [ExtraReason] nvarchar(300) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    ALTER TABLE [Seats] ADD [IsExtra] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    ALTER TABLE [Seats] ADD [OriginalCategory] nvarchar(2) NOT NULL DEFAULT N'';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    ALTER TABLE [Seats] ADD [OriginalGender] nvarchar(1) NOT NULL DEFAULT N'';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    ALTER TABLE [Seats] ADD [OriginalScInternal] nvarchar(1) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    UPDATE Seats SET OriginalCategory = Category, OriginalScInternal = ScInternal, OriginalGender = Gender;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    DECLARE @var0 sysname;
+    SELECT @var0 = [d].[name]
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[KeaStudents]') AND [c].[name] = N'SpecialClaim');
+    IF @var0 IS NOT NULL EXEC(N'ALTER TABLE [KeaStudents] DROP CONSTRAINT [' + @var0 + '];');
+    ALTER TABLE [KeaStudents] ALTER COLUMN [SpecialClaim] nvarchar(40) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    ALTER TABLE [Allotments] ADD [SpecialApplicationId] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    CREATE TABLE [SpecialApplications] (
+        [Id] int NOT NULL IDENTITY,
+        [Year] nvarchar(9) NOT NULL,
+        [ApplicationNo] nvarchar(30) NOT NULL,
+        [ReceivedAt] datetime2 NOT NULL,
+        [Name] nvarchar(150) NOT NULL,
+        [Gender] nvarchar(1) NOT NULL,
+        [DateOfBirth] date NULL,
+        [Category] nvarchar(2) NOT NULL,
+        [ScInternal] nvarchar(1) NULL,
+        [Claims] nvarchar(40) NOT NULL,
+        [District] nvarchar(60) NOT NULL,
+        [Taluk] nvarchar(60) NOT NULL,
+        [ParentMobile] nvarchar(15) NULL,
+        [Options] nvarchar(400) NOT NULL,
+        [KeaApplicationNo] nvarchar(30) NULL,
+        [DocumentsVerified] bit NOT NULL,
+        [LastReason] nvarchar(40) NULL,
+        [ImportedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_SpecialApplications] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_KeaStudents_Year_District_Rank] ON [KeaStudents] ([Year], [District], [Rank]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    CREATE INDEX [IX_Allotments_SpecialApplicationId] ON [Allotments] ([SpecialApplicationId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_SpecialApplications_Year_ApplicationNo] ON [SpecialApplications] ([Year], [ApplicationNo]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    CREATE INDEX [IX_SpecialApplications_Year_District] ON [SpecialApplications] ([Year], [District]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    ALTER TABLE [Allotments] ADD CONSTRAINT [FK_Allotments_SpecialApplications_SpecialApplicationId] FOREIGN KEY ([SpecialApplicationId]) REFERENCES [SpecialApplications] ([Id]) ON DELETE NO ACTION;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221092810_GoRulesSpecialRegister'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261221092810_GoRulesSpecialRegister', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+
