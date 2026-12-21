@@ -17,20 +17,30 @@
 </div>
 <partial name="_TallyTiles" model="Model.Total" />
 <h2 class="h5">@T["Allotted students"]</h2>
-<table class="table table-sm align-middle data-table">
-    <thead><tr><th>@T["Allotment no."]</th><th>@T["Student"]</th><th>@T["Seat"]</th><th>@T["Round"]</th><th>@T["Status"]</th><th>@T["SATS ID"]</th><th>@T["Parent's mobile"]</th><th>@T["Last change"]</th></tr></thead>
+@if (Model.DocumentsMissing > 0)
+{
+    <p class="small"><span class="flag">@T.F("{0} documents missing", Model.DocumentsMissing)</span> @T["among admitted students (photo, certificates, TC, birth certificate)."]</p>
+}
+<table class="table table-sm align-middle data-table stack-table">
+    <thead><tr><th>@T["Allotment no."]</th><th>@T["Student"]</th><th>@T["Seat"]</th><th>@T["Round"]</th><th>@T["Status"]</th><th>@T["SATS ID"]</th><th>@T["Date of birth"]</th><th>@T["Parents and guardian"]</th><th>@T["Parent's mobile"]</th><th>@T["Hostel and TC"]</th><th>@T["Documents"]</th><th>@T["Last change"]</th></tr></thead>
     <tbody>
     @foreach (var a in Model.Students)
     {
+        var missing = a.Status == AllotmentStatus.Admitted ? Model.Missing(a).ToList() : [];
         <tr>
-            <td>@a.AllotmentNo</td><td>@a.StudentName</td><td><code>@a.Seat!.Code</code>@(a.SubGroup is null ? "" : $" · {a.SubGroup}")</td><td>@a.Round!.Name</td>
-            <td><span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span></td>
-            <td>@a.SatsId</td>
-            <td>@(Model.Scope.SeesFullMobile ? a.ParentMobile : AreaScope.MaskMobile(a.ParentMobile))</td>
-            <td class="small text-muted">@a.UpdatedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
+            <td data-label="@T["Allotment no."]">@a.AllotmentNo</td><td data-label="@T["Student"]">@a.StudentName</td>
+            <td data-label="@T["Seat"]">@a.Seat!.MatrixNo · <code>@a.Seat.Code</code>@(a.SubGroup is null ? "" : $" · {a.SubGroup}")</td><td data-label="@T["Round"]">@a.Round!.Name</td>
+            <td data-label="@T["Status"]"><span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span></td>
+            <td data-label="@T["SATS ID"]">@a.SatsId</td>
+            <td data-label="@T["Date of birth"]">@a.DateOfBirth?.ToString("dd-MM-yyyy")</td>
+            <td data-label="@T["Parents and guardian"]" class="small">@a.FatherName@(a.MotherName is null ? "" : " / " + a.MotherName)@if (a.GuardianName is not null) {<div class="text-muted">@T["Guardian"]: @a.GuardianName</div>}</td>
+            <td data-label="@T["Parent's mobile"]">@(Model.Scope.SeesFullMobile ? a.ParentMobile : AreaScope.MaskMobile(a.ParentMobile))</td>
+            <td data-label="@T["Hostel and TC"]" class="small">@a.HostelJoinedOn?.ToString("dd-MM-yyyy")@(a.TcReceived ? " · TC" : "")</td>
+            <td data-label="@T["Documents"]" class="small">@if (a.Status == AllotmentStatus.Admitted) { if (missing.Count == 0) { <span>✔</span> } else { <span class="flag">@string.Join(", ", missing.Select(k => T.FileKind(k)))</span> } }</td>
+            <td data-label="@T["Last change"]" class="small text-muted">@a.UpdatedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
         </tr>
     }
-    @if (Model.Students.Count == 0) { <tr><td colspan="8" class="text-muted">@T["No students allotted yet."]</td></tr> }
+    @if (Model.Students.Count == 0) { <tr><td colspan="12" class="text-muted">@T["No students allotted yet."]</td></tr> }
     </tbody>
 </table>
 @if (Model.Scope.IsHeadOffice)

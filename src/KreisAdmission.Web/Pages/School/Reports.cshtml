@@ -1,0 +1,28 @@
+@page
+@model ReportsModel
+@{ ViewData["Title"] = T["Reports"]; }
+<partial name="_SchoolHeader" model="Model" />
+<div class="tiles mb-4">
+    <div class="tile tile-ok"><div class="tile-num">@Model.Admitted / @Model.TotalSeats</div><div class="tile-label">@T["Seats filled"]</div></div>
+    <div class="tile tile-wait"><div class="tile-num">@Model.Lines.Count(l => l.State == SeatState.Allotted)</div><div class="tile-label">@T["Waiting for your update"]</div></div>
+    <div class="tile"><div class="tile-num">@Model.Lines.Count(l => l.State == SeatState.Vacant)</div><div class="tile-label">@T["Vacant seats"]</div></div>
+</div>
+<div class="report-links mb-4">
+    <a class="card card-body" href="@Model.Link("/School/Print/List")"><strong>@T["Admitted students"]</strong><span>@T["List of admitted students: print or Excel."]</span></a>
+    <a class="card card-body" href="@Model.Link("/School/Print/Vacancies")"><strong>@T["Vacancy statement"]</strong><span>@T["Seats not filled, by category, with the principal's signature."]</span></a>
+    <a class="card card-body" href="@Model.Link("/School/Print/Register")"><strong>@T["Seat register"]</strong><span>@T["Every seat 1 to the last, with its tag and student."]</span></a>
+    <a class="card card-body" href="@Model.Link("/School/Print/Slip")"><strong>@T["All admission slips"]</strong><span>@T["One slip per admitted student, to print and sign."]</span></a>
+</div>
+<h2 class="h5">@T["Not filled by category"]</h2>
+<table class="table table-sm align-middle data-table">
+    <thead><tr><th>@T["Category"]</th><th>@T["Gender"]</th><th>@T["Local"]</th><th>@T["Seat type"]</th><th class="num">@T["Seats"]</th><th class="num">@T["Admitted"]</th><th class="num">@T["Waiting"]</th><th class="num">@T["Vacant"]</th></tr></thead>
+    <tbody>
+    @foreach (var k in Model.Kinds)
+    {
+        <tr class="@(k.Vacant > 0 ? "" : "text-muted")">
+            <td data-label="@T["Category"]">@k.Category</td><td data-label="@T["Gender"]">@T.SeatGender(k.Gender)</td><td data-label="@T["Local"]">@T.Locality(k.Locality)</td><td data-label="@T["Seat type"]">@T.Group(k.Group)</td>
+            <td class="num" data-label="@T["Seats"]">@k.Seats</td><td class="num" data-label="@T["Admitted"]">@k.Admitted</td><td class="num" data-label="@T["Waiting"]">@k.Allotted</td><td class="num fw-bold" data-label="@T["Vacant"]">@k.Vacant</td>
+        </tr>
+    }
+    </tbody>
+</table>

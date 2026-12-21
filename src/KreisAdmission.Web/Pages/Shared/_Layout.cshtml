@@ -12,6 +12,7 @@
     <title>@ViewData["Title"] · @T["KREIS Class 6 Admissions"]</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -27,11 +28,13 @@
                 {
                     <a href="/School">@T["My students"]</a>
                     <a href="/School/Seats">@T["My seats"]</a>
+                    <a href="/School/Reports">@T["Reports"]</a>
                 }
                 @if (role is Roles.HeadOffice or Roles.Division or Roles.District)
                 {
                     <a href="/Dashboard">@T["Dashboard"]</a>
                     <a href="/Reports/Special">@T["Special categories"]</a>
+                    <a href="/Reports/Conversions">@T["Converted seats"]</a>
                 }
                 @if (role == Roles.HeadOffice)
                 {

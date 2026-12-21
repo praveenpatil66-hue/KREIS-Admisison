@@ -3,6 +3,7 @@ using KreisAdmission.Core.Domain;
 using KreisAdmission.Core.Services;
 using KreisAdmission.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace KreisAdmission.Web.Pages.School;
@@ -54,7 +55,7 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, TimeP
         if (!await LoadSchoolAsync()) return Scope.IsHeadOffice ? RedirectToPage("/Admin/Students") : NotFound();
         Rounds = await Db.Rounds.Where(r => r.Year == Year).OrderBy(r => r.Number).ToListAsync();
         Seats = await Db.Seats.CountAsync(s => s.Year == Year && s.SchoolCode == School.Code);
-        Students = await Db.Allotments.Include(a => a.Seat).Include(a => a.Round)
+        Students = await Db.Allotments.Include(a => a.Seat).Include(a => a.Round).Include(a => a.Files)
             .Where(a => a.Year == Year && a.Seat!.SchoolCode == School.Code)
             .OrderBy(a => a.Status).ThenBy(a => a.Round!.Number).ThenBy(a => a.StudentName)
             .ToListAsync();
@@ -76,18 +77,31 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, TimeP
 
     public int Count(AllotmentStatus s) => Students.Count(a => a.Status == s);
     public int Vacant => Seats - Students.Count(a => a.HoldsSeat);
+    /// <summary>Documents this student should have that are not uploaded yet (admitted students only).</summary>
+    public int MissingDocs(Allotment a) => a.Status != AllotmentStatus.Admitted ? 0
+        : StudentFiles.ExpectedDocuments(a.Seat!).Count(k => a.Files.All(f => f.Kind != k));
+    public bool HasPhoto(Allotment a) => a.Files.Any(f => f.Kind == FileKind.Photo);
+    public bool CanMarkNotReported(Allotment a) => a.Status == AllotmentStatus.Allotted && (Scope.IsHeadOffice || a.Round!.IsOpenOn(Today));
     public bool Overdue(Allotment a) => a.Status == AllotmentStatus.Allotted && !a.Round!.IsOpenOn(Today) && Today > a.Round.OpensOn;
 }
 
-public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, AdmissionService service, TimeProvider clock, Text t)
-    : SchoolPage(db, me, years)
+public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, AdmissionService service, StudentFiles files,
+    TimeProvider clock, Text t) : SchoolPage(db, me, years)
 {
     [BindProperty(SupportsGet = true)] public int Id { get; set; }
     public Allotment Student { get; private set; } = null!;
     public List<AuditEntry> History { get; private set; } = [];
+    public Dictionary<FileKind, StudentFile> Files { get; private set; } = [];
+    public List<FileKind> ExpectedFiles { get; private set; } = [];
+    public OtpRequest? OpenRequest { get; private set; }
+    public bool HasLiveCode { get; private set; }
+    public string? OtpSentTo { get; private set; }
+    public int SeatsInSchool { get; private set; }
     public DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
     public bool RoundOpen => Student.Round!.IsOpenOn(Today);
     public bool CanEdit => Scope.IsHeadOffice || (Scope.IsSchool && RoundOpen);
+    public bool CanAdmit => CanEdit && Student.Status is AllotmentStatus.Allotted or AllotmentStatus.NotReported or AllotmentStatus.Declined;
+    public bool CanUpload => (Scope.IsSchool || Scope.IsHeadOffice) && Student.Status is AllotmentStatus.Allotted or AllotmentStatus.Admitted;
 
     [BindProperty] public string? SatsId { get; set; }
     [BindProperty] public DateOnly? AdmittedOn { get; set; }
@@ -95,51 +109,176 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
     [BindProperty] public bool Income { get; set; }
     [BindProperty] public bool Special { get; set; }
     [BindProperty] public string? Mobile { get; set; }
+    [BindProperty] public DateOnly? DateOfBirth { get; set; }
+    [BindProperty] public string? FatherName { get; set; }
+    [BindProperty] public string? MotherName { get; set; }
+    [BindProperty] public string? GuardianName { get; set; }
+    [BindProperty] public string? GuardianMobile { get; set; }
+    [BindProperty] public string? AddressLine { get; set; }
+    [BindProperty] public string? Village { get; set; }
+    [BindProperty] public string? Taluk { get; set; }
+    [BindProperty] public string? AddressDistrict { get; set; }
+    [BindProperty] public string? Pin { get; set; }
+    [BindProperty] public string? CasteNo { get; set; }
+    [BindProperty] public string? IncomeNo { get; set; }
+    [BindProperty] public long? AnnualIncome { get; set; }
+    [BindProperty] public bool Declaration { get; set; }
+    [BindProperty] public string? Otp { get; set; }
+    [BindProperty] public IFormFile? Photo { get; set; }
+    [BindProperty] public string? Note { get; set; }
+    [BindProperty] public bool Next { get; set; }
+
     [BindProperty] public string? Reason { get; set; }
     [BindProperty] public DateOnly? LeftOn { get; set; }
+    [BindProperty] public DateOnly? HostelJoinedOn { get; set; }
+    [BindProperty] public bool TcReceived { get; set; }
+    [BindProperty] public string? TcNumber { get; set; }
 
     private async Task<bool> LoadAsync()
     {
         if (!await LoadSchoolAsync()) return false;
-        var s = await Scope.Allotments(Db.Allotments).Include(a => a.Seat).Include(a => a.Round)
+        var s = await Scope.Allotments(Db.Allotments).Include(a => a.Seat).Include(a => a.Round).Include(a => a.Files)
             .FirstOrDefaultAsync(a => a.Id == Id && a.Seat!.SchoolCode == School.Code);
         if (s is null) return false;
         Student = s;
+        Files = s.Files.ToDictionary(f => f.Kind);
+        ExpectedFiles = [FileKind.Photo, .. StudentFiles.ExpectedDocuments(s.Seat!)];
         History = await Db.Audit.Where(x => x.Entity == "Allotment" && x.EntityId == s.AllotmentNo && x.SchoolCode == School.Code)
-            .OrderByDescending(x => x.At).Take(20).ToListAsync();
+            .OrderByDescending(x => x.At).Take(30).ToListAsync();
+        OpenRequest = await Db.OtpRequests.Where(r => r.AllotmentId == s.Id && r.Status != OtpRequestStatus.Cancelled)
+            .OrderByDescending(r => r.RequestedAt).FirstOrDefaultAsync();
+        var now = clock.GetUtcNow().UtcDateTime;
+        HasLiveCode = await Db.AdmissionOtps.AnyAsync(o => o.AllotmentId == s.Id && o.UsedAt == null && o.ExpiresAt > now);
+        SeatsInSchool = await Db.Seats.CountAsync(x => x.Year == s.Year && x.SchoolCode == School.Code);
         return true;
     }
 
     public async Task<IActionResult> OnGetAsync()
     {
         if (!await LoadAsync()) return NotFound();
-        SatsId = Student.SatsId;
-        AdmittedOn = Student.AdmittedOn ?? Today;
-        Mobile = Scope.SeesFullMobile ? Student.ParentMobile : AreaScope.MaskMobile(Student.ParentMobile);
-        Caste = Student.CasteCertificateChecked; Income = Student.IncomeCertificateChecked; Special = Student.SpecialCertificateChecked;
+        var a = Student;
+        SatsId = a.SatsId;
+        AdmittedOn = a.AdmittedOn ?? Today;
+        Mobile = Scope.SeesFullMobile ? a.ParentMobile : AreaScope.MaskMobile(a.ParentMobile);
+        Caste = a.CasteCertificateChecked; Income = a.IncomeCertificateChecked; Special = a.SpecialCertificateChecked;
+        DateOfBirth = a.DateOfBirth; FatherName = a.FatherName; MotherName = a.MotherName;
+        GuardianName = a.GuardianName; GuardianMobile = a.GuardianMobile;
+        AddressLine = a.AddressLine; Village = a.Village; Taluk = a.Taluk; AddressDistrict = a.AddressDistrict ?? School.District; Pin = a.Pin;
+        CasteNo = a.CasteCertificateNo; IncomeNo = a.IncomeCertificateNo; AnnualIncome = a.AnnualIncome;
+        HostelJoinedOn = a.HostelJoinedOn; TcReceived = a.TcReceived; TcNumber = a.TcNumber;
         LeftOn = Today;
         return Page();
     }
 
-    private async Task<IActionResult> Do(Func<Task> action, Func<string> done)
+    private AdmitDetails Details() => new(SatsId ?? "", AdmittedOn ?? Today, Caste, Income, Special, Mobile ?? "")
+    {
+        DateOfBirth = DateOfBirth, FatherName = FatherName, MotherName = MotherName, GuardianName = GuardianName,
+        GuardianMobile = GuardianMobile, AddressLine = AddressLine, Village = Village, Taluk = Taluk,
+        AddressDistrict = AddressDistrict, Pin = Pin, CasteCertificateNo = CasteNo, IncomeCertificateNo = IncomeNo,
+        AnnualIncome = AnnualIncome, Declaration = Declaration, Otp = string.IsNullOrWhiteSpace(Otp) ? null : Otp,
+    };
+
+    /// <summary>Saves a photo chosen in the admission form, if any.</summary>
+    private async Task SavePhotoAsync()
+    {
+        if (Photo is { Length: > 0 })
+        {
+            await using var s = Photo.OpenReadStream();
+            await files.SaveAsync(Id, FileKind.Photo, s, Photo.FileName, Scope);
+            Files = (await Db.StudentFiles.Where(f => f.AllotmentId == Id).ToListAsync()).ToDictionary(f => f.Kind);
+        }
+    }
+
+    /// <summary>Runs an action that re-shows this page (keeping what was typed), with a message.</summary>
+    private async Task<IActionResult> Stay(Func<Task<string>> action)
+    {
+        if (!await LoadAsync()) return NotFound();
+        try
+        {
+            ViewData["Notice"] = await action();
+            await LoadAsync();
+        }
+        catch (AdmissionRuleException ex) { ProblemNow(t[ex.Message]); }
+        Otp = null;
+        ModelState.Remove(nameof(Otp));
+        return Page();
+    }
+
+    private async Task<IActionResult> Do(Func<Task> action, Func<string> done, string? then = null)
     {
         if (!await LoadAsync()) return NotFound();
         try
         {
             await action();
             Notice(done());
-            return Redirect(Link("/School/Index"));
+            return Redirect(then ?? Link("/School/Index"));
         }
         catch (AdmissionRuleException ex)
         {
             ProblemNow(t[ex.Message]);
+            await LoadAsync();
             return Page();
         }
     }
 
-    public Task<IActionResult> OnPostAdmitAsync() => Do(() => service.AdmitAsync(Id,
-            new AdmitDetails(SatsId ?? "", AdmittedOn ?? Today, Caste, Income, Special, Mobile ?? ""), Scope),
-        () => t.F("{0} is recorded as admitted.", Student.StudentName));
+    public Task<IActionResult> OnPostSendOtpAsync() => Stay(async () =>
+    {
+        await SavePhotoAsync();
+        OtpSentTo = await service.SendAdmissionOtpAsync(Id, Details(), Scope);
+        return t.F("OTP sent to the parent's mobile {0}. Ask the parent for the 6-digit code and enter it below.", OtpSentTo);
+    });
+
+    public Task<IActionResult> OnPostRequestCodeAsync() => Stay(async () =>
+    {
+        await SavePhotoAsync();
+        await service.RequestHeadOfficeCodeAsync(Id, Note, Scope);
+        return t["Request sent to head office. When head office gives you the code, enter it in the OTP box."];
+    });
+
+    public async Task<IActionResult> OnPostAdmitAsync()
+    {
+        if (!await LoadAsync()) return NotFound();
+        try
+        {
+            await SavePhotoAsync();
+            await service.AdmitAsync(Id, Details(), Scope);
+            Notice(t.F("{0} is recorded as admitted.", Student.StudentName));
+            if (Next)
+            {
+                var next = await Db.Allotments.Where(x => x.Year == Year && x.Seat!.SchoolCode == School.Code && x.Status == AllotmentStatus.Allotted && x.Id != Id)
+                    .OrderBy(x => x.StudentName).Select(x => (int?)x.Id).FirstOrDefaultAsync();
+                if (next is { } n) return Redirect(Link("/School/Student", new { id = n }));
+            }
+            return Redirect(Link("/School/Student", new { id = Id }));
+        }
+        catch (AdmissionRuleException ex)
+        {
+            ProblemNow(t[ex.Message]);
+            await LoadAsync();
+            Otp = null; ModelState.Remove(nameof(Otp));
+            return Page();
+        }
+    }
+
+    public async Task<IActionResult> OnPostUploadAsync(FileKind kind, IFormFile? file)
+    {
+        if (!await LoadAsync()) return NotFound();
+        if (file is not { Length: > 0 }) { Problem(t["Choose a file to upload."]); return Redirect(Link("/School/Student", new { id = Id })); }
+        try
+        {
+            await using var s = file.OpenReadStream();
+            await files.SaveAsync(Id, kind, s, file.FileName, Scope);
+            Notice(t.F("{0} uploaded.", T(kind)));
+        }
+        catch (AdmissionRuleException ex) { Problem(t[ex.Message]); }
+        return Redirect(Link("/School/Student", new { id = Id }) + "#documents");
+    }
+
+    private string T(FileKind k) => t.FileKind(k);
+
+    public Task<IActionResult> OnPostFollowUpAsync() =>
+        Do(() => service.UpdateFollowUpAsync(Id, new FollowUp(HostelJoinedOn, TcReceived, TcNumber), Scope),
+            () => t["Hostel and TC details saved."], Link("/School/Student", new { id = Id }));
 
     public Task<IActionResult> OnPostNotReportedAsync() =>
         Do(() => service.MarkNotReportedAsync(Id, Reason, Scope), () => t["Recorded: the student did not report. The seat goes back to head office for the next round."]);
@@ -154,6 +293,25 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
         Do(() => service.ResetAsync(Id, Scope), () => t["The student is back to 'waiting'."]);
 }
 
+/// <summary>Streams a student's photo or document to the school itself or head office.</summary>
+public class FileModel(StudentFiles files, CurrentUser me) : PageModel
+{
+    public async Task<IActionResult> OnGetAsync(int id, FileKind kind, bool download = false)
+    {
+        var who = await me.ScopeAsync();
+        if (!(who.IsSchool || who.IsHeadOffice)) return NotFound();
+        try
+        {
+            // Photos shown on the student page and slips are not logged each time; documents are.
+            var opened = await files.OpenAsync(id, kind, who, log: kind != FileKind.Photo);
+            if (opened is not { } f) return NotFound();
+            Response.Headers.CacheControl = "no-store";
+            return File(f.Content, f.File.ContentType, download ? f.File.FileName : null);
+        }
+        catch (AdmissionRuleException) { return NotFound(); }
+    }
+}
+
 public class SeatsModel(AdmissionDb db, CurrentUser me, YearSetting years) : SchoolPage(db, me, years)
 {
     public List<(Seat Seat, Allotment? Holder)> Rows { get; private set; } = [];
@@ -164,6 +322,19 @@ public class SeatsModel(AdmissionDb db, CurrentUser me, YearSetting years) : Sch
         var seats = await Db.Seats.Where(s => s.Year == Year && s.SchoolCode == School.Code)
             .Include(s => s.Allotments).OrderBy(s => s.MatrixNo).ToListAsync();
         Rows = seats.Select(s => (s, s.Allotments.FirstOrDefault(a => a.HoldsSeat))).ToList();
+        return Page();
+    }
+}
+
+public class ReportsModel(AdmissionDb db, CurrentUser me, YearSetting years, TimeProvider clock, Text t)
+    : Print.SheetPage(db, me, years, clock, t)
+{
+    public List<SeatKindRow> Kinds { get; private set; } = [];
+
+    public async Task<IActionResult> OnGetAsync()
+    {
+        if (!await LoadSheetAsync()) return Scope.IsHeadOffice ? RedirectToPage("/Admin/Students") : NotFound();
+        Kinds = KreisAdmission.Core.Services.Reports.ByKind(Facts());
         return Page();
     }
 }

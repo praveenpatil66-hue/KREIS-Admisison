@@ -36,6 +36,7 @@ public class IndexModel(AdmissionDb db, YearSetting years) : AppPage
     public int Students { get; private set; }
     public int SchoolsWithoutLogin { get; private set; }
     public List<string> YearsWithSeats { get; private set; } = [];
+    public int OpenOtpRequests { get; private set; }
     [BindProperty] public string? NewYear { get; set; }
 
     public async Task OnGetAsync()
@@ -48,6 +49,7 @@ public class IndexModel(AdmissionDb db, YearSetting years) : AppPage
         Students = await db.Allotments.CountAsync(a => a.Year == Year);
         SchoolsWithoutLogin = await db.Schools.CountAsync(s => !db.Users.Any(u => u.SchoolCode == s.Code));
         YearsWithSeats = await db.Seats.Select(s => s.Year).Distinct().OrderBy(y => y).ToListAsync();
+        OpenOtpRequests = await db.OtpRequests.CountAsync(r => r.Status == OtpRequestStatus.Open);
     }
 
     public async Task<IActionResult> OnPostYearAsync([FromServices] CurrentUser me)
@@ -379,5 +381,39 @@ public class AuditModel(AdmissionDb db) : AppPage
         if (School is not null) q = q.Where(a => a.SchoolCode == School);
         if (!string.IsNullOrWhiteSpace(Who)) q = q.Where(a => a.User == Who);
         Entries = await q.OrderByDescending(a => a.At).Take(500).ToListAsync();
+    }
+}
+
+/// <summary>Schools whose parent OTP failed ask here; head office issues a one-time code and reads it out to the principal.</summary>
+public class OtpRequestsModel(AdmissionDb db, AdmissionService service, CurrentUser me, Text t) : AppPage
+{
+    public List<OtpRequest> Open { get; private set; } = [];
+    public List<OtpRequest> Recent { get; private set; } = [];
+    public string? IssuedCode { get; private set; }
+    public OtpRequest? IssuedFor { get; private set; }
+
+    public async Task OnGetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var q = db.OtpRequests.Include(r => r.Allotment).ThenInclude(a => a!.Seat).ThenInclude(s => s!.School);
+        Open = await q.Where(r => r.Status == OtpRequestStatus.Open).OrderBy(r => r.RequestedAt).ToListAsync();
+        Recent = await q.Where(r => r.Status != OtpRequestStatus.Open).OrderByDescending(r => r.IssuedAt ?? r.RequestedAt).Take(30).ToListAsync();
+    }
+
+    public async Task<IActionResult> OnPostIssueAsync(int id, string? reason)
+    {
+        var req = await db.OtpRequests.FirstOrDefaultAsync(r => r.Id == id);
+        if (req is null) return NotFound();
+        try
+        {
+            // The code is shown only on this response; it is stored only as a hash.
+            IssuedCode = await service.IssueHeadOfficeCodeAsync(req.AllotmentId, reason ?? "", await me.ScopeAsync());
+        }
+        catch (AdmissionRuleException ex) { ProblemNow(t[ex.Message]); }
+        await LoadAsync();
+        IssuedFor = Recent.FirstOrDefault(r => r.Id == id);
+        Response.Headers.CacheControl = "no-store";
+        return Page();
     }
 }

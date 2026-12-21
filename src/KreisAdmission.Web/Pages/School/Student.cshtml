@@ -5,78 +5,194 @@
     var a = Model.Student;
     var seat = a.Seat!;
     var special = seat.Group != SeatCode.Regular;
+    var gm = seat.Category == "GM";
+    var hasPhoto = Model.Files.ContainsKey(FileKind.Photo);
+    string FileUrl(FileKind k, bool download = false) => Url.Page("/School/File", new { id = a.Id, kind = k, code = Model.Code, download = download ? true : (bool?)null })!;
 }
 <partial name="_SchoolHeader" model="Model" />
 <p><a href="@Model.Link("/School/Index")">← @T["Back to students"]</a></p>
 
 <div class="row g-4">
-    <div class="col-lg-5">
-        <div class="card card-body">
-            <h2 class="h4 mb-1">@a.StudentName</h2>
-            <div class="mb-3"><span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span></div>
-            <dl class="facts">
+    <div class="col-lg-4">
+        <div class="card card-body student-card">
+            <div class="d-flex gap-3 align-items-start">
+                @if (hasPhoto)
+                {
+                    <img class="student-photo" src="@FileUrl(FileKind.Photo)" alt="@T["Photo"]" />
+                }
+                else
+                {
+                    <div class="student-photo student-photo-missing">@T["No photo"]</div>
+                }
+                <div>
+                    <h2 class="h4 mb-1">@a.StudentName</h2>
+                    <span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span>
+                </div>
+            </div>
+            <dl class="facts mt-3">
                 <dt>@T["Allotment no."]</dt><dd>@a.AllotmentNo</dd>
                 <dt>@T["Round"]</dt><dd>@a.Round!.Name (@a.Round.OpensOn.ToString("dd-MM-yyyy") – @a.Round.ClosesOn.ToString("dd-MM-yyyy"))</dd>
-                <dt>@T["Gender"]</dt><dd>@T.Gender(a.Gender)</dd>
-                <dt>@T["Seat"]</dt><dd><code>@seat.Code</code></dd>
-                <dt>@T["Category"]</dt><dd>@seat.ReportCategory · @T.Locality(seat.Locality)</dd>
-                <dt>@T["Seat type"]</dt><dd>@T.Group(seat.Group)@(special ? $" – {T.GroupName(seat.Group)}" : "")</dd>
+                <dt>@T["Seat"]</dt><dd>@T.F("Seat {0} of {1}", seat.MatrixNo, Model.SeatsInSchool) · <code>@seat.Code</code><br /><span class="small text-muted">@T.SeatMeaning(seat.Code)</span></dd>
+                @if (seat.OriginalCode is { } was)
+                {
+                    <dt>@T["Converted"]</dt><dd class="small">@T.F("from {0} to {1} on {2:dd-MM-yyyy}", was, seat.Code, seat.ConvertedAt)</dd>
+                }
+                @if (special) { <dt>@T["Seat type"]</dt><dd>@T.GroupName(seat.Group)</dd> }
                 @if (a.SubGroup is not null) { <dt>@T["Special sub-category"]</dt><dd>@T.SubGroupName(a.SubGroup)</dd> }
-                @if (a.SatsId is not null) { <dt>@T["SATS ID"]</dt><dd>@a.SatsId</dd> }
-                @if (a.AdmittedOn is not null) { <dt>@T["Admitted on"]</dt><dd>@a.AdmittedOn?.ToString("dd-MM-yyyy")</dd> }
+                @if (a.Status is AllotmentStatus.Admitted or AllotmentStatus.Left)
+                {
+                    <dt>@T["SATS ID"]</dt><dd>@a.SatsId</dd>
+                    <dt>@T["Admitted on"]</dt><dd>@a.AdmittedOn?.ToString("dd-MM-yyyy")</dd>
+                    <dt>@T["Date of birth"]</dt><dd>@a.DateOfBirth?.ToString("dd-MM-yyyy")</dd>
+                    <dt>@T["Father's name"]</dt><dd>@a.FatherName</dd>
+                    <dt>@T["Mother's name"]</dt><dd>@a.MotherName</dd>
+                    <dt>@T["Parent's mobile number"]</dt><dd>@a.ParentMobile</dd>
+                    <dt>@T["Guardian"]</dt><dd>@a.GuardianName · @a.GuardianMobile</dd>
+                    <dt>@T["Address"]</dt><dd>@a.AddressLine, @a.Village, @a.Taluk, @a.AddressDistrict – @a.Pin</dd>
+                    @if (!string.IsNullOrEmpty(a.CasteCertificateNo)) { <dt>@T["Caste certificate (RD) no."]</dt><dd>@a.CasteCertificateNo</dd> }
+                    <dt>@T["Income certificate no."]</dt><dd>@a.IncomeCertificateNo · ₹@a.AnnualIncome?.ToString("N0")</dd>
+                    <dt>@T["Confirmed by"]</dt><dd>@T[a.ConfirmedBy switch { "ParentOtp" => "Parent's OTP", "HeadOfficeCode" => "Head office code", "HeadOffice" => "Head office", _ => "–" }]</dd>
+                }
                 @if (a.LeftOn is not null) { <dt>@T["Left on"]</dt><dd>@a.LeftOn?.ToString("dd-MM-yyyy")</dd> }
                 @if (a.Reason is not null) { <dt>@T["Reason"]</dt><dd>@a.Reason</dd> }
             </dl>
+            @if (a.Status == AllotmentStatus.Admitted)
+            {
+                <a class="btn btn-outline-primary btn-sm" href="@Model.Link("/School/Print/Slip", new { id = a.Id })">@T["Print admission slip"]</a>
+            }
         </div>
         @if (Model.History.Count > 0)
         {
-            <h3 class="h6 mt-4">@T["Changes"]</h3>
-            <ul class="history small">
-                @foreach (var h in Model.History)
-                {
-                    <li><span class="text-muted">@h.At.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · @h.User</span><br />@h.Details</li>
-                }
-            </ul>
+            <details class="mt-4">
+                <summary class="h6">@T["Changes"] (@Model.History.Count)</summary>
+                <ul class="history small">
+                    @foreach (var h in Model.History)
+                    {
+                        <li><span class="text-muted">@h.At.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · @h.User</span><br />@h.Details</li>
+                    }
+                </ul>
+            </details>
         }
     </div>
 
-    <div class="col-lg-7">
-        @if (!Model.CanEdit)
+    <div class="col-lg-8">
+        @if (!Model.CanEdit && a.Status == AllotmentStatus.Allotted)
         {
             <div class="alert alert-warning">@T["This round is closed, so the school can no longer change this student. Ask head office if something is wrong."]</div>
         }
-        else if (a.Status is AllotmentStatus.Allotted or AllotmentStatus.NotReported or AllotmentStatus.Declined)
+        @if (Model.CanAdmit)
         {
-            <form method="post" asp-page-handler="Admit" class="card card-body mb-4">
+            <form method="post" enctype="multipart/form-data" class="card card-body mb-4 admit-form">
                 <input type="hidden" name="code" value="@Model.Code" />
                 <h3 class="h5">@T["The student has joined: record the admission"]</h3>
-                <div class="row g-3">
-                    <div class="col-sm-6">
-                        <label class="form-label" for="SatsId">@T["SATS ID"]</label>
-                        <input class="form-control" asp-for="SatsId" inputmode="numeric" required />
+                <p class="small text-muted">@T["All fields are required. Fill them from the original documents."]</p>
+
+                <fieldset>
+                    <legend>1. @T["Student"]</legend>
+                    <div class="row g-3">
+                        <div class="col-sm-4"><label class="form-label" for="SatsId">@T["SATS ID"]</label><input class="form-control" asp-for="SatsId" inputmode="numeric" autocomplete="off" /></div>
+                        <div class="col-sm-4"><label class="form-label" for="DateOfBirth">@T["Date of birth"]</label><input class="form-control" asp-for="DateOfBirth" type="date" /></div>
+                        <div class="col-sm-4"><label class="form-label" for="AdmittedOn">@T["Date of admission"]</label><input class="form-control" asp-for="AdmittedOn" type="date" /></div>
                     </div>
-                    <div class="col-sm-6">
-                        <label class="form-label" for="AdmittedOn">@T["Date of admission"]</label>
-                        <input class="form-control" asp-for="AdmittedOn" type="date" required />
-                    </div>
-                    <div class="col-sm-6">
-                        <label class="form-label" for="Mobile">@T["Parent's mobile number"]</label>
-                        <input class="form-control" asp-for="Mobile" inputmode="tel" required />
-                    </div>
-                </div>
-                <fieldset class="mt-3">
-                    <legend class="h6">@T["Certificates checked"]</legend>
-                    @if (seat.Category != "GM")
-                    {
-                        <div class="form-check"><input class="form-check-input" asp-for="Caste" /><label class="form-check-label" for="Caste">@T["Caste certificate"] (@seat.ReportCategory)</label></div>
-                    }
-                    <div class="form-check"><input class="form-check-input" asp-for="Income" /><label class="form-check-label" for="Income">@T["Income certificate"]</label></div>
-                    @if (special)
-                    {
-                        <div class="form-check"><input class="form-check-input" asp-for="Special" /><label class="form-check-label" for="Special">@T.F("Special category {0} certificate", seat.Group)@(a.SubGroup is null ? "" : $" ({T.SubGroupName(a.SubGroup)})")</label></div>
-                    }
                 </fieldset>
-                <button class="btn btn-success mt-3">@T["Save admission"]</button>
+
+                <fieldset>
+                    <legend>2. @T["Parents and guardian"]</legend>
+                    <div class="row g-3">
+                        <div class="col-sm-6"><label class="form-label" for="FatherName">@T["Father's name"]</label><input class="form-control" asp-for="FatherName" maxlength="150" /></div>
+                        <div class="col-sm-6"><label class="form-label" for="MotherName">@T["Mother's name"]</label><input class="form-control" asp-for="MotherName" maxlength="150" /></div>
+                        <div class="col-sm-6"><label class="form-label" for="Mobile">@T["Parent's mobile number"] <span class="small text-muted">(@T["the OTP goes here"])</span></label><input class="form-control" asp-for="Mobile" inputmode="tel" autocomplete="off" /></div>
+                        <div class="col-sm-6"></div>
+                        <div class="col-sm-6"><label class="form-label" for="GuardianName">@T["Guardian's name"]</label><input class="form-control" asp-for="GuardianName" maxlength="150" /></div>
+                        <div class="col-sm-6"><label class="form-label" for="GuardianMobile">@T["Guardian's mobile number"]</label><input class="form-control" asp-for="GuardianMobile" inputmode="tel" autocomplete="off" /></div>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>3. @T["Address"]</legend>
+                    <div class="row g-3">
+                        <div class="col-12"><label class="form-label" for="AddressLine">@T["House / street"]</label><input class="form-control" asp-for="AddressLine" maxlength="200" /></div>
+                        <div class="col-sm-6"><label class="form-label" for="Village">@T["Village / town"]</label><input class="form-control" asp-for="Village" maxlength="100" /></div>
+                        <div class="col-sm-6"><label class="form-label" for="Taluk">@T["Taluk"]</label><input class="form-control" asp-for="Taluk" maxlength="60" /></div>
+                        <div class="col-sm-6"><label class="form-label" for="AddressDistrict">@T["District"]</label><input class="form-control" asp-for="AddressDistrict" maxlength="60" /></div>
+                        <div class="col-sm-6"><label class="form-label" for="Pin">@T["PIN code"]</label><input class="form-control" asp-for="Pin" inputmode="numeric" maxlength="6" /></div>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>4. @T["Certificates checked"]</legend>
+                    <div class="row g-3">
+                        @if (!gm)
+                        {
+                            <div class="col-sm-6 d-flex align-items-end"><div class="form-check"><input class="form-check-input" asp-for="Caste" /><label class="form-check-label" for="Caste">@T["Caste certificate"] (@seat.ReportCategory)</label></div></div>
+                            <div class="col-sm-6"><label class="form-label" for="CasteNo">@T["Caste certificate (RD) no."]</label><input class="form-control" asp-for="CasteNo" maxlength="40" /></div>
+                        }
+                        <div class="col-sm-6 d-flex align-items-end"><div class="form-check"><input class="form-check-input" asp-for="Income" /><label class="form-check-label" for="Income">@T["Income certificate"]</label></div></div>
+                        <div class="col-sm-6"><label class="form-label" for="IncomeNo">@T["Income certificate no."]</label><input class="form-control" asp-for="IncomeNo" maxlength="40" /></div>
+                        <div class="col-sm-6"><label class="form-label" for="AnnualIncome">@T["Annual family income (₹)"]</label><input class="form-control" asp-for="AnnualIncome" type="number" min="0" step="1" /></div>
+                        @if (special)
+                        {
+                            <div class="col-12"><div class="form-check"><input class="form-check-input" asp-for="Special" /><label class="form-check-label" for="Special">@T.F("Special category {0} certificate", seat.Group)@(a.SubGroup is null ? "" : $" ({T.SubGroupName(a.SubGroup)})")</label></div></div>
+                        }
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>5. @T["Photo"]</legend>
+                    @if (hasPhoto)
+                    {
+                        <p class="small mb-2">✔ @T["Photo uploaded."] @T["Choose a new one only to replace it."]</p>
+                    }
+                    <input class="form-control" type="file" name="Photo" accept="image/jpeg,image/png" capture="user" />
+                    <div class="form-text">@T["JPG or PNG, up to 500 KB. On a phone you can take the photo with the camera."]</div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>6. @T["Declaration"]</legend>
+                    <div class="form-check declaration">
+                        <input class="form-check-input" asp-for="Declaration" />
+                        <label class="form-check-label" for="Declaration">@T["I certify that all the original documents of this student have been verified by me and found correct."]</label>
+                    </div>
+                </fieldset>
+
+                @if (Model.Scope.IsHeadOffice)
+                {
+                    <div class="save-bar">
+                        <button class="btn btn-success" asp-page-handler="Admit">@T["Save admission (head office)"]</button>
+                        <span class="small text-muted">@T["Head office does not need an OTP."]</span>
+                    </div>
+                }
+                else
+                {
+                    <fieldset class="otp-box">
+                        <legend>7. @T["Confirm with the parent's OTP"]</legend>
+                        <p class="small mb-2">@T["Check all the details, then send the OTP. The parent tells you the 6-digit code they receive."]</p>
+                        <button class="btn btn-primary" asp-page-handler="SendOtp">@(Model.HasLiveCode ? T["Send a new OTP"] : T["Send OTP to parent"])</button>
+                        @if (Model.HasLiveCode)
+                        {
+                            <div class="row g-2 mt-2 align-items-end">
+                                <div class="col-sm-4"><label class="form-label" for="Otp">@T["OTP"]</label><input class="form-control otp-input" asp-for="Otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" /></div>
+                                <div class="col-sm-8 d-flex flex-wrap gap-2">
+                                    <button class="btn btn-success" asp-page-handler="Admit">@T["Confirm admission"]</button>
+                                    <button class="btn btn-outline-success" asp-page-handler="Admit" name="Next" value="true">@T["Confirm and open next student"]</button>
+                                </div>
+                            </div>
+                        }
+                        <details class="mt-3" open="@(Model.OpenRequest?.Status == OtpRequestStatus.Open ? "open" : null)">
+                            <summary class="small">@T["The OTP did not arrive or does not work?"]</summary>
+                            @if (Model.OpenRequest is { } req)
+                            {
+                                <p class="small mt-2 mb-2">@(req.Status == OtpRequestStatus.Open
+                                    ? T.F("Request sent to head office on {0:dd-MM-yyyy HH:mm}. Head office will give you a code by phone.", req.RequestedAt.ToLocalTime())
+                                    : T.F("Head office issued a code on {0:dd-MM-yyyy HH:mm}. Enter it in the OTP box.", req.IssuedAt?.ToLocalTime()))</p>
+                            }
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                <input class="form-control" asp-for="Note" maxlength="300" placeholder="@T["What went wrong (optional)"]" />
+                                <button class="btn btn-outline-secondary" asp-page-handler="RequestCode">@T["Request OTP from head office"]</button>
+                            </div>
+                        </details>
+                    </fieldset>
+                }
             </form>
 
             @if (a.Status == AllotmentStatus.Allotted || Model.Scope.IsHeadOffice)
@@ -93,20 +209,57 @@
                 </form>
             }
         }
+
+        @if (Model.CanUpload)
+        {
+            <div class="card card-body mb-4" id="documents">
+                <h3 class="h5">@T["Photo and documents"]</h3>
+                <p class="small text-muted">@T["PDF, JPG or PNG, up to 2 MB each (photo: JPG or PNG, up to 500 KB). Documents can be added any time this year."]</p>
+                <table class="table table-sm align-middle data-table mb-0">
+                    <tbody>
+                    @foreach (var k in Model.ExpectedFiles)
+                    {
+                        Model.Files.TryGetValue(k, out var f);
+                        <tr>
+                            <td data-label="@T["Document"]"><strong>@T.FileKind(k)</strong></td>
+                            <td data-label="@T["Status"]">
+                                @if (f is null) { <span class="status status-allotted">@T["Not uploaded"]</span> }
+                                else { <a href="@FileUrl(k)" target="_blank" rel="noopener">@f.FileName</a> <span class="small text-muted">(@(f.Size / 1024) KB, @f.UploadedAt.ToLocalTime().ToString("dd-MM-yyyy"))</span> }
+                            </td>
+                            <td data-label="">
+                                <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="upload-form">
+                                    <input type="hidden" name="code" value="@Model.Code" />
+                                    <input type="hidden" name="kind" value="@k" />
+                                    <input class="form-control form-control-sm" type="file" name="file" accept="@(k == FileKind.Photo ? "image/jpeg,image/png" : "application/pdf,image/jpeg,image/png")" required />
+                                    <button class="btn btn-sm btn-outline-primary">@(f is null ? T["Upload"] : T["Replace"])</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+
         @if (a.Status == AllotmentStatus.Admitted && (Model.Scope.IsSchool || Model.Scope.IsHeadOffice))
         {
+            <form method="post" asp-page-handler="FollowUp" class="card card-body mb-4">
+                <input type="hidden" name="code" value="@Model.Code" />
+                <h3 class="h5">@T["After admission"]</h3>
+                <div class="row g-3">
+                    <div class="col-sm-4"><label class="form-label" for="HostelJoinedOn">@T["Joined the hostel on"]</label><input class="form-control" asp-for="HostelJoinedOn" type="date" /></div>
+                    <div class="col-sm-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" asp-for="TcReceived" /><label class="form-check-label" for="TcReceived">@T["TC received from previous school"]</label></div></div>
+                    <div class="col-sm-4"><label class="form-label" for="TcNumber">@T["TC number"]</label><input class="form-control" asp-for="TcNumber" maxlength="40" /></div>
+                </div>
+                <button class="btn btn-outline-primary mt-3">@T["Save hostel and TC details"]</button>
+            </form>
+
             <form method="post" asp-page-handler="Left" class="card card-body mb-4">
                 <input type="hidden" name="code" value="@Model.Code" />
                 <h3 class="h5">@T["The student left the school"]</h3>
                 <div class="row g-3">
-                    <div class="col-sm-5">
-                        <label class="form-label" for="LeftOn">@T["Date left"]</label>
-                        <input class="form-control" asp-for="LeftOn" type="date" required />
-                    </div>
-                    <div class="col-sm-7">
-                        <label class="form-label" for="Reason">@T["Reason"]</label>
-                        <input class="form-control" asp-for="Reason" maxlength="300" required />
-                    </div>
+                    <div class="col-sm-5"><label class="form-label" for="LeftOn">@T["Date left"]</label><input class="form-control" asp-for="LeftOn" type="date" required /></div>
+                    <div class="col-sm-7"><label class="form-label" for="Reason">@T["Reason"]</label><input class="form-control" asp-for="Reason" maxlength="300" required /></div>
                 </div>
                 <button class="btn btn-outline-danger mt-3">@T["Record that the student left"]</button>
             </form>

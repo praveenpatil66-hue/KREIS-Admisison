@@ -1,0 +1,25 @@
+@{ var kannada = Text.IsKannada; }
+<!DOCTYPE html>
+<html lang="@(kannada ? "kn" : "en")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · @T["KREIS Class 6 Admissions"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="~/js/print.js" asp-append-version="true" defer></script>
+</head>
+<body class="print-page">
+<div class="print-toolbar no-print">
+    <a class="btn btn-sm btn-outline-secondary" href="@(ViewData["Back"] ?? "/School")">← @T["Back"]</a>
+    <button type="button" class="btn btn-sm btn-primary" data-print>@T["Print"]</button>
+    @if (ViewData["Excel"] is string excel)
+    {
+        <a class="btn btn-sm btn-outline-success" href="@excel">@T["Download Excel"]</a>
+    }
+</div>
+<main class="print-sheet">
+    @RenderBody()
+</main>
+</body>
+</html>

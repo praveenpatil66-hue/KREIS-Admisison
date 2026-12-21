@@ -79,3 +79,68 @@ body {
     .site-header, footer, form, .btn, .filter-tabs, .sub-nav { display: none !important; }
     body { background: #fff; }
 }
+
+/* Student page */
+.student-photo { width: 96px; height: 120px; object-fit: cover; border: 1px solid #c8d0dc; border-radius: 4px; background: var(--muted-bg); flex: none; }
+.student-photo-missing { display: flex; align-items: center; justify-content: center; font-size: .75rem; color: #5a6475; text-align: center; }
+.admit-form fieldset { border-top: 1px solid #dde2ea; padding-top: .75rem; margin-top: 1rem; }
+.admit-form legend { font-size: 1rem; font-weight: 600; color: var(--kreis-blue); }
+.declaration { background: var(--wait-bg); padding: .6rem .6rem .6rem 2rem; border-radius: 4px; }
+.otp-box { background: var(--muted-bg); padding: .75rem; border-radius: 6px; }
+.otp-input { font-size: 1.4rem; letter-spacing: .3em; text-align: center; }
+.save-bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1rem; }
+.upload-form { display: flex; gap: .4rem; align-items: center; }
+.flag { display: inline-block; font-size: .72rem; padding: 0 .4rem; border-radius: 3px; background: var(--bad-bg); color: var(--bad); margin-left: .25rem; }
+.row-actions { white-space: nowrap; }
+.report-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; }
+.report-links a { text-decoration: none; color: inherit; }
+.report-links a:hover { border-color: var(--kreis-blue); }
+.report-links span { font-size: .85rem; color: #5a6475; margin-top: .25rem; }
+
+/* Phones: bigger touch targets, tables become stacked cards */
+@media (max-width: 700px) {
+    .btn, .form-control, .form-select { min-height: 2.75rem; }
+    .form-check-input { width: 1.4em; height: 1.4em; }
+    .sub-nav { margin-left: 0; width: 100%; }
+    .sub-nav a { flex: 1; text-align: center; }
+    .main-nav { width: 100%; }
+    .stack-table thead { display: none; }
+    .stack-table, .stack-table tbody, .stack-table tr, .stack-table td { display: block; width: 100%; }
+    .stack-table tr { border: 1px solid #dde2ea; border-radius: 6px; margin-bottom: .6rem; padding: .4rem .6rem; background: #fff; }
+    .stack-table td { border: 0; padding: .2rem 0; text-align: left !important; }
+    .stack-table td[data-label]:not([data-label=""])::before { content: attr(data-label); display: block; font-size: .72rem; color: #5a6475; font-weight: 600; }
+    .row-actions { display: flex !important; gap: .5rem; }
+    .row-actions .btn, .row-actions form { flex: 1; }
+    .row-actions form .btn { width: 100%; }
+    .upload-form { flex-direction: column; align-items: stretch; }
+    .admit-form .save-bar, .otp-box .btn { width: 100%; }
+}
+
+/* Print pages */
+.print-page { background: #fff; }
+.print-toolbar { display: flex; gap: .5rem; padding: .6rem 1rem; background: var(--muted-bg); border-bottom: 1px solid #dde2ea; }
+.print-sheet { max-width: 60rem; margin: 0 auto; padding: 1rem; }
+.sheet-head { text-align: center; border-bottom: 2px solid #1d2430; padding-bottom: .5rem; margin-bottom: .75rem; }
+.print-table { font-size: .82rem; }
+.print-table th { background: var(--muted-bg); }
+.sign-block { display: flex; justify-content: space-between; gap: 2rem; margin-top: 2.5rem; font-size: .85rem; text-align: center; }
+.sign-block > div { flex: 1; }
+.sign-line { border-bottom: 1px solid #1d2430; height: 2rem; margin-bottom: .2rem; }
+.sign-parent { justify-content: flex-start; margin-top: 1.5rem; }
+.sign-parent > div { flex: 0 0 33%; }
+.slip { page-break-after: always; break-after: page; padding-bottom: 1rem; }
+.slip:last-child { page-break-after: auto; break-after: auto; }
+.slip-top { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
+.slip-seat { border: 2px solid #1d2430; border-radius: 6px; padding: .5rem .9rem; }
+.slip-seat-no { font-size: 1.3rem; font-weight: 700; }
+.slip-photo { width: 110px; height: 140px; object-fit: cover; border: 1px solid #1d2430; }
+.slip-table { font-size: .85rem; }
+.slip-table th { width: 20%; background: var(--muted-bg); font-weight: 600; }
+.declaration-text { font-weight: 600; border: 1px solid #1d2430; padding: .5rem .75rem; margin-top: .75rem; }
+
+@media print {
+    .no-print, .print-toolbar { display: none !important; }
+    .print-sheet { max-width: none; padding: 0; }
+    @page { size: A4; margin: 12mm; }
+}
+.otp-code { font-size: 2.2rem; font-weight: 700; letter-spacing: .3em; font-variant-numeric: tabular-nums; }

@@ -1,0 +1,20 @@
+@page
+@model RegisterModel
+@{ ViewData["Title"] = T["Seat register"]; }
+<partial name="_SheetHead" model="Model" />
+<p class="small">@T.F("All {0} seats of the school in the seat matrix, with the student in each. As on {1:dd-MM-yyyy}.", Model.TotalSeats, Model.Today)</p>
+<table class="table table-sm table-bordered print-table">
+    <thead><tr><th>@T["Seat"]</th><th>@T["Tag"]</th><th>@T["Seat meaning"]</th><th>@T["Allotment no."]</th><th>@T["Student"]</th><th>@T["Status"]</th></tr></thead>
+    <tbody>
+    @foreach (var l in Model.Lines)
+    {
+        <tr>
+            <td>@l.Seat.MatrixNo</td><td><code>@l.Seat.Code</code></td>
+            <td>@T.SeatMeaning(l.Seat.Code)@if (l.Seat.OriginalCode is not null) {<div class="small">@Model.ConvertedNote(l.Seat)</div>}</td>
+            <td>@l.Holder?.AllotmentNo</td><td>@l.Holder?.StudentName</td>
+            <td>@(l.Holder is null ? T["Vacant"] : T.Status(l.Holder.Status))</td>
+        </tr>
+    }
+    </tbody>
+</table>
+<partial name="_Signature" />

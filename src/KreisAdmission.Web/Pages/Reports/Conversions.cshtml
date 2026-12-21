@@ -1,0 +1,43 @@
+@page
+@model ConversionsModel
+@{ ViewData["Title"] = T["Converted seats"]; }
+<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+    <div>
+        <div class="text-muted small">@T["Class 6 admissions"] · @Model.Year</div>
+        <h1 class="h3 mb-0">@T["Converted seats"]</h1>
+    </div>
+    <div class="ms-auto"><a class="btn btn-sm btn-outline-success" href="@Url.Page("/Reports/Conversions", "Excel", new { division = Model.Division, district = Model.District, school = Model.School })">@T["Download Excel"]</a></div>
+</div>
+<p class="text-muted">@T["Special (A–E) seats that were not filled and became regular seats, with the tag before and after."]</p>
+<form method="get" class="d-flex flex-wrap gap-2 mb-3">
+    <select class="form-select w-auto" name="division">
+        <option value="">@T["All divisions"]</option>
+        @foreach (var d in Model.Divisions) { <option value="@d" selected="@(d == Model.Division)">@d</option> }
+    </select>
+    <select class="form-select w-auto" name="district">
+        <option value="">@T["All districts"]</option>
+        @foreach (var d in Model.Districts) { <option value="@d" selected="@(d == Model.District)">@d</option> }
+    </select>
+    <input class="form-control w-auto" name="school" type="number" value="@Model.School" placeholder="@T["School code"]" />
+    <button class="btn btn-primary">@T["Show"]</button>
+</form>
+<p><strong>@T.F("{0} seats converted.", Model.Rows.Count)</strong>
+    @string.Join(" · ", Model.Rows.GroupBy(r => r.From.Group).OrderBy(g => g.Key).Select(g => $"{g.Key}: {g.Count()}"))</p>
+<table class="table table-sm align-middle data-table stack-table">
+    <thead><tr><th>@T["School"]</th><th>@T["Seat"]</th><th>@T["From"]</th><th></th><th>@T["To"]</th><th>@T["Converted on"]</th><th>@T["By"]</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Rows)
+    {
+        <tr>
+            <td data-label="@T["School"]">@r.SchoolCode @r.SchoolName<div class="small text-muted">@r.District</div></td>
+            <td data-label="@T["Seat"]">@r.SeatNo</td>
+            <td data-label="@T["From"]"><code>@r.From</code><div class="small text-muted">@T.SeatMeaning(r.From)</div></td>
+            <td>→</td>
+            <td data-label="@T["To"]"><code>@r.To</code><div class="small text-muted">@T.SeatMeaning(r.To)</div></td>
+            <td data-label="@T["Converted on"]">@r.ConvertedAt.ToLocalTime().ToString("dd-MM-yyyy")@if (r.AfterRound is { } n) {<div class="small text-muted">@T.F("after round {0}", n)</div>}</td>
+            <td data-label="@T["By"]">@r.ConvertedBy</td>
+        </tr>
+    }
+    @if (Model.Rows.Count == 0) { <tr><td colspan="7" class="text-muted">@T["No seats converted."]</td></tr> }
+    </tbody>
+</table>

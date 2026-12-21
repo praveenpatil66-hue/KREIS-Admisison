@@ -1,0 +1,56 @@
+@page
+@model OtpRequestsModel
+@{ ViewData["Title"] = T["OTP requests from schools"]; }
+<p><a href="/Admin">← @T["Administration"]</a></p>
+<h1 class="h3">@T["OTP requests from schools"]</h1>
+<p class="text-muted">@T["When the OTP SMS to a parent fails, the principal asks here. Check with the principal by phone, then issue a code. It works once, only for that student, for 24 hours."]</p>
+
+@if (Model.IssuedCode is not null && Model.IssuedFor?.Allotment is { } s)
+{
+    <div class="alert alert-success issued-code" role="status">
+        <div>@T.F("Code for {0} ({1}), school {2}:", s.StudentName, s.AllotmentNo, s.Seat!.SchoolCode)</div>
+        <div class="otp-code">@Model.IssuedCode</div>
+        <div class="small">@T["Read it out to the principal now. It is not shown again."]</div>
+    </div>
+}
+
+<h2 class="h5">@T["Waiting"] (@Model.Open.Count)</h2>
+<table class="table table-sm align-middle data-table stack-table">
+    <thead><tr><th>@T["Requested"]</th><th>@T["School"]</th><th>@T["Student"]</th><th>@T["Note"]</th><th>@T["Issue a code"]</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Open)
+    {
+        var a = r.Allotment!;
+        <tr>
+            <td data-label="@T["Requested"]">@r.RequestedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")<div class="small text-muted">@r.RequestedBy</div></td>
+            <td data-label="@T["School"]">@a.Seat!.SchoolCode @a.Seat.School!.Name<div class="small text-muted">@a.Seat.School.District</div></td>
+            <td data-label="@T["Student"]"><a href="/School/Student/@a.Id?code=@a.Seat.SchoolCode">@a.StudentName</a><div class="small text-muted">@a.AllotmentNo · @T["Parent's mobile number"]: @a.ParentMobile</div></td>
+            <td data-label="@T["Note"]">@r.Note</td>
+            <td>
+                <form method="post" asp-page-handler="Issue" class="d-flex flex-wrap gap-2">
+                    <input type="hidden" name="id" value="@r.Id" />
+                    <input class="form-control form-control-sm" name="reason" required maxlength="300" placeholder="@T["Reason (required)"]" />
+                    <button class="btn btn-sm btn-primary">@T["Issue code"]</button>
+                </form>
+            </td>
+        </tr>
+    }
+    @if (Model.Open.Count == 0) { <tr><td colspan="5" class="text-muted">@T["No requests waiting."]</td></tr> }
+    </tbody>
+</table>
+
+<h2 class="h5 mt-4">@T["Recently handled"]</h2>
+<table class="table table-sm data-table stack-table">
+    <thead><tr><th>@T["School"]</th><th>@T["Student"]</th><th>@T["Status"]</th><th>@T["By"]</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Recent)
+    {
+        <tr>
+            <td data-label="@T["School"]">@r.SchoolCode</td>
+            <td data-label="@T["Student"]">@r.Allotment!.StudentName (@r.Allotment.AllotmentNo)</td>
+            <td data-label="@T["Status"]">@(r.Status == OtpRequestStatus.Issued ? T["Code issued"] : T["Cancelled"]) @r.IssuedAt?.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
+            <td data-label="@T["By"]">@r.IssuedBy</td>
+        </tr>
+    }
+    </tbody>
+</table>

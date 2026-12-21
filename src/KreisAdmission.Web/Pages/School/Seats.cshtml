@@ -3,19 +3,19 @@
 @{ ViewData["Title"] = T["Seats"]; }
 <partial name="_SchoolHeader" model="Model" />
 <p class="text-muted">@T["Every class 6 seat of this school in the seat matrix, and who holds it now."]</p>
-<table class="table table-sm align-middle data-table">
+<table class="table table-sm align-middle data-table stack-table">
     <thead><tr><th>#</th><th>@T["Seat"]</th><th>@T["Category"]</th><th>@T["Gender"]</th><th>@T["Local"]</th><th>@T["Seat type"]</th><th>@T["Held by"]</th></tr></thead>
     <tbody>
     @foreach (var (s, h) in Model.Rows)
     {
         <tr>
-            <td>@s.MatrixNo</td>
-            <td><code>@s.Code</code></td>
-            <td>@s.ReportCategory</td>
-            <td>@T.Gender(s.Gender)</td>
-            <td>@T.Locality(s.Locality)</td>
-            <td>@T.Group(s.Group)@if (s.Group != s.OriginalGroup) {<span class="small text-muted"> (@T.F("was special {0}", s.OriginalGroup))</span>}</td>
-            <td>
+            <td data-label="#">@s.MatrixNo</td>
+            <td data-label="@T["Seat"]"><code>@s.Code</code></td>
+            <td data-label="@T["Category"]">@s.ReportCategory</td>
+            <td data-label="@T["Gender"]">@T.SeatGender(s.Gender)</td>
+            <td data-label="@T["Local"]">@T.Locality(s.Locality)</td>
+            <td data-label="@T["Seat type"]">@T.Group(s.Group)@if (s.OriginalCode is { } was) {<div class="small text-muted">@T.F("Converted from {0} ({1}) to {2} on {3:dd-MM-yyyy}", was, T.SeatMeaning(was), s.Code, s.ConvertedAt)</div>}</td>
+            <td data-label="@T["Held by"]">
                 @if (h is null) { <span class="status status-vacant">@T["Vacant"]</span> }
                 else { <span class="status status-@h.Status.ToString().ToLowerInvariant()">@T.Status(h.Status)</span> @h.StudentName }
             </td>

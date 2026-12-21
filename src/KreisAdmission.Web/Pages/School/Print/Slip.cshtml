@@ -1,0 +1,41 @@
+@page "{id:int?}"
+@model SlipModel
+@{ ViewData["Title"] = T["Admission slip"]; }
+@if (Model.Slips.Count == 0) { <p>@T["No students admitted yet."]</p> }
+@foreach (var l in Model.Slips)
+{
+    var a = l.Holder!;
+    var hasPhoto = a.Files.Any(f => f.Kind == FileKind.Photo);
+    <section class="slip">
+        <partial name="_SheetHead" model="Model" />
+        <div class="slip-top">
+            <div class="slip-seat">
+                <div class="slip-seat-no">@T.F("Seat {0} of {1}", l.Seat.MatrixNo, Model.TotalSeats)</div>
+                <div><code class="fs-5">@l.Seat.Code</code></div>
+                <div class="small">@T.SeatMeaning(l.Seat.Code)</div>
+                @if (l.Seat.OriginalCode is not null) { <div class="small">@Model.ConvertedNote(l.Seat)</div> }
+            </div>
+            @if (hasPhoto)
+            {
+                <img class="slip-photo" src="@Url.Page("/School/File", new { id = a.Id, kind = FileKind.Photo, code = Model.Code })" alt="@T["Photo"]" />
+            }
+            else { <div class="slip-photo student-photo-missing">@T["No photo"]</div> }
+        </div>
+        <table class="table table-sm table-bordered slip-table">
+            <tbody>
+                <tr><th>@T["Student"]</th><td>@a.StudentName (@T.Gender(a.Gender))</td><th>@T["Allotment no."]</th><td>@a.AllotmentNo</td></tr>
+                <tr><th>@T["SATS ID"]</th><td>@a.SatsId</td><th>@T["Date of birth"]</th><td>@a.DateOfBirth?.ToString("dd-MM-yyyy")</td></tr>
+                <tr><th>@T["Father's name"]</th><td>@a.FatherName</td><th>@T["Mother's name"]</th><td>@a.MotherName</td></tr>
+                <tr><th>@T["Parent's mobile number"]</th><td>@a.ParentMobile</td><th>@T["Guardian"]</th><td>@a.GuardianName · @a.GuardianMobile</td></tr>
+                <tr><th>@T["Address"]</th><td colspan="3">@a.AddressLine, @a.Village, @a.Taluk, @a.AddressDistrict – @a.Pin</td></tr>
+                <tr><th>@T["Caste certificate (RD) no."]</th><td>@(a.CasteCertificateNo ?? "–")</td><th>@T["Income certificate no."]</th><td>@a.IncomeCertificateNo (₹@a.AnnualIncome?.ToString("N0"))</td></tr>
+                <tr><th>@T["Round"]</th><td>@a.Round?.Name</td><th>@T["Admitted on"]</th><td>@a.AdmittedOn?.ToString("dd-MM-yyyy")</td></tr>
+                @if (a.SubGroup is not null) { <tr><th>@T["Special sub-category"]</th><td colspan="3">@T.SubGroupName(a.SubGroup)</td></tr> }
+                <tr><th>@T["Certificates checked"]</th><td colspan="3">@string.Join(", ", Model.Checked(a).Select(k => T.FileKind(k)))</td></tr>
+            </tbody>
+        </table>
+        <p class="declaration-text">@T["I certify that all the original documents of this student have been verified by me and found correct."]</p>
+        <partial name="_Signature" />
+        <div class="sign-block sign-parent"><div><div class="sign-line"></div>@T["Signature of the parent / guardian"]</div></div>
+    </section>
+}

@@ -39,6 +39,9 @@ public class LoginModel(SignInManager<AppUser> signIn, UserManager<AppUser> user
         }
         db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = user.UserName!, Action = "SignedIn", Entity = "User", EntityId = user.UserName, SchoolCode = user.SchoolCode });
         await db.SaveChangesAsync();
+        // Schools work in Kannada unless they have chosen a language before on this computer.
+        if (user.Role == Roles.School && !Request.Cookies.ContainsKey(CookieRequestCultureProvider.DefaultCookieName))
+            LanguageModel.SetCulture(Response, "kn-IN");
         if (user.MustChangePassword) return RedirectToPage("/Account/ChangePassword");
         return LocalRedirect(Url.IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/");
     }
@@ -94,12 +97,14 @@ public class LanguageModel : AppPage
 {
     public IActionResult OnPost(string lang, string? returnUrl)
     {
-        var culture = lang == "kn" ? "kn-IN" : "en-IN";
-        Response.Cookies.Append(CookieRequestCultureProvider.DefaultCookieName,
-            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
-            new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true, SameSite = SameSiteMode.Lax, HttpOnly = true });
+        SetCulture(Response, lang == "kn" ? "kn-IN" : "en-IN");
         return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : "/");
     }
+
+    public static void SetCulture(HttpResponse response, string culture) =>
+        response.Cookies.Append(CookieRequestCultureProvider.DefaultCookieName,
+            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
+            new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true, SameSite = SameSiteMode.Lax, HttpOnly = true });
 }
 
 public class DeniedModel : AppPage

@@ -1,0 +1,20 @@
+@page
+@model ListModel
+@{ ViewData["Title"] = T["Admitted students"]; }
+<partial name="_SheetHead" model="Model" />
+<p class="small">@T.F("Admitted {0} of {1} seats. Printed on {2:dd-MM-yyyy}.", Model.Admitted, Model.TotalSeats, Model.Today)</p>
+<table class="table table-sm table-bordered print-table">
+    <thead><tr><th>@T["Seat"]</th><th>@T["Tag"]</th><th>@T["Allotment no."]</th><th>@T["Student"]</th><th>@T["SATS ID"]</th><th>@T["Date of birth"]</th><th>@T["Father's name"]</th><th>@T["Parent's mobile number"]</th><th>@T["Admitted on"]</th></tr></thead>
+    <tbody>
+    @foreach (var l in Model.Students)
+    {
+        var a = l.Holder!;
+        <tr>
+            <td>@l.Seat.MatrixNo</td><td><code>@l.Seat.Code</code></td><td>@a.AllotmentNo</td><td>@a.StudentName (@T.Gender(a.Gender))</td>
+            <td>@a.SatsId</td><td>@a.DateOfBirth?.ToString("dd-MM-yyyy")</td><td>@a.FatherName</td><td>@a.ParentMobile</td><td>@a.AdmittedOn?.ToString("dd-MM-yyyy")</td>
+        </tr>
+    }
+    @if (Model.Students.Count == 0) { <tr><td colspan="9">@T["No students admitted yet."]</td></tr> }
+    </tbody>
+</table>
+<partial name="_Signature" />

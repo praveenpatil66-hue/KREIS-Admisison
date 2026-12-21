@@ -91,6 +91,11 @@ public class SchoolModel(AdmissionDb db, CurrentUser me, YearSetting years, Repo
     public Tally Total { get; private set; } = new();
     public List<Allotment> Students { get; private set; } = [];
     public List<AppUser> Logins { get; private set; } = [];
+    public int DocumentsMissing { get; private set; }
+
+    /// <summary>Photo and documents this student should have but the school has not uploaded.</summary>
+    public IEnumerable<FileKind> Missing(Allotment a) =>
+        StudentFiles.ExpectedDocuments(a.Seat!).Prepend(FileKind.Photo).Where(k => a.Files.All(f => f.Kind != k));
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -101,10 +106,11 @@ public class SchoolModel(AdmissionDb db, CurrentUser me, YearSetting years, Repo
         School = school;
         var facts = (await reports.FactsAsync(Year, Scope)).Where(f => f.SchoolCode == Code).ToList();
         Total = ReportService.Total(facts, await reports.ClosedRoundIdsAsync(Year));
-        Students = await db.Allotments.Include(a => a.Seat).Include(a => a.Round)
+        Students = await db.Allotments.Include(a => a.Seat).Include(a => a.Round).Include(a => a.Files)
             .Where(a => a.Year == Year && a.Seat!.SchoolCode == Code)
             .OrderBy(a => a.Status).ThenBy(a => a.StudentName).ToListAsync();
         Logins = await db.Users.Where(u => u.SchoolCode == Code).ToListAsync();
+        DocumentsMissing = Students.Where(a => a.Status == AllotmentStatus.Admitted).Sum(a => Missing(a).Count());
         db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = Scope.UserName, Action = "ViewedStudents", Entity = "School", EntityId = Code.ToString(), SchoolCode = Code });
         await db.SaveChangesAsync();
         return Page();

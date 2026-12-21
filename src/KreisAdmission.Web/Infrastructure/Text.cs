@@ -49,4 +49,21 @@ public sealed class Text
 
     public string Gender(char g) => g == 'F' ? this["Girl"] : this["Boy"];
     public string Locality(char l) => l == 'L' ? this["Local"] : this["Non-local"];
+
+    /// <summary>Boys' or girls' seat.</summary>
+    public string SeatGender(char g) => g == 'F' ? this["Girls"] : this["Boys"];
+
+    /// <summary>What a seat tag means, e.g. 2AFCL → "2A · Girls · Special C · Local".</summary>
+    public string SeatMeaning(SeatCode c) => $"{c.ReportCategory} · {SeatGender(c.Gender)} · {Group(c.Group)} · {Locality(c.Locality)}";
+
+    public string FileKind(FileKind k) => this[k switch
+    {
+        Core.Domain.FileKind.Photo => "Photo",
+        Core.Domain.FileKind.CasteCertificate => "Caste certificate",
+        Core.Domain.FileKind.IncomeCertificate => "Income certificate",
+        Core.Domain.FileKind.SpecialCertificate => "Special category certificate",
+        Core.Domain.FileKind.TransferCertificate => "Transfer certificate (TC)",
+        Core.Domain.FileKind.BirthCertificate => "Birth certificate",
+        _ => k.ToString(),
+    }];
 }

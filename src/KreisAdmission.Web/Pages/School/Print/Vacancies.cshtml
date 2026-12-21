@@ -1,0 +1,27 @@
+@page
+@model VacanciesModel
+@{ ViewData["Title"] = T["Vacancy statement"]; }
+<partial name="_SheetHead" model="Model" />
+<p class="small">@T.F("Seats {0} · admitted {1} · waiting {2} · vacant {3}. As on {4:dd-MM-yyyy}.", Model.TotalSeats, Model.Admitted, Model.Lines.Count(l => l.State == SeatState.Allotted), Model.Vacant.Count, Model.Today)</p>
+<h2 class="h6">@T["Seats not filled, by kind"]</h2>
+<table class="table table-sm table-bordered print-table">
+    <thead><tr><th>@T["Category"]</th><th>@T["Gender"]</th><th>@T["Local"]</th><th>@T["Seat type"]</th><th class="num">@T["Seats"]</th><th class="num">@T["Admitted"]</th><th class="num">@T["Waiting"]</th><th class="num">@T["Vacant"]</th></tr></thead>
+    <tbody>
+    @foreach (var k in Model.Kinds)
+    {
+        <tr><td>@k.Category</td><td>@T.SeatGender(k.Gender)</td><td>@T.Locality(k.Locality)</td><td>@T.Group(k.Group)</td><td class="num">@k.Seats</td><td class="num">@k.Admitted</td><td class="num">@k.Allotted</td><td class="num fw-bold">@k.Vacant</td></tr>
+    }
+    @if (Model.Kinds.Count == 0) { <tr><td colspan="8">@T["All seats are filled."]</td></tr> }
+    </tbody>
+</table>
+<h2 class="h6">@T["Vacant seats"]</h2>
+<table class="table table-sm table-bordered print-table">
+    <thead><tr><th>@T["Seat"]</th><th>@T["Tag"]</th><th>@T["Seat meaning"]</th><th>@T["Converted"]</th></tr></thead>
+    <tbody>
+    @foreach (var l in Model.Vacant)
+    {
+        <tr><td>@l.Seat.MatrixNo</td><td><code>@l.Seat.Code</code></td><td>@T.SeatMeaning(l.Seat.Code)</td><td class="small">@Model.ConvertedNote(l.Seat)</td></tr>
+    }
+    </tbody>
+</table>
+<partial name="_Signature" />
