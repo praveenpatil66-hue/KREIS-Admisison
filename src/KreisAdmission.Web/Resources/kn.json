@@ -759,5 +759,7 @@
   "SMS to parent: seat allotted": "ಪೋಷಕರಿಗೆ SMS: ಸೀಟು ಹಂಚಿಕೆಯಾಗಿದೆ",
   "SMS to parent: admission confirmed": "ಪೋಷಕರಿಗೆ SMS: ಪ್ರವೇಶ ದೃಢಪಟ್ಟಿದೆ",
   "SMS to parent: school recorded 'did not join'": "ಪೋಷಕರಿಗೆ SMS: ಶಾಲೆ 'ಸೇರಲಿಲ್ಲ' ಎಂದು ದಾಖಲಿಸಿದೆ",
-  "Written to the log (no SMS provider)": "ದಾಖಲೆಯಲ್ಲಿ ಬರೆಯಲಾಗಿದೆ (SMS ಸೇವಾದಾರ ಇಲ್ಲ)"
+  "Written to the log (no SMS provider)": "ದಾಖಲೆಯಲ್ಲಿ ಬರೆಯಲಾಗಿದೆ (SMS ಸೇವಾದಾರ ಇಲ್ಲ)",
+  "Download the blank Excel format": "ಖಾಲಿ Excel ನಮೂನೆ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+  "It has the exact columns, made-up example rows, drop-down lists and a sheet on how to fill it.": "ಇದರಲ್ಲಿ ಸರಿಯಾದ ಕಾಲಂಗಳು, ಕಾಲ್ಪನಿಕ ಉದಾಹರಣೆ ಸಾಲುಗಳು, ಆಯ್ಕೆ ಪಟ್ಟಿಗಳು ಮತ್ತು ಭರ್ತಿ ಮಾಡುವ ವಿಧಾನದ ಹಾಳೆ ಇದೆ."
 }

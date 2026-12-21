@@ -9,6 +9,7 @@
     <li>@T["To add new schools, upload a workbook with just those schools in the same format."]</li>
 </ul>
 <partial name="_ImportErrors" model="(Model.Checked, Model.Errors)" />
+<p class="small"><a href="/formats/1-seat-matrix-format.xlsx" download>@T["Download the blank Excel format"]</a> · @T["It has the exact columns, made-up example rows, drop-down lists and a sheet on how to fill it."]</p>
 <form method="post" enctype="multipart/form-data" class="card card-body narrow-form">
     <label class="form-label" for="file">@T["Seat matrix file"]</label>
     <input class="form-control mb-3" type="file" id="file" name="file" accept=".xlsx" required />

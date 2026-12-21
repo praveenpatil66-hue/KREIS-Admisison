@@ -56,6 +56,7 @@
 <p class="small text-muted">@T["Upload the register of special-category applications collected by the district committees (.xlsx or .csv). Upload it again with corrections at any time: applications already loaded are updated, new ones are added. Everything is checked before anything is saved."]
     <br />@T["Columns needed: APPLICATION NO, RECEIVED ON (date and time), STUDENT NAME, GENDER, CATEGORY, SPECIAL CATEGORY (one or more of A1–E1, separated by commas), DISTRICT, TALUK, DOCUMENTS VERIFIED (YES/NO), and OPTION 1, OPTION 2, ... (schools in the child's own district). Optional: KEA APPLICATION NO (if the child wrote the exam), DATE OF BIRTH, PARENT MOBILE."]</p>
 <partial name="../Admin/_ImportErrors" model="(Model.Checked, Model.Errors)" />
+<p class="small"><a href="/formats/3-special-register-format.xlsx" download>@T["Download the blank Excel format"]</a> · @T["It has the exact columns, made-up example rows, drop-down lists and a sheet on how to fill it."]</p>
 <form method="post" asp-page="/Admin/Special" enctype="multipart/form-data" class="card card-body narrow-form">
     <label class="form-label" for="file">@T["Special-category register"]</label>
     <input class="form-control mb-3" type="file" id="file" name="file" accept=".xlsx,.csv" required />
