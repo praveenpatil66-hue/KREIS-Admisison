@@ -17,3 +17,6 @@ appsettings.Production.json
 
 # Runtime data (keys, local database)
 App_Data/
+
+# Blank download formats (made-up example rows only) are allowed.
+!src/KreisAdmission.Web/wwwroot/formats/*.xlsx
