@@ -140,6 +140,69 @@ public sealed class WebTests : IClassFixture<WebTests.Site>
     }
 
     [Fact]
+    public async Task Head_office_allots_from_the_KEA_list_and_the_student_appears_in_the_principals_login()
+    {
+        await SeedSchoolsAsync(); // the shared seed adds round 1; this test's round comes after it
+        using (var scope = site.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AdmissionDb>();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var year = await scope.ServiceProvider.GetRequiredService<KreisAdmission.Web.Infrastructure.YearSetting>().GetAsync();
+            db.Schools.Add(new School { Code = 905, Name = "TEST SCHOOL 905", District = "DHARWAD", Division = "Belagavi", Taluk = "KALAGHATAGI", Type = "CO-EDU" });
+            db.Seats.Add(new Seat { Year = year, SchoolCode = 905, MatrixNo = 1, Category = "2B", Gender = 'F', Locality = 'L' });
+            await db.SaveChangesAsync();
+            await users.CreateAsync(new AppUser { UserName = "s905", Role = Roles.School, SchoolCode = 905, MustChangePassword = false }, "SchoolPass2027");
+            await users.CreateAsync(new AppUser { UserName = "hoallot", Role = Roles.HeadOffice, MustChangePassword = false }, "HeadOffice2027x");
+        }
+        var ho = Client();
+        await SignInAsync(ho, "hoallot", "HeadOffice2027x");
+
+        var kea = await ho.GetStringAsync("/Admin/Kea");
+        var csv = "APPLICATION NO,RANK,STUDENT NAME,GENDER,CATEGORY,DISTRICT,TALUK,PARENT MOBILE,OPTION 1\n" +
+                  "WEB-1,1,KAVYA TEST,F,2B,DHARWAD,KALAGHATAGI,9845012345,905\n" +
+                  "WEB-2,2,LATA TEST,F,2B,DHARWAD,KALAGHATAGI,9845012346,905\n";
+        var form = new MultipartFormDataContent
+        {
+            { new StringContent(Token(kea, "/Admin/Kea")), "__RequestVerificationToken" },
+            { new StringContent("save"), "action" },
+            { new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(csv)), "file", "kea.csv" },
+        };
+        var r = await ho.PostAsync("/Admin/Kea", form);
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+
+        var rounds = await ho.GetStringAsync("/Admin/Rounds");
+        r = await ho.PostAsync("/Admin/Rounds?handler=Preview", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = Token(rounds, "/Admin/Rounds?handler=Preview"),
+        }));
+        var preview = await r.Content.ReadAsStringAsync();
+        Assert.Contains("KAVYA TEST", preview);
+        Assert.Contains("LATA TEST", preview);  // shown with no seat and the reason
+        var fingerprint = Regex.Match(preview, "name=\"fingerprint\" value=\"([^\"]+)\"").Groups[1].Value;
+        var today = DateTime.Today;
+        r = await ho.PostAsync("/Admin/Rounds?handler=Confirm", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = Token(preview, "/Admin/Rounds?handler=Confirm"), ["fingerprint"] = fingerprint,
+            ["OpensOn"] = today.ToString("yyyy-MM-dd"), ["ClosesOn"] = today.AddDays(7).ToString("yyyy-MM-dd"),
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+
+        var school = Client();
+        await SignInAsync(school, "s905", "SchoolPass2027");
+        var list = await school.GetStringAsync("/School");
+        Assert.Contains("KAVYA TEST", list);
+        Assert.DoesNotContain("LATA TEST", list);
+        var id = Regex.Match(list, "/School/Student/(\\d+)").Groups[1].Value;
+        var page = WebUtility.HtmlDecode(await school.GetStringAsync($"/School/Student/{id}"));
+        Assert.Contains("ಕೆಇಎ ರ‍್ಯಾಂಕ್", page);              // KEA rank, in Kannada for schools
+        Assert.Contains("1 ಆಯ್ಕೆಗಳಲ್ಲಿ 1ನೇ ಆಯ್ಕೆ", page);       // option 1 of 1
+
+        var results = await ho.GetStringAsync("/Admin/Kea?handler=Export");
+        Assert.Contains("WEB-2", results);
+        Assert.Contains("NO SEAT", results);
+    }
+
+    [Fact]
     public async Task School_login_opens_in_Kannada()
     {
         await SeedSchoolsAsync();

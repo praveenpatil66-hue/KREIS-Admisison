@@ -67,7 +67,27 @@ to see the school (section 3). **Back to division** returns to your division.
 - **Converted seats**: special seats that were not filled and became regular seats, showing each
   seat's tag before and after, the date and who converted it. Download as Excel.
 
-## 6. What to do each week of a round
+## 6. District allotment rounds (district officers)
+
+After head office runs the state rounds, it **hands over to districts**. From then on, **Allotment**
+in the menu lets you allot the students **living in your district** who still have no seat, plus
+admitted students whose parent asked for a higher option.
+
+1. Click **Make a preview**. Nothing is saved yet. The preview shows how many students get a
+   seat, who gets none and why, and the best-ranked students one by one. **Download the full
+   preview** gives every student in Excel.
+2. Each student gets a school only from their own list and only in your district, in KEA rank
+   order, with the same seat rules as the state rounds. You cannot change who gets which seat.
+3. Tick **Also include students who did not report or declined** only if you want to give them
+   another chance.
+4. Set the schools' last date and click **Confirm**. The students appear at once in the
+   principals' logins. If seats changed after your preview (a school admitted someone, for
+   example), the website asks you to make a fresh preview.
+
+Run a new round whenever seats have come free, for example after a round's last date when some
+students did not report.
+
+## 7. What to do each week of a round
 
 1. Open the Dashboard and look at **Schools to call first**.
 2. Call red (late) schools first: ask the principal to record every allotted student, admitted or
@@ -75,7 +95,7 @@ to see the school (section 3). **Back to division** returns to your division.
 3. Then call schools with many students not yet recorded, especially when only a few days are left.
 4. Remind schools with **without documents** to upload the photo and certificates.
 
-## 7. Please remember
+## 8. Please remember
 
 - Student details are confidential. Do not share screenshots or downloaded files outside KREIS.
 - Sign out when you finish, especially on a shared computer.

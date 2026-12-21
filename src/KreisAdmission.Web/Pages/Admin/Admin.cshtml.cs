@@ -1,4 +1,5 @@
 using System.Text;
+using KreisAdmission.Core.Allotting;
 using KreisAdmission.Core.Data;
 using KreisAdmission.Core.Domain;
 using KreisAdmission.Core.Import;
@@ -97,13 +98,14 @@ public class SeatMatrixModel(AdmissionDb db, YearSetting years, CurrentUser me) 
     }
 }
 
-public class RoundsModel(AdmissionDb db, YearSetting years, CurrentUser me, TimeProvider clock) : AppPage
+public class RoundsModel(AdmissionDb db, YearSetting years, CurrentUser me, TimeProvider clock, AllotmentRunner runner, Text t) : AppPage
 {
     public string Year { get; private set; } = "";
     public List<(Round Round, int Students, int Admitted, int Waiting)> List { get; private set; } = [];
-    public List<ImportError> Errors { get; private set; } = [];
-    public string? Checked { get; private set; }
     public DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+    public bool HandedOver { get; private set; }
+    public int KeaStudents { get; private set; }
+    public RunPreview? Preview { get; private set; }
 
     [BindProperty] public string? RoundName { get; set; }
     [BindProperty] public DateOnly? OpensOn { get; set; }
@@ -119,36 +121,52 @@ public class RoundsModel(AdmissionDb db, YearSetting years, CurrentUser me, Time
             counts.Where(c => c.RoundId == r.Id).Sum(c => c.N),
             counts.Where(c => c.RoundId == r.Id && c.Status == AllotmentStatus.Admitted).Sum(c => c.N),
             counts.Where(c => c.RoundId == r.Id && c.Status == AllotmentStatus.Allotted).Sum(c => c.N))).ToList();
+        HandedOver = await runner.HandedOverAsync(Year);
+        KeaStudents = await db.KeaStudents.CountAsync(k => k.Year == Year);
         OpensOn ??= Today;
         ClosesOn ??= Today.AddDays(7);
     }
 
     public async Task OnGetAsync() => await LoadAsync();
 
-    public async Task<IActionResult> OnPostImportAsync(IFormFile? file, string? action)
+    private RunRequest Run => new(Year, RoundKind.State);
+
+    public async Task<IActionResult> OnPostPreviewAsync()
     {
         await LoadAsync();
-        if (file is null || file.Length == 0) { ProblemNow("Choose the allotment file exported from the online allotment system (.xlsx or .csv)."); return Page(); }
-        if (OpensOn is null || ClosesOn is null || ClosesOn < OpensOn) { ProblemNow("Give an opening date and a closing date on or after it."); return Page(); }
-        AllotmentFile parsed;
-        await using (var s = file.OpenReadStream())
-        {
-            try { parsed = AllotmentImport.Read(s, file.FileName); }
-            catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
-            {
-                ProblemNow("The file could not be read. Use .xlsx or .csv."); return Page();
-            }
-        }
-        if (parsed.Rows.Count == 0 && parsed.Ok) parsed.Errors.Add(new(0, "The file has no students."));
-        // Check against the database even when the file has its own problems, so head office sees every problem in one go.
-        if (parsed.Rows.Count > 0) await AllotmentImport.CheckAgainstDbAsync(db, parsed, Year);
-        Errors = parsed.Errors;
-        Checked = $"{file.FileName}: {parsed.Rows.Count} students in {parsed.Rows.Select(r => r.SchoolCode).Distinct().Count()} schools.";
-        if (!parsed.Ok || action != "save") return Page();
+        try { Preview = await runner.PreviewAsync(Run, await me.ScopeAsync()); }
+        catch (AdmissionRuleException ex) { ProblemNow(t.Rule(ex)); }
+        return Page();
+    }
 
-        var round = await AllotmentImport.SaveAsync(db, parsed, Year, RoundName ?? "", OpensOn.Value, ClosesOn.Value,
-            (await me.ScopeAsync()).UserName, Path.GetFileName(file.FileName), clock.GetUtcNow().UtcDateTime);
-        Notice($"{round.Name} imported: {parsed.Rows.Count} students. Schools can record admissions until {round.ClosesOn:dd-MM-yyyy}.");
+    public async Task<IActionResult> OnPostConfirmAsync(string? fingerprint)
+    {
+        await LoadAsync();
+        if (OpensOn is null || ClosesOn is null) { ProblemNow(t["Give an opening date and a closing date on or after it."]); return Page(); }
+        try
+        {
+            var (round, result) = await runner.ConfirmAsync(Run, fingerprint ?? "", RoundName, OpensOn.Value, ClosesOn.Value, await me.ScopeAsync());
+            Notice(t.F("{0} confirmed: {1} students allotted. They are now in the schools' logins, who can admit them until {2}.",
+                round.Name, result.Allotted.Count, round.ClosesOn.ToString("dd-MM-yyyy")));
+            return RedirectToPage();
+        }
+        catch (AdmissionRuleException ex) { ProblemNow(t.Rule(ex)); return Page(); }
+    }
+
+    /// <summary>The preview as a spreadsheet, made again from the current seats.</summary>
+    public async Task<IActionResult> OnGetPreviewFileAsync()
+    {
+        Year = await years.GetAsync();
+        try { return PreviewCsv.File(await runner.PreviewAsync(Run, await me.ScopeAsync()), t, $"state-round-preview-{Year}-{Today:yyyy-MM-dd}.csv"); }
+        catch (AdmissionRuleException ex) { Problem(t.Rule(ex)); return RedirectToPage(); }
+    }
+
+    public async Task<IActionResult> OnPostHandOverAsync(bool sure)
+    {
+        Year = await years.GetAsync();
+        if (!sure) { Problem(t["Tick the box to confirm that the state rounds are over."]); return RedirectToPage(); }
+        await runner.HandOverAsync(Year, await me.ScopeAsync());
+        Notice(t["Handed over: district officers can now run district rounds."]);
         return RedirectToPage();
     }
 
@@ -164,22 +182,6 @@ public class RoundsModel(AdmissionDb db, YearSetting years, CurrentUser me, Time
         await db.SaveChangesAsync();
         Notice($"{r.Name} updated.");
         return RedirectToPage();
-    }
-
-    /// <summary>Vacant seats, to send back to the online allotment system for the next round.</summary>
-    public async Task<IActionResult> OnGetVacantAsync()
-    {
-        var year = await years.GetAsync();
-        var seats = await db.Seats.Include(s => s.School)
-            .Where(s => s.Year == year && !s.Allotments.Any(a => a.Status == AllotmentStatus.Allotted || a.Status == AllotmentStatus.Admitted))
-            .OrderBy(s => s.SchoolCode).ThenBy(s => s.MatrixNo).ToListAsync();
-        var sb = new StringBuilder(Csv.Line("SCHOOL CODE", "SCHOOL NAME", "DISTRICT", "DIVISION", "SEAT NO", "ALLOTTED CATEGORY", "STUDENT CATEGORY", "SC INTERNAL RESERVATION", "GENDER", "SEATS (SPL/ REGULAR)", "LOCAL/ NON LOCAL", "ORIGINAL GROUP") + "\n");
-        foreach (var s in seats)
-            sb.AppendLine(Csv.Line(s.SchoolCode, s.School!.Name, s.School.District, s.School.Division, s.MatrixNo, s.Code, s.Category, s.ScInternal, s.Gender,
-                s.Group == SeatCode.Regular ? "_REG_" : s.Group, s.Locality, s.OriginalGroup == SeatCode.Regular ? "_REG_" : s.OriginalGroup));
-        db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = (await me.ScopeAsync()).UserName, Action = "ExportedVacancies", Entity = "Seat", EntityId = year, Details = $"{seats.Count} vacant seats" });
-        await db.SaveChangesAsync();
-        return Csv.File(sb, $"vacant-seats-{year}-{Today:yyyy-MM-dd}.csv");
     }
 }
 

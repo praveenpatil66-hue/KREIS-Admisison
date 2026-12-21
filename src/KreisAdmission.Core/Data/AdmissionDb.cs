@@ -15,6 +15,7 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
     public DbSet<StudentFile> StudentFiles => Set<StudentFile>();
     public DbSet<AdmissionOtp> AdmissionOtps => Set<AdmissionOtp>();
     public DbSet<OtpRequest> OtpRequests => Set<OtpRequest>();
+    public DbSet<KeaStudent> KeaStudents => Set<KeaStudent>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -57,6 +58,8 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
             e.Property(r => r.Name).HasMaxLength(100);
             e.Property(r => r.ImportedBy).HasMaxLength(100);
             e.Property(r => r.SourceFile).HasMaxLength(260);
+            e.Property(r => r.Kind).HasConversion<int>();
+            e.Property(r => r.District).HasMaxLength(60);
             e.HasIndex(r => new { r.Year, r.Number }).IsUnique();
         });
 
@@ -85,11 +88,35 @@ public sealed class AdmissionDb(DbContextOptions<AdmissionDb> options) : Identit
             e.Property(a => a.IncomeCertificateNo).HasMaxLength(40);
             e.Property(a => a.ConfirmedBy).HasMaxLength(20);
             e.Property(a => a.TcNumber).HasMaxLength(40);
+            e.HasOne(a => a.KeaStudent).WithMany().HasForeignKey(a => a.KeaStudentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(a => a.KeaStudentId);
             e.HasOne(a => a.Round).WithMany().HasForeignKey(a => a.RoundId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(a => a.Seat).WithMany(s => s.Allotments).HasForeignKey(a => a.SeatId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(a => new { a.Year, a.AllotmentNo }).IsUnique();
             e.HasIndex(a => a.SatsId);
             e.HasIndex(a => a.Status);
+        });
+
+        b.Entity<KeaStudent>(e =>
+        {
+            e.Ignore(k => k.ReportCategory);
+            e.Ignore(k => k.SpecialGroup);
+            e.Ignore(k => k.OptionList);
+            e.Property(k => k.Year).HasMaxLength(9);
+            e.Property(k => k.ApplicationNo).HasMaxLength(30);
+            e.Property(k => k.Marks).HasPrecision(7, 2);
+            e.Property(k => k.Name).HasMaxLength(150);
+            e.Property(k => k.Category).HasMaxLength(2);
+            e.Property(k => k.ScInternal).HasMaxLength(1);
+            e.Property(k => k.SpecialClaim).HasMaxLength(3);
+            e.Property(k => k.District).HasMaxLength(60);
+            e.Property(k => k.Taluk).HasMaxLength(60);
+            e.Property(k => k.ParentMobile).HasMaxLength(15);
+            e.Property(k => k.Options).HasMaxLength(400);
+            e.Property(k => k.LastReason).HasMaxLength(40);
+            e.HasIndex(k => new { k.Year, k.ApplicationNo }).IsUnique();
+            e.HasIndex(k => new { k.Year, k.Rank }).IsUnique();
+            e.HasIndex(k => new { k.Year, k.District });
         });
 
         b.Entity<StudentFile>(e =>

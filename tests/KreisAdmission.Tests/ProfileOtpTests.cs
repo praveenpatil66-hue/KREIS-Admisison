@@ -112,10 +112,10 @@ public class StudentProfileTests
         using var t = new TestDb();
         await t.SeedAsync();
         // School 202 has 4 seats; the allotment import refuses a fifth student...
-        var file = KreisAdmission.Core.Import.AllotmentImport.Parse(TestDb.AllotmentSheet(
+        var file = AllotmentImport.Parse(TestDb.AllotmentSheet(
             ("B1", "A", "F", 202, "C1F_REG_L", null), ("B2", "B", "F", 202, "C1F_REG_L", null),
             ("B3", "C", "F", 202, "SCBFEL", "E1"), ("B4", "D", "F", 202, "3BFDN", "D1"), ("B5", "E", "F", 202, "C1F_REG_L", null)));
-        await KreisAdmission.Core.Import.AllotmentImport.CheckAgainstDbAsync(t.Db, file, TestDb.Year);
+        await AllotmentImport.CheckAgainstDbAsync(t.Db, file, TestDb.Year);
         Assert.Contains(file.Errors, e => e.Message.Contains("school 202 has 2 vacant C1F_REG_L seat(s) but 3 students"));
 
         // ...and a student who did not join cannot be admitted again once the seat went to someone else.

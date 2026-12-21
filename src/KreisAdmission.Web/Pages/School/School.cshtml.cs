@@ -89,7 +89,7 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, TimeP
     public IEnumerable<Allotment> Shown => Show switch
     {
         "admitted" => Students.Where(a => a.Status == AllotmentStatus.Admitted),
-        "other" => Students.Where(a => a.Status is AllotmentStatus.NotReported or AllotmentStatus.Declined or AllotmentStatus.Left),
+        "other" => Students.Where(a => a.Status is AllotmentStatus.NotReported or AllotmentStatus.Declined or AllotmentStatus.Left or AllotmentStatus.Upgraded),
         "all" => Students,
         _ => Students.Where(a => a.Status == AllotmentStatus.Allotted),
     };
@@ -143,6 +143,7 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
     [BindProperty] public string? IncomeNo { get; set; }
     [BindProperty] public long? AnnualIncome { get; set; }
     [BindProperty] public bool Declaration { get; set; }
+    [BindProperty] public bool WantsUpgrade { get; set; }
     [BindProperty] public string? Otp { get; set; }
     [BindProperty] public IFormFile? Photo { get; set; }
     [BindProperty] public string? Note { get; set; }
@@ -188,6 +189,7 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
         AddressLine = a.AddressLine; Village = a.Village; Taluk = a.Taluk; AddressDistrict = a.AddressDistrict ?? School.District; Pin = a.Pin;
         CasteNo = a.CasteCertificateNo; IncomeNo = a.IncomeCertificateNo; AnnualIncome = a.AnnualIncome;
         HostelJoinedOn = a.HostelJoinedOn; TcReceived = a.TcReceived; TcNumber = a.TcNumber;
+        WantsUpgrade = a.WantsUpgrade;
         LeftOn = Today;
         return Page();
     }
@@ -197,7 +199,7 @@ public class StudentModel(AdmissionDb db, CurrentUser me, YearSetting years, Adm
         DateOfBirth = DateOfBirth, FatherName = FatherName, MotherName = MotherName, GuardianName = GuardianName,
         GuardianMobile = GuardianMobile, AddressLine = AddressLine, Village = Village, Taluk = Taluk,
         AddressDistrict = AddressDistrict, Pin = Pin, CasteCertificateNo = CasteNo, IncomeCertificateNo = IncomeNo,
-        AnnualIncome = AnnualIncome, Declaration = Declaration, Otp = string.IsNullOrWhiteSpace(Otp) ? null : Otp,
+        AnnualIncome = AnnualIncome, Declaration = Declaration, WantsUpgrade = WantsUpgrade, Otp = string.IsNullOrWhiteSpace(Otp) ? null : Otp,
     };
 
     /// <summary>Saves a photo chosen in the admission form, if any.</summary>

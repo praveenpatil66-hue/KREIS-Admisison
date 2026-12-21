@@ -41,6 +41,8 @@ public sealed record AdmitDetails(
     public bool Declaration { get; init; }
     /// <summary>The OTP the parent received, or the code head office issued.</summary>
     public string? Otp { get; init; }
+    /// <summary>The parent wants the student considered for a higher option in later rounds.</summary>
+    public bool WantsUpgrade { get; init; }
 }
 
 public sealed record FollowUp(DateOnly? HostelJoinedOn, bool TcReceived, string? TcNumber);
@@ -110,6 +112,14 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
             var taken = await db.Allotments.AnyAsync(x => x.SeatId == a.SeatId && x.Id != a.Id &&
                 (x.Status == AllotmentStatus.Allotted || x.Status == AllotmentStatus.Admitted));
             if (taken) throw new AdmissionRuleException("This seat has been given to another student.");
+        }
+        if (a.KeaStudentId is { } kea)
+        {
+            var elsewhere = await db.Allotments.Where(x => x.KeaStudentId == kea && x.Id != a.Id &&
+                    (x.Status == AllotmentStatus.Allotted || x.Status == AllotmentStatus.Admitted))
+                .Select(x => (int?)x.Seat!.SchoolCode).FirstOrDefaultAsync();
+            if (elsewhere is not null)
+                throw new AdmissionRuleException("This student now has a seat in school {0} from a later round.", elsewhere);
         }
 
         var sats = (d.SatsId ?? "").Trim();
@@ -200,9 +210,11 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
         a.AnnualIncome = d.AnnualIncome;
         a.DeclarationConfirmed = true;
         a.ConfirmedBy = confirmedBy;
+        // Only a student who did not get their first option can ask for a higher one.
+        a.WantsUpgrade = d.WantsUpgrade && a.OptionNo is > 1;
         a.Reason = null;
         a.LeftOn = null;
-        await SaveChange(a, who, "Admitted", before, $" (confirmed by {confirmedBy})");
+        await SaveChange(a, who, "Admitted", before, $" (confirmed by {confirmedBy}){(a.WantsUpgrade ? ", wants a higher option" : "")}");
     }
 
     private static string Hash(string salt, int allotmentId, string code) =>
@@ -378,6 +390,8 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
         RequireOpenRound(a, who);
         if (a.Status == AllotmentStatus.Left)
             throw new AdmissionRuleException("This student was admitted and has left. Their record cannot be changed to 'did not join'.");
+        if (a.Status == AllotmentStatus.Upgraded)
+            throw new AdmissionRuleException("This student moved to a higher option in a later round. Their record here cannot be changed.");
         if (a.Status == AllotmentStatus.Admitted && !who.IsHeadOffice)
             throw new AdmissionRuleException("This student is admitted. If they left the school, record that they left.");
         if (status == AllotmentStatus.Declined && string.IsNullOrWhiteSpace(reason))
@@ -411,6 +425,9 @@ public sealed partial class AdmissionService(AdmissionDb db, TimeProvider clock,
         var taken = await db.Allotments.AnyAsync(x => x.SeatId == a.SeatId && x.Id != a.Id &&
             (x.Status == AllotmentStatus.Allotted || x.Status == AllotmentStatus.Admitted));
         if (taken && !a.HoldsSeat) throw new AdmissionRuleException("This seat has been given to another student.");
+        if (a.KeaStudentId is { } kea && !a.HoldsSeat && await db.Allotments.AnyAsync(x => x.KeaStudentId == kea && x.Id != a.Id &&
+                (x.Status == AllotmentStatus.Allotted || x.Status == AllotmentStatus.Admitted)))
+            throw new AdmissionRuleException("This student has a seat from another round. Correct that one instead.");
         var before = Describe(a);
         a.Status = AllotmentStatus.Allotted;
         a.AdmittedOn = null; a.LeftOn = null; a.Reason = null;

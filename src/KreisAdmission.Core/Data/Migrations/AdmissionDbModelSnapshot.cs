@@ -148,12 +148,21 @@ namespace KreisAdmission.Core.Data.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<int?>("KeaStudentId")
+                        .HasColumnType("int");
+
                     b.Property<DateOnly?>("LeftOn")
                         .HasColumnType("date");
 
                     b.Property<string>("MotherName")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
+
+                    b.Property<int?>("OptionCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("OptionNo")
+                        .HasColumnType("int");
 
                     b.Property<string>("ParentMobile")
                         .HasMaxLength(15)
@@ -162,6 +171,9 @@ namespace KreisAdmission.Core.Data.Migrations
                     b.Property<string>("Pin")
                         .HasMaxLength(6)
                         .HasColumnType("nvarchar(6)");
+
+                    b.Property<int?>("Rank")
+                        .HasColumnType("int");
 
                     b.Property<string>("Reason")
                         .HasMaxLength(300)
@@ -215,12 +227,17 @@ namespace KreisAdmission.Core.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<bool>("WantsUpgrade")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Year")
                         .IsRequired()
                         .HasMaxLength(9)
                         .HasColumnType("nvarchar(9)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("KeaStudentId");
 
                     b.HasIndex("RoundId");
 
@@ -373,6 +390,95 @@ namespace KreisAdmission.Core.Data.Migrations
                     b.ToTable("Audit");
                 });
 
+            modelBuilder.Entity("KreisAdmission.Core.Domain.KeaStudent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ApplicationNo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
+
+                    b.Property<string>("District")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(1)");
+
+                    b.Property<DateTime>("ImportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastReason")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<decimal?>("Marks")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("decimal(7,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Options")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("ParentMobile")
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.Property<int>("Rank")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ScInternal")
+                        .HasMaxLength(1)
+                        .HasColumnType("nvarchar(1)");
+
+                    b.Property<string>("SpecialClaim")
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("Taluk")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Year")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Year", "ApplicationNo")
+                        .IsUnique();
+
+                    b.HasIndex("Year", "District");
+
+                    b.HasIndex("Year", "Rank")
+                        .IsUnique();
+
+                    b.ToTable("KeaStudents");
+                });
+
             modelBuilder.Entity("KreisAdmission.Core.Domain.OtpRequest", b =>
                 {
                     b.Property<int>("Id")
@@ -432,6 +538,10 @@ namespace KreisAdmission.Core.Data.Migrations
                     b.Property<DateOnly>("ClosesOn")
                         .HasColumnType("date");
 
+                    b.Property<string>("District")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
                     b.Property<DateTime>("ImportedAt")
                         .HasColumnType("datetime2");
 
@@ -439,6 +549,9 @@ namespace KreisAdmission.Core.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -795,6 +908,11 @@ namespace KreisAdmission.Core.Data.Migrations
 
             modelBuilder.Entity("KreisAdmission.Core.Domain.Allotment", b =>
                 {
+                    b.HasOne("KreisAdmission.Core.Domain.KeaStudent", "KeaStudent")
+                        .WithMany()
+                        .HasForeignKey("KeaStudentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("KreisAdmission.Core.Domain.Round", "Round")
                         .WithMany()
                         .HasForeignKey("RoundId")
@@ -806,6 +924,8 @@ namespace KreisAdmission.Core.Data.Migrations
                         .HasForeignKey("SeatId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("KeaStudent");
 
                     b.Navigation("Round");
 

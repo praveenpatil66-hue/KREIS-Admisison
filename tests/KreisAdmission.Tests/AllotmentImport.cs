@@ -2,7 +2,9 @@ using KreisAdmission.Core.Data;
 using KreisAdmission.Core.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace KreisAdmission.Core.Import;
+using KreisAdmission.Core.Import;
+
+namespace KreisAdmission.Tests;
 
 public sealed record AllotmentRow(int Row, string AllotmentNo, string StudentName, char Gender, int SchoolCode, SeatCode Code, string? SubGroup, string? SatsId);
 
@@ -14,10 +16,8 @@ public sealed class AllotmentFile
 }
 
 /// <summary>
-/// Reads one round's allotment list exported from the online allotment system.
-/// PROVISIONAL column names, to be matched to a real export when KREIS shares a sample:
-/// ALLOTMENT NO, STUDENT NAME, GENDER, SCHOOL CODE, ALLOTTED CATEGORY, and optionally
-/// SPECIAL SUB CATEGORY (A1..E1) and SATS ID.
+/// Test helper only: places listed students straight onto seats, to set up admission tests quickly.
+/// The website itself has no such import; every real allotment comes from <c>AllotmentRunner</c>.
 /// </summary>
 public static class AllotmentImport
 {

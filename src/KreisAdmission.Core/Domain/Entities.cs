@@ -62,6 +62,10 @@ public sealed class Round
     public DateTime ImportedAt { get; set; }
     public string ImportedBy { get; set; } = "";
     public string? SourceFile { get; set; }
+    /// <summary>State round (head office) or district round (district officer).</summary>
+    public RoundKind Kind { get; set; }
+    /// <summary>For a district round, the district it was run for.</summary>
+    public string? District { get; set; }
 
     public bool IsOpenOn(DateOnly today) => !ClosedByHeadOffice && today >= OpensOn && today <= ClosesOn;
 
@@ -78,6 +82,49 @@ public enum AllotmentStatus
     Declined = 3,
     /// <summary>Was admitted, then left the school.</summary>
     Left = 4,
+    /// <summary>Was admitted here, then got a higher option in a later round; the seat is free again.</summary>
+    Upgraded = 5,
+}
+
+public enum RoundKind
+{
+    State = 0,
+    District = 1,
+}
+
+/// <summary>A student from KEA's list: merit rank, category, residence and school options in order of preference.</summary>
+public sealed class KeaStudent
+{
+    public int Id { get; set; }
+    public string Year { get; set; } = "";
+    /// <summary>KEA application number; unique within a year.</summary>
+    public string ApplicationNo { get; set; } = "";
+    /// <summary>KEA merit rank; no ties.</summary>
+    public int Rank { get; set; }
+    public decimal? Marks { get; set; }
+    public string Name { get; set; } = "";
+    public char Gender { get; set; }
+    public DateOnly? DateOfBirth { get; set; }
+    /// <summary>Seat category: 2A, 2B, 3A, 3B, C1, GM, SC or ST.</summary>
+    public string Category { get; set; } = "";
+    /// <summary>A, B or C for SC students.</summary>
+    public string? ScInternal { get; set; }
+    /// <summary>Special sub-category claimed (A1..E1), checked by the principal at admission.</summary>
+    public string? SpecialClaim { get; set; }
+    public string District { get; set; } = "";
+    public string Taluk { get; set; } = "";
+    public string? ParentMobile { get; set; }
+    /// <summary>School codes in order of preference, comma separated.</summary>
+    public string Options { get; set; } = "";
+    /// <summary>Why the last confirmed round gave this student no seat (a reason code), or null.</summary>
+    public string? LastReason { get; set; }
+    public DateTime ImportedAt { get; set; }
+
+    public string ReportCategory => Category == "SC" && ScInternal is not null ? $"SC-{ScInternal}" : Category;
+    public string? SpecialGroup => SpecialClaim is { Length: > 0 } c ? c[..1] : null;
+
+    public IReadOnlyList<int> OptionList =>
+        Options.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(int.Parse).ToList();
 }
 
 /// <summary>A student allotted to a seat in one round, and what happened to them.</summary>
@@ -93,6 +140,16 @@ public sealed class Allotment
     public string AllotmentNo { get; set; } = "";
     public string StudentName { get; set; } = "";
     public char Gender { get; set; }
+    /// <summary>The KEA student this allotment was made for (null for allotments made before the website allotted seats).</summary>
+    public int? KeaStudentId { get; set; }
+    public KeaStudent? KeaStudent { get; set; }
+    /// <summary>KEA rank at the time of allotment.</summary>
+    public int? Rank { get; set; }
+    /// <summary>Which of the student's options this school was (1 = first choice), and how many options they gave.</summary>
+    public int? OptionNo { get; set; }
+    public int? OptionCount { get; set; }
+    /// <summary>The parent asked, at admission, to be considered for a higher option in later rounds.</summary>
+    public bool WantsUpgrade { get; set; }
     /// <summary>Special sub-type (A1..E1) for special seats.</summary>
     public string? SubGroup { get; set; }
     public AllotmentStatus Status { get; set; }

@@ -77,6 +77,18 @@ The seat goes back to head office for the next round.
 Open the student, enter the date and the reason, and click **Record that the student left**.
 The seat becomes vacant again.
 
+### Rank, option and a higher option
+
+Every student is allotted by the website from KEA's merit list; there are no allotment letters.
+A student's page shows their **KEA rank** and which option your school was in their list, for
+example **option 2 of 5**. The admission slip shows the same.
+
+If your school was not the student's first option, the admission form has a tick box: **the parent
+wants a higher option**. Ask the parent. If ticked, the parent's OTP confirms this choice with the
+admission. In a later round the student may get a school higher in their list. Then they move
+there, your seat becomes free, and the student shows as **Moved to a higher option** under
+"Others". If no higher seat comes free, the student stays with you.
+
 ## 3. Round closing dates
 
 - Each round has a last date set by head office. You can record and change students only until

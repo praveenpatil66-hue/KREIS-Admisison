@@ -1,0 +1,69 @@
+@page
+@model KeaModel
+@using KreisAdmission.Core.Domain
+@{ ViewData["Title"] = T["KEA students"]; }
+<p><a href="/Admin">← @T["Administration"]</a></p>
+<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+    <h1 class="h3 mb-0">@T["KEA students"] · @Model.Year</h1>
+    @if (Model.Total > 0) { <a class="btn btn-sm btn-outline-primary ms-auto" href="@Url.Page("/Admin/Kea", "Export")">@T["Download every student's result (Excel)"]</a> }
+</div>
+
+@if (Model.Total > 0)
+{
+    <div class="tiles mb-3">
+        <div class="tile"><div class="tile-num">@Model.Total.ToString("N0")</div><div class="tile-label">@T["Students in KEA's list"]</div></div>
+        <div class="tile tile-ok"><div class="tile-num">@Model.Admitted.ToString("N0")</div><div class="tile-label">@T["Admitted"]</div></div>
+        <div class="tile"><div class="tile-num">@Model.Waiting.ToString("N0")</div><div class="tile-label">@T["Allotted, waiting for the school"]</div></div>
+        <div class="tile tile-bad"><div class="tile-num">@Model.NoSeat.Sum(x => x.N).ToString("N0")</div><div class="tile-label">@T["No seat after the last round"]</div></div>
+        <div class="tile"><div class="tile-num">@Model.NotYetInARound.ToString("N0")</div><div class="tile-label">@T["Not yet in a round"]</div></div>
+    </div>
+    @if (Model.WantUpgrade > 0) { <p class="small">@T.F("{0} admitted students asked for a higher option; the next round tries their higher options first.", Model.WantUpgrade)</p> }
+    @if (Model.NoSeat.Count > 0)
+    {
+        <ul class="reason-list">@foreach (var (reason, n) in Model.NoSeat) { <li><strong>@n</strong> @T.Reason(reason)</li> }</ul>
+    }
+
+    <form method="get" class="d-flex gap-2 my-3 narrow-form">
+        <input class="form-control" name="q" value="@Model.Q" placeholder="@T["Application number or name"]" />
+        <button class="btn btn-primary">@T["Search"]</button>
+    </form>
+    <table class="table table-sm align-middle data-table">
+        <caption>@(string.IsNullOrWhiteSpace(Model.Q) ? T["Best-ranked students without a seat"] : T["Students found"])</caption>
+        <thead><tr><th class="num">@T["KEA rank"]</th><th>@T["Student"]</th><th>@T["Category"]</th><th>@T["Lives in"]</th><th>@T["Options"]</th><th>@T["Result"]</th></tr></thead>
+        <tbody>
+        @foreach (var (k, a) in Model.Lines)
+        {
+            <tr>
+                <td class="num">@k.Rank</td>
+                <td>@k.Name<div class="small text-muted">@k.ApplicationNo · @(k.Gender == 'F' ? T["Girl"] : T["Boy"])</div></td>
+                <td>@k.ReportCategory @if (k.SpecialClaim is not null) {<span class="small text-muted">@k.SpecialClaim</span>}</td>
+                <td class="small">@k.Taluk, @k.District</td>
+                <td class="small">@string.Join(", ", k.OptionList)</td>
+                <td>
+                    @if (a is not null)
+                    {
+                        <span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span>
+                        <span class="small">@a.Seat!.SchoolCode @a.Seat.School!.Name · @T.F("option {0} of {1}", a.OptionNo, a.OptionCount)</span>
+                    }
+                    else if (k.LastReason is not null) { <span class="status status-notreported">@T["No seat"]</span> <span class="small">@T.Reason(k.LastReason)</span> }
+                    else { <span class="text-muted small">@T["Not yet in a round"]</span> }
+                </td>
+            </tr>
+        }
+        @if (Model.Lines.Count == 0) { <tr><td colspan="6" class="text-muted">@T["No students found."]</td></tr> }
+        </tbody>
+    </table>
+}
+
+<h2 class="h5 mt-4">@T["Import KEA's student list"]</h2>
+<p class="small text-muted">@T["Upload the list KEA sends (.xlsx or .csv). Upload it again whenever KEA sends corrections: students already loaded are updated, new ones are added. Everything is checked before anything is saved."]
+    <br />@T["Columns needed: APPLICATION NO, RANK, STUDENT NAME, GENDER, CATEGORY, DISTRICT, TALUK, and OPTION 1, OPTION 2, ... (school codes in order of preference). Optional: MARKS, DATE OF BIRTH, SPECIAL CATEGORY (A1–E1), PARENT MOBILE."]</p>
+<partial name="../Admin/_ImportErrors" model="(Model.Checked, Model.Errors)" />
+<form method="post" asp-page="/Admin/Kea" enctype="multipart/form-data" class="card card-body narrow-form">
+    <label class="form-label" for="file">@T["KEA student list"]</label>
+    <input class="form-control mb-3" type="file" id="file" name="file" accept=".xlsx,.csv" required />
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" name="action" value="check">@T["Check only"]</button>
+        <button class="btn btn-primary" name="action" value="save">@T["Check and import"]</button>
+    </div>
+</form>

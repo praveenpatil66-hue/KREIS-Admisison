@@ -1,20 +1,18 @@
 @page
 @model RoundsModel
+@using KreisAdmission.Core.Domain
 @{ ViewData["Title"] = T["Allotment rounds"]; }
 <p><a href="/Admin">← @T["Administration"]</a></p>
-<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
-    <h1 class="h3 mb-0">@T["Allotment rounds"] · @Model.Year</h1>
-    <a class="btn btn-sm btn-outline-primary ms-auto" href="@Url.Page("/Admin/Rounds", "Vacant")">@T["Download vacant seats (for the next round)"]</a>
-</div>
+<h1 class="h3 mb-3">@T["Allotment rounds"] · @Model.Year</h1>
 
 <table class="table table-sm align-middle data-table">
-    <thead><tr><th>#</th><th>@T["Round"]</th><th>@T["Imported"]</th><th class="num">@T["Students"]</th><th class="num">@T["Admitted"]</th><th class="num">@T["Waiting"]</th><th>@T["Schools can update"]</th></tr></thead>
+    <thead><tr><th>#</th><th>@T["Round"]</th><th>@T["Confirmed"]</th><th class="num">@T["Students"]</th><th class="num">@T["Admitted"]</th><th class="num">@T["Waiting"]</th><th>@T["Schools can update"]</th></tr></thead>
     <tbody>
     @foreach (var (r, n, adm, wait) in Model.List)
     {
         <tr>
             <td>@r.Number</td>
-            <td>@r.Name<div class="small text-muted">@r.SourceFile</div></td>
+            <td>@r.Name<div class="small text-muted">@(r.Kind == RoundKind.District ? T["District round"] : T["State round"])</div></td>
             <td class="small">@r.ImportedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")<br />@r.ImportedBy</td>
             <td class="num">@n</td><td class="num">@adm</td><td class="num">@wait</td>
             <td>
@@ -34,21 +32,54 @@
     </tbody>
 </table>
 
-<h2 class="h5 mt-4">@T["Import a new round"]</h2>
-<p class="small text-muted">@T["Upload the allotment list exported from the online allotment system (.xlsx or .csv). Each student is placed on a vacant seat with the same seat code in the allotted school."]
-<br />@T["Columns needed: ALLOTMENT NO, STUDENT NAME, GENDER, SCHOOL CODE, ALLOTTED CATEGORY. Optional: SPECIAL SUB CATEGORY (A1–E1), SATS ID."]</p>
-<partial name="../Admin/_ImportErrors" model="(Model.Checked, Model.Errors)" />
-<form method="post" asp-page-handler="Import" enctype="multipart/form-data" class="card card-body narrow-form">
-    <label class="form-label" for="RoundName">@T["Round name"]</label>
-    <input class="form-control mb-3" asp-for="RoundName" placeholder="@T.F("Round {0}", Model.List.Count + 1)" />
-    <div class="row g-3 mb-3">
-        <div class="col"><label class="form-label" for="OpensOn">@T["Schools can update from"]</label><input class="form-control" asp-for="OpensOn" type="date" /></div>
-        <div class="col"><label class="form-label" for="ClosesOn">@T["Last date for schools"]</label><input class="form-control" asp-for="ClosesOn" type="date" /></div>
+@if (Model.HandedOver)
+{
+    <div class="card card-body mt-4">
+        <h2 class="h5">@T["State rounds are over"]</h2>
+        <p class="mb-0">@T["Allotment has been handed over to districts. Each district officer runs their district's rounds from their Allotment page; they appear in the table above as district rounds."]</p>
     </div>
-    <label class="form-label" for="file">@T["Allotment file"]</label>
-    <input class="form-control mb-3" type="file" id="file" name="file" accept=".xlsx,.csv" required />
-    <div class="d-flex gap-2">
-        <button class="btn btn-outline-primary" name="action" value="check">@T["Check only"]</button>
-        <button class="btn btn-primary" name="action" value="save">@T["Check and import"]</button>
+}
+else if (Model.KeaStudents == 0)
+{
+    <div class="card card-body mt-4">
+        <h2 class="h5">@T["Run a state round"]</h2>
+        <p class="mb-0">@T["Import the KEA student list first."] <a href="/Admin/Kea">@T["KEA students"]</a></p>
     </div>
-</form>
+}
+else
+{
+    <div class="card card-body mt-4">
+        <h2 class="h5">@T["Run a state round"]</h2>
+        <p class="small text-muted">@T.F("{0} KEA students are loaded. The round takes every student who has no seat yet, and admitted students whose parent asked for a higher option. Make a preview, check it, then confirm.", Model.KeaStudents.ToString("N0"))</p>
+        <form method="post" asp-page-handler="Preview"><button class="btn btn-outline-primary">@T["Make a preview"]</button></form>
+    </div>
+
+    @if (Model.Preview is { } p)
+    {
+        ViewData["DownloadUrl"] = Url.Page("/Admin/Rounds", "PreviewFile");
+        <div class="card card-body mt-3">
+            <partial name="_RunPreview" model="p" />
+            @if (p.Allotted.Count > 0)
+            {
+                <form method="post" asp-page-handler="Confirm" class="confirm-run mt-3">
+                    <h3 class="h6">@T["Confirm this round"]</h3>
+                    <p class="small">@T["When you confirm, every allotted student appears at once in their school's login, and the school admits them through the website. Nothing is sent by letter."]</p>
+                    <input type="hidden" name="fingerprint" value="@p.Fingerprint" />
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4"><label class="form-label" for="RoundName">@T["Round name"]</label><input class="form-control" asp-for="RoundName" placeholder="@T["State round"]" /></div>
+                        <div class="col-md-4"><label class="form-label" for="OpensOn">@T["Schools can update from"]</label><input class="form-control" asp-for="OpensOn" type="date" /></div>
+                        <div class="col-md-4"><label class="form-label" for="ClosesOn">@T["Last date for schools"]</label><input class="form-control" asp-for="ClosesOn" type="date" /></div>
+                    </div>
+                    <button class="btn btn-primary">@T.F("Confirm and send {0} students to schools", p.Allotted.Count.ToString("N0"))</button>
+                </form>
+            }
+        </div>
+    }
+
+    <form method="post" asp-page-handler="HandOver" class="card card-body mt-4 narrow-form">
+        <h2 class="h6">@T["Hand over to districts"]</h2>
+        <p class="small text-muted">@T["After the last state round, hand over so each district officer can allot the remaining students living in their district to that district's schools. State rounds cannot be run after this."]</p>
+        <label class="small mb-2"><input type="checkbox" name="sure" value="true" /> @T["The state rounds are over"]</label>
+        <div><button class="btn btn-outline-danger">@T["Hand over to districts"]</button></div>
+    </form>
+}

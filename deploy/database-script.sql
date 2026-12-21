@@ -572,3 +572,155 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    ALTER TABLE [Rounds] ADD [District] nvarchar(60) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    ALTER TABLE [Rounds] ADD [Kind] int NOT NULL DEFAULT 0;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    ALTER TABLE [Allotments] ADD [KeaStudentId] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    ALTER TABLE [Allotments] ADD [OptionCount] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    ALTER TABLE [Allotments] ADD [OptionNo] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    ALTER TABLE [Allotments] ADD [Rank] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    ALTER TABLE [Allotments] ADD [WantsUpgrade] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    CREATE TABLE [KeaStudents] (
+        [Id] int NOT NULL IDENTITY,
+        [Year] nvarchar(9) NOT NULL,
+        [ApplicationNo] nvarchar(30) NOT NULL,
+        [Rank] int NOT NULL,
+        [Marks] decimal(7,2) NULL,
+        [Name] nvarchar(150) NOT NULL,
+        [Gender] nvarchar(1) NOT NULL,
+        [DateOfBirth] date NULL,
+        [Category] nvarchar(2) NOT NULL,
+        [ScInternal] nvarchar(1) NULL,
+        [SpecialClaim] nvarchar(3) NULL,
+        [District] nvarchar(60) NOT NULL,
+        [Taluk] nvarchar(60) NOT NULL,
+        [ParentMobile] nvarchar(15) NULL,
+        [Options] nvarchar(400) NOT NULL,
+        [LastReason] nvarchar(40) NULL,
+        [ImportedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_KeaStudents] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    CREATE INDEX [IX_Allotments_KeaStudentId] ON [Allotments] ([KeaStudentId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_KeaStudents_Year_ApplicationNo] ON [KeaStudents] ([Year], [ApplicationNo]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    CREATE INDEX [IX_KeaStudents_Year_District] ON [KeaStudents] ([Year], [District]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_KeaStudents_Year_Rank] ON [KeaStudents] ([Year], [Rank]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    ALTER TABLE [Allotments] ADD CONSTRAINT [FK_Allotments_KeaStudents_KeaStudentId] FOREIGN KEY ([KeaStudentId]) REFERENCES [KeaStudents] ([Id]) ON DELETE NO ACTION;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084223_Allotment'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261221084223_Allotment', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

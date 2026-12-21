@@ -1,10 +1,10 @@
 # KREIS class 6 admissions
 
 A website to track class 6 admissions in all KREIS residential schools in Karnataka, seat by seat,
-from the head office allotment to admission, for schools, district and division officers and
+from KEA's merit list through the website's own seat allotment to admission, for schools, district and division officers and
 head office. English and Kannada.
 
-- [Design](docs/design.md)
+- [Design](docs/design.md) · [Seat allotment](docs/allotment-design.md)
 - [Principal's guide](docs/principal-guide.md) · [ಕನ್ನಡ](docs/principal-guide-kn.md)
 - [Guide for district and division officers](docs/officer-guide.md) · [ಕನ್ನಡ](docs/officer-guide-kn.md)
 - [Installing on IIS](deploy/INSTALL-IIS.md)
@@ -20,7 +20,8 @@ Bootstrap__AdminPassword='ChooseOne2027' dotnet run
 ```
 
 Open the address it prints, sign in as `admin` with that password, and choose a new one. Then, under
-Administration: upload the seat matrix, create school logins, import an allotment round.
+Administration: upload the seat matrix, create school logins, import KEA's student list, then run
+a state allotment round (preview, then confirm).
 The local database is the file `kreis-admission.db`.
 
 To check the real seat matrix against the import rules:
@@ -33,7 +34,7 @@ KREIS_SEAT_MATRIX=/path/to/seat-matrix.xlsx dotnet test --filter RealSeatMatrix
 
 | Folder | What |
 |---|---|
-| `src/KreisAdmission.Core` | seat codes, data model, seat matrix and allotment imports, admission rules, reports |
+| `src/KreisAdmission.Core` | seat codes, data model, seat matrix and KEA imports, merit allotment engine (`Allotting`), admission rules, reports |
 | `src/KreisAdmission.Web` | the website (Razor Pages) |
 | `tests/KreisAdmission.Tests` | tests |
 | `deploy` | IIS install guide and publish script |

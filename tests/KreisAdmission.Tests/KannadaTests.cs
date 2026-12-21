@@ -19,14 +19,33 @@ public sealed class KannadaTests
         File.ReadAllText(Path.Combine(Root(), "src", "KreisAdmission.Web", "Resources", "kn.json")))!;
 
     [Fact]
+    public void Every_screen_text_has_Kannada()
+    {
+        var kn = Kannada();
+        var web = Path.Combine(Root(), "src", "KreisAdmission.Web");
+        var missing = new List<string>();
+        var found = 0;
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(web, "Pages"), "*.cs*", SearchOption.AllDirectories)
+                     .Concat(Directory.EnumerateFiles(Path.Combine(web, "Infrastructure"), "*.cs")))
+            foreach (Match m in Regex.Matches(File.ReadAllText(file), "\\b[Tt](?:\\[|\\.F\\()\\s*\"((?:[^\"\\\\]|\\\\.)+)\""))
+            {
+                found++;
+                var key = m.Groups[1].Value.Replace("\\\"", "\"");
+                if (!kn.ContainsKey(key)) missing.Add($"{Path.GetFileName(file)}: {key}");
+            }
+        Assert.True(found >= 300, $"Only {found} texts found; the search in this test needs fixing.");
+        Assert.True(missing.Count == 0, "No Kannada for:\n" + string.Join("\n", missing.Distinct()));
+    }
+
+    [Fact]
     public void Every_admission_rule_message_has_Kannada()
     {
         var kn = Kannada();
         var missing = new List<string>();
         var found = 0;
-        foreach (var file in new[] { "AdmissionService.cs", "StudentFiles.cs" })
+        foreach (var file in new[] { "Services/AdmissionService.cs", "Services/StudentFiles.cs", "Allotting/AllotmentRunner.cs" })
         {
-            var src = File.ReadAllText(Path.Combine(Root(), "src", "KreisAdmission.Core", "Services", file));
+            var src = File.ReadAllText(Path.Combine(Root(), "src", "KreisAdmission.Core", file));
             Assert.DoesNotContain("AdmissionRuleException($", src); // values go in {0} places, so they can be translated
             foreach (Match m in Regex.Matches(src, @"(?:new AdmissionRuleException|(?<!string )\bRequired)\("))
             {

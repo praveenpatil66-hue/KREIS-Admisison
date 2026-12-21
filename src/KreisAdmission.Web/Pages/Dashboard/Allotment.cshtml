@@ -1,0 +1,78 @@
+@page
+@model KreisAdmission.Web.Pages.Dashboard.AllotmentModel
+@{ ViewData["Title"] = T["Allotment"]; }
+<h1 class="h3 mb-3">@T["District allotment"]@if (Model.District is not null) {<span> · @Model.District</span>} · @Model.Year</h1>
+
+@if (Model.Districts.Count > 0)
+{
+    <form method="get" class="d-flex gap-2 mb-3 narrow-form">
+        <select class="form-select" name="district" aria-label="@T["District"]">
+            <option value="">@T["Choose a district"]</option>
+            @foreach (var d in Model.Districts) { <option value="@d" selected="@(d == Model.District)">@d</option> }
+        </select>
+        <button class="btn btn-outline-primary">@T["Open"]</button>
+    </form>
+}
+
+@if (!Model.Allowed)
+{
+    <p class="text-muted">@T["District rounds are run by each district's officer."]</p>
+}
+else if (!Model.HandedOver)
+{
+    <div class="card card-body">
+        <h2 class="h5">@T["State rounds are still going on"]</h2>
+        <p class="mb-0">@T["Head office runs the state rounds first. When it hands over to districts, you can allot the remaining students living in your district to your district's schools here."]</p>
+    </div>
+}
+else
+{
+    <div class="tiles mb-3">
+        <div class="tile"><div class="tile-num">@Model.Residents.ToString("N0")</div><div class="tile-label">@T["Students living in the district"]</div></div>
+        <div class="tile tile-bad"><div class="tile-num">@Model.ResidentsWithoutSeat.ToString("N0")</div><div class="tile-label">@T["Of them without a seat now"]</div></div>
+        <div class="tile"><div class="tile-num">@Model.Rounds.Count</div><div class="tile-label">@T["District rounds so far"]</div></div>
+    </div>
+
+    @if (Model.Rounds.Count > 0)
+    {
+        <table class="table table-sm data-table">
+            <thead><tr><th>@T["Round"]</th><th>@T["Confirmed"]</th><th class="num">@T["Students"]</th><th class="num">@T["Admitted"]</th><th class="num">@T["Waiting"]</th><th>@T["Last date for schools"]</th></tr></thead>
+            <tbody>
+            @foreach (var (r, n, adm, wait) in Model.Rounds)
+            {
+                <tr><td>@r.Name</td><td class="small">@r.ImportedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · @r.ImportedBy</td>
+                    <td class="num">@n</td><td class="num">@adm</td><td class="num">@wait</td><td>@r.ClosesOn.ToString("dd-MM-yyyy")</td></tr>
+            }
+            </tbody>
+        </table>
+    }
+
+    <form method="post" asp-page-handler="Preview" asp-route-district="@Model.District" class="card card-body mb-3">
+        <h2 class="h5">@T["Run a district round"]</h2>
+        <p class="small text-muted">@T["The round takes students living in the district who have no seat, and admitted students who asked for a higher option. Each gets a school only from their own list, and only a school in this district, in KEA rank order."]</p>
+        <label class="small mb-2"><input type="checkbox" name="IncludeNotReported" value="true" checked="@Model.IncludeNotReported" /> @T["Also include students who did not report or declined in an earlier round"]</label>
+        <div><button class="btn btn-outline-primary">@T["Make a preview"]</button></div>
+    </form>
+
+    @if (Model.Preview is { } p)
+    {
+        ViewData["DownloadUrl"] = Url.Page("/Dashboard/Allotment", "PreviewFile", new { district = Model.District, includeNotReported = Model.IncludeNotReported });
+        <div class="card card-body">
+            <partial name="_RunPreview" model="p" />
+            @if (p.Allotted.Count > 0)
+            {
+                <form method="post" asp-page-handler="Confirm" asp-route-district="@Model.District" class="confirm-run mt-3">
+                    <h3 class="h6">@T["Confirm this round"]</h3>
+                    <p class="small">@T["When you confirm, every allotted student appears at once in their school's login, and the school admits them through the website. Nothing is sent by letter."]</p>
+                    <input type="hidden" name="fingerprint" value="@p.Fingerprint" />
+                    <input type="hidden" name="IncludeNotReported" value="@(Model.IncludeNotReported ? "true" : "false")" />
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4"><label class="form-label" for="OpensOn">@T["Schools can update from"]</label><input class="form-control" asp-for="OpensOn" type="date" /></div>
+                        <div class="col-md-4"><label class="form-label" for="ClosesOn">@T["Last date for schools"]</label><input class="form-control" asp-for="ClosesOn" type="date" /></div>
+                    </div>
+                    <button class="btn btn-primary">@T.F("Confirm and send {0} students to schools", p.Allotted.Count.ToString("N0"))</button>
+                </form>
+            }
+        </div>
+    }
+}

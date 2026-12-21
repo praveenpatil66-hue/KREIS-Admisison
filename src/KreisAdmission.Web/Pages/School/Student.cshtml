@@ -31,6 +31,14 @@
             </div>
             <dl class="facts mt-3">
                 <dt>@T["Allotment no."]</dt><dd>@a.AllotmentNo</dd>
+                @if (a.Rank is not null)
+                {
+                    <dt>@T["KEA rank"]</dt><dd>@a.Rank · @T.F("option {0} of {1}", a.OptionNo, a.OptionCount)</dd>
+                }
+                @if (a.WantsUpgrade && a.Status == AllotmentStatus.Admitted)
+                {
+                    <dt>@T["Higher option"]</dt><dd>@T["The parent asked for a higher option. If the next round gives one, the student moves there and this seat is freed."]</dd>
+                }
                 <dt>@T["Round"]</dt><dd>@a.Round!.Name (@a.Round.OpensOn.ToString("dd-MM-yyyy") – @a.Round.ClosesOn.ToString("dd-MM-yyyy"))</dd>
                 <dt>@T["Seat"]</dt><dd>@T.F("Seat {0} of {1}", Model.SeatNo, Model.SeatsInSchool) · <code>@seat.Code</code><br /><span class="small text-muted">@T.SeatMeaning(seat.Code)</span></dd>
                 @if (seat.OriginalCode is { } was)
@@ -153,6 +161,13 @@
                         <input class="form-check-input" asp-for="Declaration" />
                         <label class="form-check-label" for="Declaration">@T["I certify that all the original documents of this student have been verified by me and found correct."]</label>
                     </div>
+                    @if (a.OptionNo is > 1)
+                    {
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" asp-for="WantsUpgrade" />
+                            <label class="form-check-label" for="WantsUpgrade">@T.F("The parent wants a higher option: this school is option {0} of {1} in the student's list. If a later round gives a school higher in the list, the student moves there and this seat is freed. The parent's OTP confirms this choice too.", a.OptionNo, a.OptionCount)</label>
+                        </div>
+                    }
                 </fieldset>
 
                 @if (Model.Scope.IsHeadOffice)

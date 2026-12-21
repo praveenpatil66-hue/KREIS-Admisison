@@ -24,8 +24,15 @@ last four digits. Every change, and every officer view of a school's student lis
 - **Seat**: one row per seat in the seat matrix for a year: student category (2A, 2B, 3A, 3B, C1,
   GM, SC with internal A/B/C, ST), gender, group (regular or special A–E), local/non-local.
   `OriginalGroup` keeps the special group after a seat is converted to regular.
-- **Round**: number, name, opening and closing date set by head office, closed flag.
-- **Allotment**: one student allotted to one seat in one round: allotment number, name, gender,
+- **KeaStudent**: one student from KEA's list for a year: application number, rank (no ties),
+  marks, name, gender, date of birth, category (SC with internal A/B/C), special category claimed,
+  district and taluk of residence, parent's mobile, school options in order of preference, and
+  why the last round gave no seat.
+- **Round**: number, name, state or district round (and which district), opening and closing
+  date set by whoever confirmed it, closed flag.
+- **Allotment**: one student allotted to one seat in one round: the KEA student, KEA rank, which
+  option the school was ("option 2 of 5"), whether the parent asked for a higher option,
+  allotment number (application number / round), name, gender,
   special sub-category (A1–E1), status, SATS ID, admission date, certificates checked,
   parent's mobile, reason, date left; the student profile (date of birth, father's, mother's and
   guardian's names, guardian's mobile, address, caste and income certificate numbers, annual
@@ -48,6 +55,7 @@ There is no separate seat status to fall out of step.
 ```
 Vacant → Allotted (round n) → Admitted → Left → Vacant
                            ↘ Not reported / Declined → Vacant (offered again next round)
+         Admitted, asked for a higher option → moved up in a later round → Vacant here
 Special seat still vacant after the last special round → converted to regular
 (same category, gender, local/non-local)
 ```
@@ -72,12 +80,17 @@ content security policy.
 - **Seat matrix** (.xlsx, the sheet "Export Worksheet (edit)" plus "ABSTRACT"): every seat code
   is parsed and checked against its columns; every school must be in ABSTRACT, and each school's
   seat count must equal its ABSTRACT total. Schools that already have allotments keep their seats.
-- **Allotment export** (.xlsx or .csv) from the online allotment system. Columns (provisional,
-  until a real export is available): `ALLOTMENT NO`, `STUDENT NAME`, `GENDER`, `SCHOOL CODE`,
-  `ALLOTTED CATEGORY`, optional `SPECIAL SUB CATEGORY`, `SATS ID`. Checks: school exists, enough
-  vacant seats with that code, gender matches the seat, sub-category belongs to the seat's group,
-  allotment number not used before. Any problem: nothing is saved.
-- **Vacant seats** export (CSV) to send back to the allotment system for the next round.
+- **KEA student list** (.xlsx or .csv). Columns (provisional, until KEA's real file is
+  available): `APPLICATION NO`, `RANK`, `STUDENT NAME`, `GENDER`, `CATEGORY`, `DISTRICT`, `TALUK`,
+  `OPTION 1`, `OPTION 2`, ... (or one `OPTIONS` column), optional `MARKS`, `DATE OF BIRTH`,
+  `SPECIAL CATEGORY`, `PARENT MOBILE`. Checks: category and sub-category valid, Karnataka
+  district, no repeated application number or rank, no school listed twice, every option a
+  school with seats this year, ranks do not clash with students already loaded, and a student
+  who already has a seat keeps their gender and category. Any problem: nothing is saved.
+  Importing again updates students already loaded and adds new ones.
+
+There is no import of allotments made elsewhere: every allotment comes from the website's own
+merit rounds, described in [allotment-design.md](allotment-design.md).
 
 ## Admission rules (confirmed by KREIS, 20-12-2026)
 

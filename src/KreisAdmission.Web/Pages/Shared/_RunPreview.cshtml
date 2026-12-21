@@ -1,0 +1,79 @@
+@model KreisAdmission.Core.Allotting.RunPreview
+@{
+    var p = Model;
+    var cats = p.Allotted.Select(a => a.Category).Concat(p.Unallotted.Select(u => u.Category)).Distinct()
+        .OrderBy(c => Array.IndexOf(KreisAdmission.Core.Domain.Categories.ReportOrder, c)).ToList();
+    var reasons = p.Unallotted.GroupBy(u => u.Reason).OrderByDescending(g => g.Count()).ToList();
+}
+<section class="run-preview" aria-labelledby="preview-title">
+    <h2 class="h5" id="preview-title">@T["Preview: nothing is saved yet"]</h2>
+    <div class="tiles mb-3">
+        <div class="tile"><div class="tile-num">@p.Students.ToString("N0")</div><div class="tile-label">@T["Students taking part"]</div></div>
+        <div class="tile"><div class="tile-num">@p.SeatsInPlay.ToString("N0")</div><div class="tile-label">@T["Seats free in this round"]</div></div>
+        <div class="tile tile-ok"><div class="tile-num">@p.Allotted.Count.ToString("N0")</div><div class="tile-label">@T["Get a seat"]</div></div>
+        @if (p.Upgraders > 0)
+        {
+            <div class="tile"><div class="tile-num">@p.Moved</div><div class="tile-label">@T.F("Move to a higher option (of {0} who asked)", p.Upgraders)</div></div>
+        }
+        <div class="tile tile-bad"><div class="tile-num">@p.Unallotted.Count.ToString("N0")</div><div class="tile-label">@T["Get no seat"]</div></div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <table class="table table-sm data-table">
+                <caption>@T["By category"]</caption>
+                <thead><tr><th>@T["Category"]</th><th class="num">@T["Get a seat"]</th><th class="num">@T["Get no seat"]</th></tr></thead>
+                <tbody>
+                @foreach (var c in cats)
+                {
+                    <tr><td>@c</td><td class="num">@p.Allotted.Count(a => a.Category == c)</td><td class="num">@p.Unallotted.Count(u => u.Category == c)</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="col-lg-7">
+            @if (reasons.Count > 0)
+            {
+                <h3 class="h6">@T["Why some students get no seat"]</h3>
+                <ul class="reason-list">
+                    @foreach (var g in reasons) { <li><strong>@g.Count()</strong> @T.Reason(g.Key)</li> }
+                </ul>
+            }
+            <p class="small text-muted">@T["Students are taken in KEA rank order. Each gets the first school in their own list that still has a seat of their category, gender and special category, a local seat first if they live in the school's taluk."]</p>
+            @if (ViewData["DownloadUrl"] is string url)
+            {
+                <a class="btn btn-sm btn-outline-primary" href="@url">@T["Download the full preview (Excel)"]</a>
+            }
+        </div>
+    </div>
+
+    <table class="table table-sm align-middle data-table mt-3">
+        <caption>@T.F("Best-ranked {0} students in this preview", Math.Min(25, p.Allotted.Count + p.Unallotted.Count))</caption>
+        <thead><tr><th class="num">@T["KEA rank"]</th><th>@T["Student"]</th><th>@T["Category"]</th><th>@T["Result"]</th></tr></thead>
+        <tbody>
+        @foreach (var row in p.Allotted.Select(a => (a.Rank, (object)a)).Concat(p.Unallotted.Select(u => (u.Rank, (object)u))).OrderBy(x => x.Rank).Take(25))
+        {
+            if (row.Item2 is KreisAdmission.Core.Allotting.PreviewLine a)
+            {
+                <tr>
+                    <td class="num">@a.Rank</td>
+                    <td>@a.Name<div class="small text-muted">@a.ApplicationNo · @(a.Gender == 'F' ? T["Girl"] : T["Boy"])</div></td>
+                    <td>@a.Category @if (a.SpecialClaim is not null) {<span class="small text-muted">@a.SpecialClaim</span>}</td>
+                    <td><strong>@a.School</strong> @a.SchoolName
+                        <div class="small text-muted">@a.SeatCode · @T.F("option {0} of {1}", a.OptionNo, a.OptionCount)
+                            @if (a.MovedFromSchool is int from) { <span>· @T.F("moves up from school {0}", from)</span> }</div></td>
+                </tr>
+            }
+            else if (row.Item2 is KreisAdmission.Core.Allotting.UnallottedLine u)
+            {
+                <tr class="row-noseat">
+                    <td class="num">@u.Rank</td>
+                    <td>@u.Name<div class="small text-muted">@u.ApplicationNo · @(u.Gender == 'F' ? T["Girl"] : T["Boy"])</div></td>
+                    <td>@u.Category @if (u.SpecialClaim is not null) {<span class="small text-muted">@u.SpecialClaim</span>}</td>
+                    <td><span class="status status-notreported">@T["No seat"]</span> <span class="small">@T.Reason(u.Reason)</span></td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</section>

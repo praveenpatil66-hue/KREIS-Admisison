@@ -39,8 +39,19 @@ public sealed class Text
         AllotmentStatus.NotReported => "Did not report",
         AllotmentStatus.Declined => "Declined",
         AllotmentStatus.Left => "Left the school",
+        AllotmentStatus.Upgraded => "Moved to a higher option",
         _ => s.ToString(),
     }];
+
+    /// <summary>Why a student got no seat in an allotment round.</summary>
+    public string Reason(string? code) => code switch
+    {
+        null or "" => "",
+        KreisAdmission.Core.Allotting.UnallottedReason.NoOptionInRound => this["None of the student's options is in this round."],
+        KreisAdmission.Core.Allotting.UnallottedReason.NoMatchingSeat => this["No option has a seat for this student's category, gender, residence and special category."],
+        KreisAdmission.Core.Allotting.UnallottedReason.AllTaken => this["Every matching seat in the student's options went to a better-ranked student."],
+        _ => code,
+    };
 
     public string Group(string g) => g == SeatCode.Regular ? this["Regular"] : F("Special {0}", g);
 

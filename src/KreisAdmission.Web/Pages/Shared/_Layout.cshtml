@@ -36,9 +36,14 @@
                     <a href="/Reports/Special">@T["Special categories"]</a>
                     <a href="/Reports/Conversions">@T["Converted seats"]</a>
                 }
+                @if (role == Roles.District)
+                {
+                    <a href="/Dashboard/Allotment">@T["Allotment"]</a>
+                }
                 @if (role == Roles.HeadOffice)
                 {
                     <a href="/Admin/Students">@T["Find a student"]</a>
+                    <a href="/Admin/Kea">@T["KEA students"]</a>
                     <a href="/Admin/Rounds">@T["Allotment rounds"]</a>
                     <a href="/Admin">@T["Administration"]</a>
                 }

@@ -46,6 +46,7 @@ body {
 .status-admitted { background: var(--ok-bg); color: var(--ok); }
 .status-allotted { background: var(--wait-bg); color: var(--wait); }
 .status-notreported, .status-declined, .status-left { background: var(--bad-bg); color: var(--bad); }
+.status-upgraded { background: var(--wait-bg); color: var(--ink, #334); }
 
 .filter-tabs { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid #dde2ea; }
 .filter-tabs a { padding: .4rem .8rem; text-decoration: none; color: #3b4556; border-bottom: 3px solid transparent; }
