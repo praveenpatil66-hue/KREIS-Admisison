@@ -27,8 +27,8 @@ public static class ConversionOrder
     public static readonly string[] CategoryCodes = ["SC", "ST", "C1", "2A", "2B", "3A", "3B"];
 
     /// <summary>
-    /// As read from GO 12-11-2021 para 10. The 2B line in the GO has a typing mistake; it is read here as
-    /// Cat-1, 2A, 3A, 3B, SC, ST until KREIS confirms it.
+    /// As read from GO 12-11-2021 para 10. The 2B line in the GO has a typing mistake; KREIS confirmed
+    /// (21-12-2026) that it is Cat-1, 2A, 3A, 3B, SC, ST.
     /// </summary>
     public const string Default =
         "SC: ST, C1, 2A, 2B, 3A, 3B\n" +

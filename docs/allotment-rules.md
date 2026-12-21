@@ -138,16 +138,19 @@ Page: **Fill empty seats as the GO says** (head office, or the district officer 
 Head office does not place farmer-suicide or COVID-orphan children directly on the website (KREIS
 decision).
 
+## Decided by KREIS (21-12-2026)
+
+- **2B line of GO 12-11-2021 para 10:** the printed order has a typing mistake. An empty 2B seat
+  passes to Category-1, 2A, 3A, 3B, SC, ST.
+- **No state round after the district rounds:** state rounds, then hand-over, then district rounds,
+  then head office's division round for special children.
+
 ## Open questions (current behaviour until KREIS decides)
 
-1. **2B line of GO 12-11-2021 para 10:** the order printed for 2B has a typing mistake. Now read as
-   Category-1, 2A, 3A, 3B, SC, ST. KREIS will check the correct order.
-2. **Local seats with no local child:** can an empty local (75%) seat go to a child from another
+1. **Local seats with no local child:** can an empty local (75%) seat go to a child from another
    taluk of the same district, and from which round? Now: local seats stay for children of the
    school's taluk.
-3. **Rounds:** is there still a state round after the district rounds? Now: state rounds, then
-   hand-over, then district rounds only.
-4. **SC internal groups:** whether an empty SC-A seat passes to SC-B or SC-C before ST. The GO does
+2. **SC internal groups:** whether an empty SC-A seat passes to SC-B or SC-C before ST. The GO does
    not say. Now: yes, the other SC groups come first. To be confirmed.
-5. **Neighbouring districts** used by the division round (table above): a default from the map.
+3. **Neighbouring districts** used by the division round (table above): a default from the map.
    KREIS to check, especially where two districts are equally near.
