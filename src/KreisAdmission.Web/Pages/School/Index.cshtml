@@ -3,20 +3,77 @@
 @{ ViewData["Title"] = Model.School.Name; }
 <partial name="_SchoolHeader" model="Model" />
 
-<div class="tiles mb-4">
-    <div class="tile tile-ok"><div class="tile-num">@Model.Count(AllotmentStatus.Admitted) / @Model.Seats</div><div class="tile-label">@T["Seats filled"]</div></div>
-    <div class="tile tile-wait"><div class="tile-num">@Model.Count(AllotmentStatus.Allotted)</div><div class="tile-label">@T["Waiting for your update"]</div></div>
-    <div class="tile"><div class="tile-num">@Model.Vacant</div><div class="tile-label">@T["Vacant seats"]</div></div>
-</div>
-
-@if (Model.Rounds.Count == 0)
-{
-    <div class="alert alert-info">@T["Head office has not allotted any students to schools yet for this year."]</div>
+@{
+    var filled = Model.Count(AllotmentStatus.Admitted);
+    var waiting = Model.Count(AllotmentStatus.Allotted);
+    var next = Model.NextWaiting;
 }
-else
+<section class="seat-hero mb-4">
+    <div class="seat-hero-text">
+        <p class="fill-line">@Html.Raw(T.F("{0} of {1} seats filled", $"<strong class=\"fill-num\">{filled}</strong>", Model.Seats))</p>
+        <ul class="fill-counts">
+            <li><span class="dot dot-admitted"></span>@T.F("{0} admitted", filled)</li>
+            <li><span class="dot dot-waiting"></span>@T.F("{0} waiting for you", waiting)</li>
+            <li><span class="dot dot-vacant"></span>@T.F("{0} empty", Model.Vacant)</li>
+        </ul>
+        @if (Model.OpenRound is { } openRound)
+        {
+            <p class="deadline @(Model.DaysLeft <= 3 ? "deadline-soon" : "")">
+                <span class="deadline-days">@(Model.DaysLeft == 0 ? T["Today is the last day"] : T.F("{0} days left", Model.DaysLeft))</span>
+                <span>@T.F("{0} closes on {1:dd-MM-yyyy}. Record every student by then.", openRound.Name, openRound.ClosesOn)</span>
+            </p>
+        }
+        else if (Model.Rounds.Count == 0)
+        {
+            <p class="deadline">@T["Head office has not allotted any students to schools yet for this year."]</p>
+        }
+        else
+        {
+            <p class="deadline">@T["No round is open now. Head office will announce the next round."]</p>
+        }
+        <div class="next-steps">
+            @if (next is not null)
+            {
+                <a class="btn btn-primary btn-lg" href="@Model.Link("/School/Student", new { id = next.Id })">@T.F("Admit next student: {0}", next.StudentName)</a>
+            }
+            @if (Model.AdmittedMissingDocs > 0)
+            {
+                <a class="btn btn-outline-danger" href="@Model.Link("/School/Index", new { show = "admitted" })">@T.F("{0} admitted students have photo or documents missing", Model.AdmittedMissingDocs)</a>
+            }
+            <a class="btn btn-outline-secondary" href="@Model.Link("/School/Print/Slip")">@T["Print admission slips"]</a>
+        </div>
+    </div>
+    <figure class="seat-map-wrap">
+        <figcaption>@T["Your seats"]</figcaption>
+        <div class="seat-map" role="list">
+            @foreach (var c in Model.Map)
+            {
+                var special = c.Seat.Group != SeatCode.Regular;
+                var cls = $"seat seat-{c.State}{(special ? " seat-special" : "")}{(c.Seat.Gender == 'F' ? " seat-girls" : "")}";
+                var tip = $"{T.F("Seat {0} of {1}", c.No, Model.Seats)}: {c.Seat.Code} ({T.SeatMeaning(c.Seat.Code)}){(c.Holder is null ? " – " + T["Vacant"] : " – " + c.Holder.StudentName + ", " + T.Status(c.Holder.Status))}";
+                if (c.Holder is not null)
+                {
+                    <a role="listitem" class="@cls" href="@Model.Link("/School/Student", new { id = c.Holder.Id })" title="@tip" aria-label="@tip">@c.No@if (special) {<span class="seat-group">@c.Seat.Group</span>}</a>
+                }
+                else
+                {
+                    <span role="listitem" class="@cls" title="@tip" aria-label="@tip">@c.No@if (special) {<span class="seat-group">@c.Seat.Group</span>}</span>
+                }
+            }
+        </div>
+        <ul class="seat-legend">
+            <li><span class="seat seat-admitted seat-key"></span>@T["Admitted"]</li>
+            <li><span class="seat seat-waiting seat-key"></span>@T["Waiting"]</li>
+            <li><span class="seat seat-vacant seat-key"></span>@T["Vacant"]</li>
+            <li><span class="seat seat-vacant seat-special seat-key"></span>@T["Special (A–E)"]</li>
+            <li><span class="seat seat-vacant seat-girls seat-key"></span>@T["Girls' seat"]</li>
+        </ul>
+    </figure>
+</section>
+
+@if (Model.Rounds.Count > 1)
 {
-    <h2 class="h5">@T["Allotment rounds"]</h2>
-    <ul class="rounds">
+    <ul class="rounds rounds-inline">
         @foreach (var r in Model.Rounds)
         {
             var open = r.IsOpenOn(Model.Today);
@@ -35,6 +92,7 @@ else
     <div class="alert alert-danger">@T["Some students are still waiting after their round closed. Ask head office to record what happened to them."]</div>
 }
 
+<h2 class="h5 mt-2">@T["Students allotted to your school"]</h2>
 <div class="filter-tabs mb-2">
     @foreach (var (key, label) in new[] { ("waiting", T["Waiting"]), ("admitted", T["Admitted"]), ("other", T["Did not join or left"]), ("all", T["All"]) })
     {

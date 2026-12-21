@@ -51,6 +51,19 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, TimeP
     public DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
     [BindProperty(SupportsGet = true)] public string Show { get; set; } = "waiting";
 
+    /// <summary>One square of the seat map: the seat's number in the school and who holds it.</summary>
+    public sealed record SeatCell(int No, Seat Seat, Allotment? Holder)
+    {
+        public string State => Holder is null ? "vacant" : Holder.Status == AllotmentStatus.Admitted ? "admitted" : "waiting";
+    }
+    public List<SeatCell> Map { get; private set; } = [];
+    /// <summary>The open round that closes first: its last date is the principal's deadline.</summary>
+    public Round? OpenRound { get; private set; }
+    public int DaysLeft => OpenRound is null ? 0 : OpenRound.ClosesOn.DayNumber - Today.DayNumber;
+    public Allotment? NextWaiting => Students.Where(a => a.Status == AllotmentStatus.Allotted && a.Round!.IsOpenOn(Today))
+        .OrderBy(a => SeatNo.GetValueOrDefault(a.SeatId)).FirstOrDefault();
+    public int AdmittedMissingDocs => Students.Count(a => MissingDocs(a) > 0 || (a.Status == AllotmentStatus.Admitted && !HasPhoto(a)));
+
     public async Task<IActionResult> OnGetAsync()
     {
         if (!await LoadSchoolAsync()) return Scope.IsHeadOffice ? RedirectToPage("/Admin/Students") : NotFound();
@@ -61,6 +74,10 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, TimeP
             .Where(a => a.Year == Year && a.Seat!.SchoolCode == School.Code)
             .OrderBy(a => a.Status).ThenBy(a => a.Round!.Number).ThenBy(a => a.StudentName)
             .ToListAsync();
+        var seats = await Db.Seats.Where(s => s.Year == Year && s.SchoolCode == School.Code).OrderBy(s => s.MatrixNo).ThenBy(s => s.Id).ToListAsync();
+        var holders = Students.Where(a => a.HoldsSeat).GroupBy(a => a.SeatId).ToDictionary(g => g.Key, g => g.OrderBy(a => a.Id).First());
+        Map = seats.Select((s, i) => new SeatCell(i + 1, s, holders.GetValueOrDefault(s.Id))).ToList();
+        OpenRound = Rounds.Where(r => r.IsOpenOn(Today)).OrderBy(r => r.ClosesOn).FirstOrDefault();
         if (!Scope.IsSchool)
         {
             Db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = Scope.UserName, Action = "ViewedStudents", Entity = "School", EntityId = School.Code.ToString(), SchoolCode = School.Code });
