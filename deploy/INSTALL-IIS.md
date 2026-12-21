@@ -83,12 +83,24 @@ Placeholders in `Sms__Url` and `Sms__Body`: `{mobile}` (10 digits), `{mobile91}`
 1. Browse to the site. The tables are created on the first start.
 2. Sign in as `admin` with the bootstrap password; the site makes you choose a new one.
 3. Remove `Bootstrap__AdminPassword` from the settings and recycle the app pool.
-4. Head office then: uploads the seat matrix (Administration → Seat matrix), creates the school
-   logins (Administration → Logins, which downloads the temporary passwords once), creates the
-   division and district officer logins, and imports round 1.
+4. Head office then sets up the year, in this order (the Administration page numbers the steps):
+   1. **Seat matrix:** upload the year's seat matrix Excel file.
+   2. **Logins:** create the school logins (the temporary passwords download once), then the
+      district and division officer logins.
+   3. **KEA students:** import KEA's merit list (district-wise ranks, categories, special
+      categories claimed, school options).
+   4. **Special-category applications:** import the register of verified A–E applications.
+   5. **Allotment rounds:** run the state rounds (preview, then confirm), then **hand over** to the
+      districts. District officers run their district rounds; head office then runs the
+      **division round** for special children still without a seat (GO 27-04-2026).
+   The rules the rounds follow are in `docs/allotment-rules.md`.
 
 If the site does not start, set `stdoutLogEnabled="true"` in `web.config`, create a `logs`
 folder, recycle the app pool and read the log.
+
+If pages do not move from http to https, add the setting `ASPNETCORE_HTTPS_PORT` = `443`.
+IIS accepts uploads up to 30 MB by default, which is enough (photos ≤ 500 KB, documents ≤ 2 MB,
+the KEA list and seat matrix a few MB). Raise `maxAllowedContentLength` only if an import is refused.
 
 ## 7. Backups and updates
 
@@ -101,7 +113,21 @@ folder, recycle the app pool and read the log.
 - To update: stop the app pool, copy the new `publish` folder over the old one (keep
   `App_Data` and `appsettings.Production.json`), start the app pool.
 
-## 8. Security checklist
+## 8. Before the first admission season
+
+- **SMS:** the provider's details in the settings, the OTP template approved on DLT, and one test
+  OTP sent to a KREIS mobile. Until then head office issues one-time codes (Administration → OTP
+  requests), so admissions are not blocked.
+- **KEA file:** check one real KEA list against the column names the import expects (Administration
+  → KEA students shows them). The layout is provisional until KEA confirms it.
+- **Trial run:** import the real seat matrix and a copy of the KEA list into a test database, run a
+  state round preview and check a few schools by hand before the real rounds.
+- **Rules still open** (the website keeps its current behaviour until KREIS decides): local seats
+  for other-taluk children, SC-A seats passing to SC-B/SC-C, and the nearest-district list used by
+  the division round. See `docs/allotment-rules.md`.
+- **Repository:** keep the code repository private.
+
+## 9. Security checklist
 
 - HTTPS only; the site sends HSTS and a strict Content-Security-Policy.
 - The school-logins CSV that head office downloads holds passwords: deliver each principal's
