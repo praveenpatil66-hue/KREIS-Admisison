@@ -144,13 +144,12 @@ decision).
   passes to Category-1, 2A, 3A, 3B, SC, ST.
 - **No state round after the district rounds:** state rounds, then hand-over, then district rounds,
   then head office's division round for special children.
+- **SC internal groups:** an empty SC-A seat passes to SC-B and SC-C first, then ST.
 
 ## Open questions (current behaviour until KREIS decides)
 
 1. **Local seats with no local child:** can an empty local (75%) seat go to a child from another
    taluk of the same district, and from which round? Now: local seats stay for children of the
    school's taluk.
-2. **SC internal groups:** whether an empty SC-A seat passes to SC-B or SC-C before ST. The GO does
-   not say. Now: yes, the other SC groups come first. To be confirmed.
-3. **Neighbouring districts** used by the division round (table above): a default from the map.
+2. **Neighbouring districts** used by the division round (table above): a default from the map.
    KREIS to check, especially where two districts are equally near.
