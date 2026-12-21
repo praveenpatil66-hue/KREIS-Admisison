@@ -104,6 +104,7 @@ Directory.CreateDirectory(uploads);
 builder.Services.AddSingleton(new FileStoreOptions { Folder = uploads });
 builder.Services.AddScoped<StudentFiles>();
 builder.Services.AddScoped<Reports>();
+builder.Services.AddScoped<AdmissionProgress>();
 builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<YearSetting>();
 builder.Services.AddSingleton<Text>();

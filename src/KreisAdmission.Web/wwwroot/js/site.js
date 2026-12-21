@@ -12,3 +12,13 @@ document.addEventListener('input', function (e) {
     el.value = d.length > 4 ? d.slice(0, 2) + '-' + d.slice(2, 4) + '-' + d.slice(4)
         : d.length > 2 ? d.slice(0, 2) + '-' + d.slice(2) : d;
 });
+
+// Officers' dashboards refresh themselves (data-refresh="seconds"), but not while the tab is hidden.
+(function () {
+    var el = document.querySelector('[data-refresh]');
+    if (!el) return;
+    var wait = parseInt(el.getAttribute('data-refresh'), 10) * 1000, due = Date.now() + wait;
+    setInterval(function () {
+        if (Date.now() >= due && document.visibilityState === 'visible') window.location.reload();
+    }, 5000);
+})();

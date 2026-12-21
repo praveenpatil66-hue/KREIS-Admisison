@@ -444,3 +444,33 @@ a.ktile:hover, a.stile:hover, a.ktile:focus-visible, a.stile:focus-visible { tra
 .why-list dt { font-weight: 400; }
 .why-list dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .why-list .why-none { color: var(--bad); }
+
+/* ---------- Officers: live figures, day by day, cases to check ---------- */
+.dash-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; }
+.dash-updated { font-size: .8rem; color: #c9d6d1; }
+.daily-chart { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 1rem; }
+.daily-chart svg { width: 100%; height: auto; max-height: 14rem; display: block; }
+.daily-admitted { fill: var(--ok); }
+.daily-notjoined { fill: var(--bad); }
+.daily-base { stroke: var(--line); stroke-width: 1; }
+.daily-value { font-size: 9px; text-anchor: middle; fill: var(--ink); font-weight: 700; }
+.daily-day { font-size: 9px; text-anchor: middle; fill: var(--ink-soft); }
+.daily-today { fill: var(--ink); font-weight: 700; }
+.daily-pace { margin-bottom: .6rem; }
+.pace-behind { color: var(--bad); }
+.pace-ok { color: var(--ok); }
+.case-group { margin-top: 1.5rem; }
+.case-list { list-style: none; padding: 0; margin: 0; }
+.case-list li { border-bottom: 1px solid var(--line); padding: .55rem 0; display: grid; grid-template-columns: 7rem 1fr; gap: .2rem 1rem; }
+.case-when { color: var(--ink-soft); font-size: .85rem; }
+.case-details { grid-column: 2; font-size: .9rem; color: var(--ink-soft); }
+.timeline { list-style: none; padding: 0; margin: 0; border-left: 3px solid var(--line); }
+.timeline li { position: relative; padding: 0 0 1rem 1.1rem; }
+.timeline li::before { content: ""; position: absolute; left: -.5rem; top: .35rem; width: .75rem; height: .75rem; border-radius: 50%; background: var(--slate); }
+.timeline-when { font-size: .85rem; color: var(--ink-soft); }
+@media (max-width: 700px) { .case-list li { grid-template-columns: 1fr; } .case-details { grid-column: 1; } }
+@media print { .dash-tools { display: none !important; } }
+.case-schools { list-style: none; padding: 0; margin: 0; }
+.case-schools > li { border-bottom: 1px solid var(--line); padding: .5rem 0; }
+.case-schools summary { cursor: pointer; }
+.case-schools .case-list { margin: .25rem 0 .5rem 1rem; }

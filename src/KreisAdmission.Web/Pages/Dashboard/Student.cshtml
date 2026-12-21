@@ -1,0 +1,48 @@
+@page "{id:int}"
+@model StudentModel
+@{
+    var a = Model.Student;
+    var seat = a.Seat!;
+    ViewData["Title"] = a.StudentName;
+}
+<p><a href="@Url.Page("/Dashboard/School", new { code = seat.SchoolCode })">← @seat.SchoolCode @seat.School!.Name</a></p>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card card-body">
+            <h1 class="h4 mb-1">@a.StudentName</h1>
+            <p><span class="status status-@a.Status.ToString().ToLowerInvariant()">@T.Status(a.Status)</span></p>
+            <dl class="facts">
+                <dt>@T["Allotment no."]</dt><dd>@a.AllotmentNo</dd>
+                <dt>@T["School"]</dt><dd>@seat.SchoolCode @seat.School.Name (@KarnatakaMap.Name(seat.School.District, Text.IsKannada))</dd>
+                <dt>@T["Seat"]</dt><dd>@T.F("Seat {0} of {1}", Model.SeatNo, Model.Seats) · @T.SeatMeaning(seat.Code) <code class="seat-code">@seat.Code</code></dd>
+                <dt>@T["Round"]</dt><dd>@T.Round(a.Round!.Name) (@a.Round.OpensOn.ToString("dd-MM-yyyy") – @a.Round.ClosesOn.ToString("dd-MM-yyyy"))</dd>
+                @if (a.Rank is not null) { <dt>@T["KEA rank"]</dt><dd>@a.Rank@(a.OptionNo is null ? "" : " · " + T.F("option {0} of {1}", a.OptionNo, a.OptionCount))</dd> }
+                @if (a.Status == AllotmentStatus.Allotted)
+                {
+                    <dt>@T["Progress"]</dt><dd>@T.Progress(a)</dd>
+                    <dt>@T["Waiting"]</dt><dd>@T.F("{0} days since the round opened", Math.Max(0, Model.Today.DayNumber - a.Round.OpensOn.DayNumber))</dd>
+                    <dt>@T["Why waiting"]</dt><dd>@(a.WaitingReason is { } wr ? T.Waiting(wr) + (a.WaitingNote is null ? "" : ": " + a.WaitingNote) : T["No reason given yet"])</dd>
+                }
+                @if (a.ReportedOn is { } rep) { <dt>@T["Came to school on"]</dt><dd>@rep.ToString("dd-MM-yyyy")</dd> }
+                @if (a.AdmittedOn is { } on) { <dt>@T["Admitted on"]</dt><dd>@on.ToString("dd-MM-yyyy")</dd> }
+                @if (a.ConfirmedBy is not null) { <dt>@T["Confirmed by"]</dt><dd>@T[a.ConfirmedBy switch { "ParentOtp" => "Parent's OTP", "HeadOfficeCode" => "Head office code", "HeadOffice" => "Head office", _ => "–" }]</dd> }
+                @if (a.Reason is not null) { <dt>@T["Reason"]</dt><dd>@a.Reason</dd> }
+                <dt>@T["Parent's mobile"]</dt><dd>@(Model.Scope.SeesFullMobile ? a.ParentMobile : AreaScope.MaskMobile(a.ParentMobile))</dd>
+                <dt>@T["Documents"]</dt><dd>@(a.Files.Count == 0 ? "–" : string.Join(", ", a.Files.Select(f => T.FileKind(f.Kind))))</dd>
+            </dl>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <h2 class="h5">@T["What happened, step by step"]</h2>
+        <ol class="timeline">
+            <li><div class="timeline-when">@a.Round.ImportedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · @a.Round.ImportedBy</div>
+                <strong>@T.F("Allotted to this school in {0}", T.Round(a.Round.Name))</strong></li>
+            @foreach (var h in Model.History.Where(h => h.Action != "FileOpened"))
+            {
+                <li><div class="timeline-when">@h.At.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · @h.User</div>
+                    <strong>@T[StudentModel.ActionName(h.Action)]</strong>
+                    @if (!string.IsNullOrEmpty(h.Details)) { <div class="small text-muted">@h.Details</div> }</li>
+            }
+        </ol>
+    </div>
+</div>

@@ -42,6 +42,25 @@ On a mobile phone, tap the school's phone number to call it.
 Next to each row: seats filled (for example **38/50**), a red **late** badge, and how many admitted
 students have **no documents** uploaded.
 
+**The page refreshes itself** every 2 minutes while it is open; the time of the last update is shown at the top.
+
+**Admissions day by day** shows a bar for each of the last 3 weeks: green for students admitted that
+day, red for students recorded as not joining. Under the chart, the website works out the pace of the
+last 3 days and says whether the schools will finish before the round closes.
+
+**Why students are still waiting** shows how far the schools have got with each admission form, and
+the reasons the schools gave. "No reason given yet" means the school has not said why: call them.
+
+**Cases to check** (button at the top) lists everything unusual, with who did it, when and why:
+- students waiting 5 days or more with no reason from the school;
+- students marked "did not report" or "declined", with the school's note;
+- admission codes issued by head office when the parent's OTP did not work;
+- students admitted by head office without the parent's OTP;
+- statuses put back to "waiting" by head office.
+
+Click a student's name to see **what happened, step by step**: every saved step, OTP, document,
+status change and head office action, with date, time and user.
+
 At the bottom, **Seats and admissions by category** shows admitted / seats for each category and
 group. **Download CSV** gives the school-wise figures as a file for Excel.
 
@@ -53,7 +72,8 @@ round, status, SATS ID, date of birth, parents, hostel and TC, and which documen
 - Parents' mobile numbers show only the last four digits.
 - Address, guardian's mobile and certificate numbers are not shown to officers.
 - Officers cannot open the uploaded photo or documents; you see only whether each one is uploaded.
-- Each time you open a school's student list it is recorded.
+- Each time you open a school's student list or a student's history it is recorded.
+- Click a student's name to see their history step by step.
 
 ## 4. Division officers
 

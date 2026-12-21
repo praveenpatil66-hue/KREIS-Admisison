@@ -9,7 +9,7 @@ using ReportService = KreisAdmission.Core.Services.Reports;
 
 namespace KreisAdmission.Web.Pages.Dashboard;
 
-public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, ReportService reports, Text t, TimeProvider clock) : AppPage
+public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, ReportService reports, Text t, TimeProvider clock, AdmissionProgress progress) : AppPage
 {
     /// <summary>One school on the district page: its counts, contact and what needs chasing.</summary>
     public sealed record SchoolLine(Tally Tally, KreisAdmission.Core.Domain.School School, int DocsMissing)
@@ -92,11 +92,22 @@ public class IndexModel(AdmissionDb db, CurrentUser me, YearSetting years, Repor
         SchoolCount = facts.Select(f => f.SchoolCode).Distinct().Count();
         if (Level == "School") await LoadSchoolLinesAsync();
         await LoadWaitingAsync();
+        Daily = await progress.DailyAsync(Year, Scope, District, Division);
+        ExceptionCount = (await progress.ExceptionsAsync(Year, Scope, District, Division)).Count;
+        UpdatedAt = clock.GetLocalNow().DateTime;
         if (IsState || Level == "District")
             DistrictsByDivision = facts.GroupBy(f => f.Division).ToDictionary(g => g.Key,
                 g => ReportService.TallyBy(g, f => f.District, f => f.District, closed).OrderBy(d => d.FillPercent).ThenBy(d => d.Label).ToList());
         return Page();
     }
+
+    public List<DayCount> Daily { get; private set; } = [];
+    public int ExceptionCount { get; private set; }
+    public DateTime UpdatedAt { get; private set; }
+    /// <summary>Students admitted a day, on average over the last three days.</summary>
+    public double RecentPace => Daily.Count == 0 ? 0 : Daily.TakeLast(3).Average(d => d.Admitted);
+    /// <summary>Days needed at that pace to admit everyone still waiting (null when nobody was admitted lately).</summary>
+    public int? DaysNeeded => RecentPace <= 0 ? null : (int)Math.Ceiling(Total.Allotted / RecentPace);
 
     /// <summary>Students still waiting in this area: how far their admission has got, and the reasons schools gave.</summary>
     public sealed record WaitingView(int Total, int NotStarted, int InProgress, int NoReason, List<(WaitingReason Reason, int Count)> Reasons);

@@ -23,7 +23,11 @@
             }
             <span>@Model.Year</span>
         </nav>
-        <a class="btn btn-sm btn-hero" href="@Url.Page("/Dashboard/Index", "Csv", new { division = Model.Division, district = Model.District })">@T["Download CSV"]</a>
+        <div class="dash-tools">
+            <span class="dash-updated" data-refresh="120">@T.F("Updated at {0:HH:mm}. Refreshes every 2 minutes.", Model.UpdatedAt)</span>
+            <a class="btn btn-sm btn-hero" href="@Url.Page("/Dashboard/Exceptions", new { division = Model.Division, district = Model.District })">@T.F("Cases to check ({0})", Model.ExceptionCount.ToString("N0"))</a>
+            <a class="btn btn-sm btn-hero" href="@Url.Page("/Dashboard/Index", "Csv", new { division = Model.Division, district = Model.District })">@T["Download CSV"]</a>
+        </div>
     </div>
     <h1 id="dash-title" class="dash-title">@(Model.District is not null ? T.F("{0} district", KarnatakaMap.Name(Model.District, kn))
         : Model.Division is not null ? T.F("{0} division", KarnatakaMap.DivisionName(Model.Division, kn)) : Model.AreaName)</h1>
@@ -246,6 +250,53 @@ else
         </li>
     }
     </ol>
+}
+
+@if (Model.Daily.Count > 0)
+{
+    var days = Model.Daily;
+    var max = Math.Max(1, days.Max(d => d.Admitted + d.NotJoined));
+    const int bw = 22, gap = 8, h = 120, top = 16, bottom = 22;
+    var width = days.Count * (bw + gap);
+    <section class="daily mt-4" aria-labelledby="daily-title">
+        <h2 class="h5" id="daily-title">@T["Admissions day by day"]</h2>
+        <p class="small daily-pace">
+            @if (Model.DaysNeeded is { } need)
+            {
+                @T.F("Last 3 days: {0:N0} students admitted a day. {1:N0} are still waiting; at this pace that takes about {2} days.", Model.RecentPace, tot.Allotted, need)
+                if (Model.OpenRound is not null)
+                {
+                    <strong class="@(need > Model.DaysLeft ? "pace-behind" : "pace-ok")"> @(need > Model.DaysLeft ? T.F("The round closes in {0} days: schools need to go faster.", Model.DaysLeft) : T.F("The round closes in {0} days: on track.", Model.DaysLeft))</strong>
+                }
+            }
+            else if (tot.Allotted > 0) { <span>@T.F("No admissions in the last 3 days. {0:N0} students are still waiting.", tot.Allotted)</span> }
+        </p>
+        <figure class="daily-chart">
+            <svg viewBox="0 0 @width @(h + top + bottom)" role="img" aria-label="@T["Students admitted each day over the last 3 weeks"]">
+                @for (var i = 0; i < days.Count; i++)
+                {
+                    var d = days[i];
+                    var x = i * (bw + gap) + gap / 2;
+                    var ah = (int)Math.Round((double)d.Admitted / max * h);
+                    var nh = (int)Math.Round((double)d.NotJoined / max * h);
+                    var label = T.F("{0:dd-MM}: {1} admitted, {2} did not join", d.Day, d.Admitted, d.NotJoined);
+                    <g>
+                        <title>@label</title>
+                        <rect class="daily-admitted" x="@x" y="@(top + h - ah)" width="@bw" height="@ah"></rect>
+                        @if (nh > 0) { <rect class="daily-notjoined" x="@x" y="@(top + h - ah - nh)" width="@bw" height="@nh"></rect> }
+                        @if (d.Admitted > 0) { @Html.Raw($"<text class=\"daily-value\" x=\"{x + bw / 2}\" y=\"{top + h - ah - nh - 4}\">{d.Admitted}</text>") }
+                        @Html.Raw($"<text class=\"daily-day{(d.Day == Model.Today ? " daily-today" : "")}\" x=\"{x + bw / 2}\" y=\"{top + h + 15}\">{d.Day.Day}</text>")
+                    </g>
+                }
+                <line class="daily-base" x1="0" x2="@width" y1="@(top + h)" y2="@(top + h)"></line>
+            </svg>
+            <figcaption class="small">
+                <span class="dot dot-admitted"></span>@T["Admitted"]
+                <span class="dot dot-late ms-3"></span>@T["Did not join"]
+                <span class="ms-3 text-muted">@T["Last 3 weeks; the number under each bar is the date."]</span>
+            </figcaption>
+        </figure>
+    </section>
 }
 
 @if (Model.Waiting.Total > 0)

@@ -1,0 +1,63 @@
+@page
+@model ExceptionsModel
+@{ ViewData["Title"] = T["Cases to check"]; }
+<p><a href="@Url.Page("/Dashboard/Index", new { division = Model.Division, district = Model.District })">← @T["Back to the dashboard"]</a></p>
+<h1 class="h3">@T["Cases to check"]: @Model.AreaLabel(T)</h1>
+<p class="text-muted">@T["Every admission goes through the website, so anything unusual is listed here with who did it, when and why."]</p>
+<nav class="filter-tabs mb-2">
+    @foreach (var g in ExceptionsModel.Groups)
+    {
+        <a href="#@g.Kind">@T[g.Title] (@Model.Items.Count(i => i.Kind == g.Kind).ToString("N0"))</a>
+    }
+</nav>
+@foreach (var g in ExceptionsModel.Groups)
+{
+    var items = Model.Items.Where(i => i.Kind == g.Kind).ToList();
+    <section class="case-group" id="@g.Kind">
+        <h2 class="h5">@T[g.Title] <span class="text-muted">(@items.Count.ToString("N0"))</span></h2>
+        <p class="small text-muted">@T[g.Help]</p>
+        @if (items.Count == 0) { <p class="small">@T["None."]</p> }
+        else if (g.Kind == AdmissionProgress.LongWait)
+        {
+            <p class="small">@T["Grouped by school, most students first. Open a school to see the names."]</p>
+            <ul class="case-schools">
+                @foreach (var s in items.GroupBy(i => (i.SchoolCode, i.SchoolName, i.District)).OrderByDescending(s => s.Count()).ThenBy(s => s.Key.SchoolCode))
+                {
+                    <li>
+                        <details>
+                            <summary><strong>@s.Key.SchoolCode @s.Key.SchoolName</strong>
+                                <span class="text-muted">(@KarnatakaMap.Name(s.Key.District, Text.IsKannada))</span> –
+                                @T.F("{0} students", s.Count())</summary>
+                            <p class="small mb-1"><a href="@Url.Page("/Dashboard/School", new { code = s.Key.SchoolCode })">@T["Open the school"]</a></p>
+                            <ul class="case-list">
+                                @foreach (var i in s.OrderBy(i => i.StudentName))
+                                {
+                                    <li><span class="case-when">@i.At.ToLocalTime().ToString("dd-MM-yyyy")</span>
+                                        <span><a href="@Url.Page("/Dashboard/Student", new { id = i.AllotmentId })">@i.StudentName</a> · @i.AllotmentNo</span>
+                                        <span class="case-details">@T.F("{0} days since the round opened", i.Days ?? 0) · @(i.Step is > 0 ? T.F("Step {0} of {1} done", i.Step, AdmissionService.AdmissionSteps) : T["Not started"])</span></li>
+                                }
+                            </ul>
+                        </details>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <ul class="case-list">
+                @foreach (var i in items.Take(300))
+                {
+                    <li>
+                        <span class="case-when">@i.At.ToLocalTime().ToString("dd-MM-yyyy")@if (i.By.Length > 0) {<br />@i.By}</span>
+                        <span><a href="@Url.Page("/Dashboard/Student", new { id = i.AllotmentId })">@i.StudentName</a> · @i.AllotmentNo ·
+                            <a href="@Url.Page("/Dashboard/School", new { code = i.SchoolCode })">@i.SchoolCode @i.SchoolName</a>
+                            <span class="text-muted">(@KarnatakaMap.Name(i.District, Text.IsKannada))</span></span>
+                        @if (i.Status is not null) { <span class="case-details"><strong>@T[i.Status == AllotmentStatus.Declined ? "Declined the seat" : "Did not report"]:</strong> @(i.Details ?? "–")</span> }
+                        else if (i.Details is not null) { <span class="case-details">@i.Details</span> }
+                    </li>
+                }
+            </ul>
+            @if (items.Count > 300) { <p class="small text-muted">@T.F("Showing the newest 300 of {0:N0}.", items.Count)</p> }
+        }
+    </section>
+}
