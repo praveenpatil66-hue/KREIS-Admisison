@@ -159,6 +159,9 @@ public sealed class GoConversion(AdmissionDb db, TimeProvider clock, AllotmentRu
                 var key = (code, k.Category, k.ScInternal, k.Gender);
                 var d = local ? waitingLocal : waitingOther;
                 d[key] = d.GetValueOrDefault(key) + 1;
+                // A GM seat is open to every child by merit (KREIS, 22-12-2026), so every waiting child counts for it.
+                var any = (code, SeatCode.GeneralMerit, (string?)null, k.Gender);
+                if (k.Category != SeatCode.GeneralMerit) d[any] = d.GetValueOrDefault(any) + 1;
             }
         }
         int Waiting((int, string, string?, char) key, char locality) =>

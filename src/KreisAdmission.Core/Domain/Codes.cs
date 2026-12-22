@@ -11,6 +11,9 @@ public readonly record struct SeatCode(string Category, string? ScInternal, char
 {
     public const string Regular = "REG";
 
+    /// <summary>General merit: a GM seat is open to every child by merit (KREIS, 22-12-2026).</summary>
+    public const string GeneralMerit = "GM";
+
     private static readonly Regex Pattern = new(
         @"^(2A|2B|3A|3B|C1|GM|SC|ST)([ABC]?)([MF])(_REG_|[A-E])([LN])$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);

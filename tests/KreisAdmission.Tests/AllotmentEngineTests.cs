@@ -47,14 +47,40 @@ public class MeritEngineTests
     }
 
     [Fact]
-    public void Category_and_gender_must_match_and_GM_seats_are_only_for_GM_students()
+    public void Category_and_gender_must_match()
     {
-        var seats = new[] { Seat(X, "GMM_REG_N"), Seat(X, "2AF_REG_N") };
-        var r = Run(seats, [Kid(1, 1, cat: "2A", g: 'M', options: [1]), Kid(2, 2, cat: "GM", g: 'M', options: [1]), Kid(3, 3, cat: "2A", g: 'F', options: [1])]);
+        var seats = new[] { Seat(X, "3AM_REG_N"), Seat(X, "2AF_REG_N") };
+        var r = Run(seats, [Kid(1, 1, cat: "2A", g: 'M', options: [1]), Kid(2, 2, cat: "3A", g: 'M', options: [1]), Kid(3, 3, cat: "2A", g: 'F', options: [1])]);
         Assert.Equal(UnallottedReason.NoMatchingSeat, r.Unallotted.Single().Reason);
-        Assert.Equal(1, r.Unallotted.Single().StudentId); // 2A boy: there is a GM seat and a girls' seat, neither his
+        Assert.Equal(1, r.Unallotted.Single().StudentId); // 2A boy: a 3A boys' seat and a 2A girls' seat, neither his
         Assert.Equal(seats[0].Id, r.Placements.Single(p => p.StudentId == 2).SeatId);
         Assert.Equal(seats[1].Id, r.Placements.Single(p => p.StudentId == 3).SeatId);
+    }
+
+    [Fact]
+    public void A_GM_seat_is_open_to_every_child_by_merit_and_leaves_the_reserved_seat_for_the_next_child()
+    {
+        // KREIS, 22-12-2026: GM seats go by merit to children of any category.
+        var gm = Seat(X, "GMM_REG_N"); var twoA = Seat(X, "2AM_REG_N");
+        var r = Run([gm, twoA], [Kid(1, 1, cat: "2A", options: [1]), Kid(2, 2, cat: "2A", options: [1]), Kid(3, 3, cat: "GM", options: [1])]);
+        Assert.Equal(gm.Id, r.Placements.Single(p => p.StudentId == 1).SeatId);   // best 2A child takes the GM seat
+        Assert.Equal(twoA.Id, r.Placements.Single(p => p.StudentId == 2).SeatId); // so the 2A seat is still there for the next 2A child
+        Assert.Equal(3, r.Unallotted.Single().StudentId);                          // the GM child ranks below both
+    }
+
+    [Fact]
+    public void A_GM_seat_still_follows_gender_and_locality()
+    {
+        var r = Run([Seat(X, "GMF_REG_N"), Seat(X, "GMM_REG_L")], [Kid(1, 1, cat: "SC-A", g: 'M', taluk: "JAMAKHANDI", options: [1])]);
+        Assert.Equal(UnallottedReason.NoMatchingSeat, r.Unallotted.Single().Reason);
+    }
+
+    [Fact]
+    public void A_special_GM_seat_is_open_to_special_children_of_its_group_of_any_category()
+    {
+        var gmC = Seat(X, "GMMCN");
+        var r = Run([gmC], [Kid(1, 5, cat: "ST", special: "C", options: [1])]);
+        Assert.Equal(gmC.Id, r.Placements.Single().SeatId);
     }
 
     [Fact]
@@ -222,7 +248,7 @@ public class MeritEngineTests
     }
 
     private static bool Fits(EngineStudent k, EngineSeat s, EngineSchool school) =>
-        s.Category == k.Category && s.ScInternal == k.ScInternal && s.Gender == k.Gender &&
+        (s.Category == SeatCode.GeneralMerit || (s.Category == k.Category && s.ScInternal == k.ScInternal)) && s.Gender == k.Gender &&
         (s.Group == SeatCode.Regular || k.SpecialGroups.Contains(s.Group)) && (s.Locality == 'N' || school.Taluk == k.Taluk);
 
     [Theory]
@@ -237,7 +263,8 @@ public class MeritEngineTests
         Assert.Equal(r.Placements.Count, r.Placements.Select(p => p.SeatId).Distinct().Count());
         Assert.Equal(kids.Count, r.Placements.Count + r.Unallotted.Count);
 
-        // Plain rank order: each student, best rank first, takes the first option with a regular seat that fits;
+        // Plain rank order: each student, best rank first, takes the first option with a regular seat that fits
+        // (at each school a local seat first, and a GM seat before a seat of their own category);
         // a special claimant with none then takes the first option with a seat of their group.
         var byId = schools.ToDictionary(s => s.Code);
         var free = seats.ToList();
@@ -247,7 +274,7 @@ public class MeritEngineTests
             {
                 foreach (var o in k.Options)
                 {
-                    var seat = free.Where(s => s.School == o && s.Group == group && Fits(k, s, byId[o])).OrderBy(s => s.Locality == 'L' ? 0 : 1).ThenBy(s => s.MatrixNo).FirstOrDefault();
+                    var seat = free.Where(s => s.School == o && s.Group == group && Fits(k, s, byId[o])).OrderBy(s => s.Locality == 'L' ? 0 : 1).ThenBy(s => s.Category == SeatCode.GeneralMerit ? 0 : 1).ThenBy(s => s.MatrixNo).FirstOrDefault();
                     if (seat is null) continue;
                     free.Remove(seat);
                     expected[k.Id] = o;

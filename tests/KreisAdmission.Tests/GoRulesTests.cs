@@ -204,7 +204,8 @@ public class GoRulesTests
         // so an empty regular seat may pass to their kind (found in the full district demo).
         using var t = new TestDb();
         await t.SeedAsync();
-        await ImportKeaAsync(t, new K("G1", 1, "GOWRI", "F", "2A", "BAGALKOTE", "TALUK", "C1", 101));
+        // Claims group D: school 101 has no group D seat, so she stays waiting.
+        await ImportKeaAsync(t, new K("G1", 1, "GOWRI", "F", "2A", "BAGALKOTE", "TALUK", "D1", 101));
         await RoundAsync(t);
         await t.Db.Rounds.AddAsync(new Round { Year = TestDb.Year, Number = 1, Name = "State round 1", Kind = RoundKind.State, OpensOn = t.Today, ClosesOn = t.Today });
         await t.Db.SaveChangesAsync();
@@ -233,6 +234,24 @@ public class GoRulesTests
         var p = await Go(t).PreviewAsync(TestDb.Year, null, TestDb.HeadOffice);
         // No 2A girl waits; C1 is next for 2A. CHETAN is the only one waiting, so the empty SC girls' seat stays.
         Assert.Equal(("2AM_REG_L", "C1M_REG_L"), (Assert.Single(p.Lines).From.ToString(), p.Lines[0].To.ToString()));
+    }
+
+    [Fact]
+    public async Task An_empty_GM_seat_stays_while_any_child_of_its_gender_waits_for_the_school()
+    {
+        // KREIS, 22-12-2026: GM seats are open to every child by merit, so a waiting 2A boy keeps a GM boys' seat as it is.
+        using var t = new TestDb();
+        await t.SeedAsync();
+        await ImportKeaAsync(t,
+            new K("B1", 1, "ARJUN", "M", "2A", "BAGALKOTE", "TALUK", null, 101),
+            new K("B2", 2, "BHARAT", "M", "2A", "BAGALKOTE", "TALUK", null, 101),
+            new K("G1", 3, "GEETHA", "F", "GM", "BAGALKOTE", "TALUK", null, 101));
+        await RoundAsync(t); // ARJUN takes the only 2A boys' seat; BHARAT and GEETHA wait
+        t.Db.Seats.Add(new Seat { Year = TestDb.Year, SchoolCode = 101, MatrixNo = 99, Category = "GM", Gender = 'M', Group = SeatCode.Regular, Locality = 'L' });
+        await t.Db.SaveChangesAsync();
+
+        var p = await Go(t).PreviewAsync(TestDb.Year, null, TestDb.HeadOffice);
+        Assert.DoesNotContain(p.Lines, l => l.From.Category == "GM");
     }
 
     [Fact]

@@ -31,6 +31,11 @@ followed (KREIS decision); GO 27-04-2026 is the latest on special seats.
   that has a regular seat matching their category, gender and locality (a local seat first, if they live in
   the school's taluk). A better-ranked student is never left without a seat a lower-ranked student of the
   same district got.
+- **GM (general merit) seats are open to every child by marks** (KREIS, 22-12-2026). At each school a child
+  tries the GM seat before a seat of their own category, so the reserved seat stays for the next child of that
+  category. Gender and local/non-local still apply. The same holds for a special seat tagged GM: any special
+  child of that group can take it. An empty GM seat is not re-tagged under para 10 while any child of its
+  gender is waiting for that school.
 
 ## Special seats: the register
 
@@ -153,6 +158,7 @@ decision).
 - **No state round after the district rounds:** state rounds, then hand-over, then district rounds,
   then head office's division round for special children.
 - **SC internal groups:** an empty SC-A seat passes to SC-B and SC-C first, then ST.
+- **GM seats (22-12-2026):** open to every child by marks, not only GM-category children.
 
 ## Open questions (current behaviour until KREIS decides)
 

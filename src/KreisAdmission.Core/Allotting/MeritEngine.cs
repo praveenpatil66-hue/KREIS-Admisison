@@ -105,8 +105,15 @@ public static class MeritEngine
                     var local = anyLocality || (Same(school.District, st.District) && Same(school.Taluk, st.Taluk));
                     foreach (var group in groups)
                         foreach (var loc in local ? "LN" : "N")
+                        {
+                            // GM (general merit) seats are open to every child by merit (KREIS, 22-12-2026). A child tries the
+                            // school's GM seat before a seat of their own category, so a reserved seat is left for the next child.
+                            if (st.Category != SeatCode.GeneralMerit
+                                && classes.TryGetValue(new ClassKey(code, SeatCode.GeneralMerit, null, st.Gender, group, loc), out var gm))
+                                list.Add((gm, i + 1));
                             if (classes.TryGetValue(new ClassKey(code, st.Category, st.ScInternal, st.Gender, group, loc), out var c))
                                 list.Add((c, i + 1));
+                        }
                 }
             }
             // KREIS decision (21-12-2026): a child with a KEA rank tries regular seats in all their options first;
