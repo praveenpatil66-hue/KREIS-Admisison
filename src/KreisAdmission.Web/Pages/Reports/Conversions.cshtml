@@ -8,7 +8,7 @@
     </div>
     <div class="ms-auto"><a class="btn btn-sm btn-outline-success" href="@Url.Page("/Reports/Conversions", "Excel", new { division = Model.Division, district = Model.District, school = Model.School })">@T["Download Excel"]</a></div>
 </div>
-<p class="text-muted">@T["Special (A–E) seats that were not filled and became regular seats, with the tag before and after."]</p>
+<p class="text-muted">@T["Every seat whose tag was changed, with the tag before and after: empty regular seats passed to another category or gender (GO 12-11-2021 para 10), and special (A–E) seats converted to regular in earlier years."]</p>
 <form method="get" class="d-flex flex-wrap gap-2 mb-3">
     <select class="form-select w-auto" name="division">
         <option value="">@T["All divisions"]</option>
@@ -22,7 +22,9 @@
     <button class="btn btn-primary">@T["Show"]</button>
 </form>
 <p><strong>@T.F("{0} seats converted.", Model.Rows.Count)</strong>
-    @string.Join(" · ", Model.Rows.GroupBy(r => r.From.Group).OrderBy(g => g.Key).Select(g => $"{g.Key}: {g.Count()}"))</p>
+    @{ var regular = Model.Rows.Count(r => r.From.Group == KreisAdmission.Core.Domain.SeatCode.Regular); }
+    @if (regular > 0) { <span>@T.F("Regular seats re-tagged (GO para 10): {0}", regular)</span> }
+    @if (Model.Rows.Count > regular) { <span>@T.F("Special seats converted to regular (earlier years): {0}", Model.Rows.Count - regular)</span> }</p>
 <table class="table table-sm align-middle data-table stack-table">
     <thead><tr><th>@T["School"]</th><th>@T["Seat"]</th><th>@T["From"]</th><th></th><th>@T["To"]</th><th>@T["Converted on"]</th><th>@T["By"]</th></tr></thead>
     <tbody>

@@ -328,7 +328,6 @@
   "Some students are still waiting after their round closed. Ask head office to record what happened to them.": "ಸುತ್ತು ಮುಕ್ತಾಯವಾದ ನಂತರವೂ ಕೆಲವು ವಿದ್ಯಾರ್ಥಿಗಳ ಮಾಹಿತಿ ಬಾಕಿ ಇದೆ. ಅವರ ಸ್ಥಿತಿಯನ್ನು ದಾಖಲಿಸಲು ಕೇಂದ್ರ ಕಚೇರಿಯನ್ನು ಕೇಳಿ.",
   "Something went wrong": "ಏನೋ ತಪ್ಪಾಗಿದೆ",
   "Special (A–E)": "ವಿಶೇಷ (A–E)",
-  "Special (A–E) seats that were not filled and became regular seats, with the tag before and after.": "ಭರ್ತಿಯಾಗದೆ ಸಾಮಾನ್ಯ ಸೀಟುಗಳಾದ ವಿಶೇಷ (A–E) ಸೀಟುಗಳು, ಹಿಂದಿನ ಮತ್ತು ನಂತರದ ಟ್ಯಾಗ್‌ನೊಂದಿಗೆ.",
   "Special categories": "ವಿಶೇಷ ವರ್ಗಗಳು",
   "Special categories A–E": "ವಿಶೇಷ ವರ್ಗಗಳು A–E",
   "Special category certificate": "ವಿಶೇಷ ವರ್ಗದ ಪ್ರಮಾಣಪತ್ರ",
@@ -768,5 +767,8 @@
   "Students are taken in merit order (marks, highest first, within each district). Each gets the first school in their own list that still has a regular seat of their category and gender, a local seat first if they live in the school's taluk. A child who claims a special category and gets no regular seat then gets the first school with a seat of their special category.": "ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು ಅರ್ಹತಾ ಕ್ರಮದಲ್ಲಿ (ಪ್ರತಿ ಜಿಲ್ಲೆಯಲ್ಲಿ ಹೆಚ್ಚು ಅಂಕ ಮೊದಲು) ಪರಿಗಣಿಸಲಾಗುತ್ತದೆ. ಪ್ರತಿಯೊಬ್ಬರಿಗೂ ಅವರ ಪಟ್ಟಿಯಲ್ಲಿ ಅವರ ವರ್ಗ ಮತ್ತು ಲಿಂಗದ ಸಾಮಾನ್ಯ ಸೀಟು ಖಾಲಿ ಇರುವ ಮೊದಲ ಶಾಲೆ ಸಿಗುತ್ತದೆ; ಶಾಲೆಯ ತಾಲ್ಲೂಕಿನವರಿಗೆ ಸ್ಥಳೀಯ ಸೀಟು ಮೊದಲು. ವಿಶೇಷ ವರ್ಗ ಕೋರಿದ ಮಗುವಿಗೆ ಸಾಮಾನ್ಯ ಸೀಟು ಸಿಗದಿದ್ದರೆ, ಅವರ ವಿಶೇಷ ವರ್ಗದ ಸೀಟು ಇರುವ ಮೊದಲ ಶಾಲೆ ಸಿಗುತ್ತದೆ.",
   "Same marks in a district: the older child comes first, then the lower application number. This rule is provisional until KREIS decides.": "ಜಿಲ್ಲೆಯಲ್ಲಿ ಸಮಾನ ಅಂಕಗಳಿದ್ದರೆ: ವಯಸ್ಸಿನಲ್ಲಿ ಹಿರಿಯ ಮಗು ಮೊದಲು, ನಂತರ ಕಡಿಮೆ ಅರ್ಜಿ ಸಂಖ್ಯೆ. KREIS ನಿರ್ಧರಿಸುವವರೆಗೆ ಈ ನಿಯಮ ತಾತ್ಕಾಲಿಕ.",
   "Marks": "ಅಂಕಗಳು",
-  "same marks: by date of birth": "ಸಮಾನ ಅಂಕಗಳು: ಜನ್ಮ ದಿನಾಂಕದ ಪ್ರಕಾರ"
+  "same marks: by date of birth": "ಸಮಾನ ಅಂಕಗಳು: ಜನ್ಮ ದಿನಾಂಕದ ಪ್ರಕಾರ",
+  "Every seat whose tag was changed, with the tag before and after: empty regular seats passed to another category or gender (GO 12-11-2021 para 10), and special (A–E) seats converted to regular in earlier years.": "ಟ್ಯಾಗ್ ಬದಲಾದ ಪ್ರತಿಯೊಂದು ಸೀಟು, ಹಿಂದಿನ ಮತ್ತು ನಂತರದ ಟ್ಯಾಗ್‌ನೊಂದಿಗೆ: ಖಾಲಿ ಉಳಿದ ಸಾಮಾನ್ಯ ಸೀಟುಗಳನ್ನು ಬೇರೆ ವರ್ಗ ಅಥವಾ ಲಿಂಗಕ್ಕೆ ನೀಡಿರುವುದು (ಸರ್ಕಾರಿ ಆದೇಶ 12-11-2021 ಕಂಡಿಕೆ 10), ಮತ್ತು ಹಿಂದಿನ ವರ್ಷಗಳಲ್ಲಿ ಸಾಮಾನ್ಯ ಸೀಟುಗಳಾಗಿ ಬದಲಾದ ವಿಶೇಷ (A–E) ಸೀಟುಗಳು.",
+  "Regular seats re-tagged (GO para 10): {0}": "ಮರು-ಟ್ಯಾಗ್ ಮಾಡಿದ ಸಾಮಾನ್ಯ ಸೀಟುಗಳು (ಸರ್ಕಾರಿ ಆದೇಶ ಕಂಡಿಕೆ 10): {0}",
+  "Special seats converted to regular (earlier years): {0}": "ಸಾಮಾನ್ಯ ಸೀಟುಗಳಾಗಿ ಬದಲಾದ ವಿಶೇಷ ಸೀಟುಗಳು (ಹಿಂದಿನ ವರ್ಷಗಳು): {0}"
 }
