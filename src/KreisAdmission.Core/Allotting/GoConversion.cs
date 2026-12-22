@@ -141,19 +141,17 @@ public sealed class GoConversion(AdmissionDb db, TimeProvider clock, AllotmentRu
         var dropped = (await db.Allotments.Where(a => a.Year == year && a.KeaStudentId != null &&
                 (a.Status == AllotmentStatus.NotReported || a.Status == AllotmentStatus.Declined || a.Status == AllotmentStatus.Left))
             .Select(a => a.KeaStudentId!.Value).ToListAsync()).ToHashSet();
-        var registerClaims = (await db.SpecialApplications.Where(a => a.Year == year && a.DocumentsVerified && a.KeaApplicationNo != null)
-            .Select(a => a.KeaApplicationNo!).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         // Students still waiting for a regular seat, counted per school, category, gender and whether they live in the school's taluk.
         var waitingLocal = new Dictionary<(int, string, string?, char), int>();
         var waitingOther = new Dictionary<(int, string, string?, char), int>();
         var kea = await db.KeaStudents.AsNoTracking().Where(k => k.Year == year)
-            .Select(k => new { k.Id, k.ApplicationNo, k.Category, k.ScInternal, k.Gender, k.District, k.Taluk, k.Options, k.SpecialClaim }).ToListAsync();
+            .Select(k => new { k.Id, k.Category, k.ScInternal, k.Gender, k.District, k.Taluk, k.Options }).ToListAsync();
         foreach (var k in kea)
         {
             if (!InScope(k.District) || withSeat.Contains(k.Id) || dropped.Contains(k.Id)) continue;
-            var claimsSpecial = !string.IsNullOrEmpty(k.SpecialClaim) || registerClaims.Contains(k.ApplicationNo);
-            if (claimsSpecial) continue; // GO 27-04-2026: special children take special seats only
+            // KREIS decision 21-12-2026: every KEA child, a special claimant too, tries regular seats first, so all count here.
+            // Register children without KEA marks are not KEA students and take special seats only.
             foreach (var code in k.Options.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(int.Parse))
             {
                 if (!schools.TryGetValue(code, out var sc)) continue;

@@ -116,6 +116,8 @@ Page: **Fill empty seats as the GO says** (head office, or the district officer 
 
 - A seat is re-tagged only if a child of the new kind is actually waiting for that school, so seats
   are not moved for nobody.
+- "Waiting" counts every KEA child still without a seat, special claimants included, since they try
+  regular seats first (KREIS, 21-12-2026). Register children without KEA marks are not counted.
 - Head office can change the order (Administration → Order of categories for empty seats); every
   change is in the change history.
 - Each re-tagged seat keeps its original seat-matrix tag, the date and who changed it. Schools see

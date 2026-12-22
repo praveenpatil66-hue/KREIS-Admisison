@@ -198,6 +198,22 @@ public class GoRulesTests
     }
 
     [Fact]
+    public async Task A_waiting_special_claimant_with_a_kea_rank_counts_for_regular_seats_too()
+    {
+        // KREIS decision 21-12-2026: a special claimant with KEA marks tries regular seats first,
+        // so an empty regular seat may pass to their kind (found in the full district demo).
+        using var t = new TestDb();
+        await t.SeedAsync();
+        await ImportKeaAsync(t, new K("G1", 1, "GOWRI", "F", "2A", "BAGALKOTE", "TALUK", "C1", 101));
+        await RoundAsync(t);
+        await t.Db.Rounds.AddAsync(new Round { Year = TestDb.Year, Number = 1, Name = "State round 1", Kind = RoundKind.State, OpensOn = t.Today, ClosesOn = t.Today });
+        await t.Db.SaveChangesAsync();
+
+        var p = await Go(t).PreviewAsync(TestDb.Year, null, TestDb.HeadOffice);
+        Assert.Contains(p.Lines, l => (l.From.ToString(), l.To.ToString()) == ("2AM_REG_L", "2AF_REG_L"));
+    }
+
+    [Fact]
     public async Task Seat_stays_when_its_own_kind_is_waiting_and_otherwise_follows_the_category_order()
     {
         using var t = new TestDb();
