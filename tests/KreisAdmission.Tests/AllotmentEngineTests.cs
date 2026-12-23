@@ -193,6 +193,31 @@ public class MeritEngineTests
     }
 
     [Fact]
+    public void Upgrader_on_a_regular_seat_never_moves_to_a_special_seat_at_a_higher_option()
+    {
+        // Found in the Belagavi demo: regular seats in all options come before special seats, so a special seat at
+        // option 1 is worse for the child than the regular seat they hold at option 2. They keep it, and it is not lost.
+        var spl = Seat(X, "2AMCN");
+        var reg = Seat(Y, "2AM_REG_N");
+        var u = Kid(1, rank: 1, special: "C", options: [1, 2], holding: new EngineHolding(99, reg.Id, 2));
+        var r = Run([spl, reg], [u, Kid(2, rank: 2, options: [2])]);
+        Assert.Contains(1, r.KeptSeat);
+        Assert.DoesNotContain(r.Placements, p => p.StudentId == 1);
+        Assert.Contains(r.Unallotted, z => z.StudentId == 2);
+    }
+
+    [Fact]
+    public void Upgrader_on_a_special_seat_moves_to_a_regular_seat_at_a_lower_option()
+    {
+        // The child holds a special seat at option 1; a regular seat at option 2 comes first in their order.
+        var spl = Seat(X, "2AMCN");
+        var reg = Seat(Y, "2AM_REG_N");
+        var u = Kid(1, rank: 1, special: "C", options: [1, 2], holding: new EngineHolding(99, spl.Id, 1));
+        var r = Run([spl, reg], [u]);
+        Assert.Equal(reg.Id, r.Placements.Single(p => p.StudentId == 1).SeatId);
+    }
+
+    [Fact]
     public void Seat_freed_by_an_upgrade_goes_to_the_best_ranked_student_who_wants_it()
     {
         // B (rank 1) wants Y first, which is full: its only seat is held by upgrader U (rank 3), who wants X.

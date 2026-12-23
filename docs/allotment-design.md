@@ -78,6 +78,10 @@ non-local one. That leaves the non-local seats free for students from other talu
 - When admitting a student, the principal asks the parent and can tick **"wants a higher option"**.
 - The parent's OTP confirms the admission and this choice together.
 - In the next round, that student takes part for **schools above their current one** in their own list.
+  The order is the same as for everyone: regular seats in all options first, then special seats. So a
+  child on a regular seat moves only to a **regular** seat at a higher option; a special seat at a higher
+  option is not better than the regular seat they hold. A child on a special seat may move to a regular
+  seat, even at a lower option, or to a special seat of their group at a higher option.
 - If they get a higher school, they are moved and their old seat goes back into the same round.
   The website keeps re-checking until no student could get a better seat that someone with a
   lower rank took. So merit order is always respected.

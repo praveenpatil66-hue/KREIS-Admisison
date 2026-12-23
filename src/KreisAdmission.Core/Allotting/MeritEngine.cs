@@ -39,8 +39,8 @@ public sealed record EngineResult(IReadOnlyList<Placement> Placements, IReadOnly
 /// Each student gets the first school in their own list that still has a seat they can take. A child with a rank tries
 /// regular seats in all their options first; a child who claims special groups then tries those groups' seats
 /// (KREIS decision, 21-12-2026). A child with no rank (special register only) takes only special seats. Students who hold a seat and
-/// asked for a higher option try only schools above it and keep their seat if none is free; a seat they leave goes back
-/// into the same round.
+/// asked for a higher option try only seats they rank above it in that same order (a child on a regular seat never moves to
+/// a special seat), at other schools, and keep their seat if none is free; a seat they leave goes back into the same round.
 /// <para>
 /// Implemented as student-proposing deferred acceptance: each kind of seat ranks students by its own order (rank for
 /// regular seats, special order for special seats), with the holder first on their own seat. With one common order this
@@ -92,12 +92,12 @@ public static class MeritEngine
         var reasons = new Dictionary<int, string>();
         foreach (var st in students)
         {
-            var list = new List<(SeatClass, int)>();
-            var limit = st.Holding?.OptionNo - 1 ?? st.Options.Count;
+            // Entries carry their section: 0 regular, 1 the child's own special groups, 2 other special groups.
+            var all = new List<(SeatClass Class, int OptionNo, int Section)>();
             var anyInRound = false;
-            void Add(IEnumerable<string> groups)
+            void Add(IEnumerable<string> groups, int section)
             {
-                for (var i = 0; i < Math.Min(limit, st.Options.Count); i++)
+                for (var i = 0; i < st.Options.Count; i++)
                 {
                     var code = st.Options[i];
                     if (!inRound(code) || !schoolByCode.TryGetValue(code, out var school)) continue;
@@ -110,21 +110,33 @@ public static class MeritEngine
                             // school's GM seat before a seat of their own category, so a reserved seat is left for the next child.
                             if (st.Category != SeatCode.GeneralMerit
                                 && classes.TryGetValue(new ClassKey(code, SeatCode.GeneralMerit, null, st.Gender, group, loc), out var gm))
-                                list.Add((gm, i + 1));
+                                all.Add((gm, i + 1, section));
                             if (classes.TryGetValue(new ClassKey(code, st.Category, st.ScInternal, st.Gender, group, loc), out var c))
-                                list.Add((c, i + 1));
+                                all.Add((c, i + 1, section));
                         }
                 }
             }
             // KREIS decision (21-12-2026): a child with a KEA rank tries regular seats in all their options first;
             // a child who claims special groups then tries the seats of those groups, in all options.
-            if (st.Rank is not null) Add([SeatCode.Regular]);
-            if (IsSpecial(st)) Add(st.SpecialGroups);
+            if (st.Rank is not null) Add([SeatCode.Regular], 0);
+            if (IsSpecial(st)) Add(st.SpecialGroups, 1);
             // Seats of other special groups come after every seat of the child's own groups.
             if (otherSpecialGroups && IsSpecial(st))
-                Add(AllSpecialGroups.Where(g => !st.SpecialGroups.Contains(g)));
-            if (list.Count == 0) reasons[st.Id] = anyInRound ? UnallottedReason.NoMatchingSeat : UnallottedReason.NoOptionInRound;
-            if (st.Holding is { } h && seatClass.TryGetValue(h.SeatId, out var own)) list.Add((own, h.OptionNo));
+                Add(AllSpecialGroups.Where(g => !st.SpecialGroups.Contains(g)), 2);
+            if (all.Count == 0) reasons[st.Id] = anyInRound ? UnallottedReason.NoMatchingSeat : UnallottedReason.NoOptionInRound;
+            var list = all.Select(e => (e.Class, e.OptionNo)).ToList();
+            if (st.Holding is { } h && seatClass.TryGetValue(h.SeatId, out var own))
+            {
+                // A child who holds a seat and asked for a higher option moves only to a seat they rank above it, in the same
+                // order as above: a regular seat at a higher option, or a special seat at a higher option if they hold a
+                // special seat. A special seat never takes the place of a regular seat they hold. Other seats at their own
+                // school are not offered.
+                var ownSection = own.Key.Group == SeatCode.Regular ? 0 : st.SpecialGroups.Contains(own.Key.Group) ? 1 : 2;
+                list = all.Where(e => e.Class.Key.School != own.Key.School &&
+                                      (e.Section < ownSection || (e.Section == ownSection && e.OptionNo < h.OptionNo)))
+                    .Select(e => (e.Class, e.OptionNo)).ToList();
+                list.Add((own, h.OptionNo));
+            }
             prefs[st.Id] = list;
         }
 
