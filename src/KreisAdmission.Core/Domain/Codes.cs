@@ -136,7 +136,7 @@ public static class Divisions
 
     /// <summary>
     /// Neighbouring districts in the same division, nearest first. Used by the division round to offer the nearest
-    /// vacant special seat. A default drawn from the map, for KREIS to check; districts not listed follow in alphabetical order.
+    /// vacant special seat. Drawn from the map and confirmed by KREIS on 24-12-2026; districts not listed follow in alphabetical order.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string[]> Neighbours = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
     {

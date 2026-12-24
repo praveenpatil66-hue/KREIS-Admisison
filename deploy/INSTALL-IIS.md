@@ -138,9 +138,8 @@ the KEA list and seat matrix a few MB). Raise `maxAllowedContentLength` only if 
   → KEA students shows them). The layout is provisional until KEA confirms it.
 - **Trial run:** import the real seat matrix and a copy of the KEA list into a test database, run a
   state round preview and check a few schools by hand before the real rounds.
-- **Rules still open** (the website keeps its current behaviour until KREIS decides): local seats
-  for other-taluk children, SC-A seats passing to SC-B/SC-C, and the nearest-district list used by
-  the division round. See `docs/allotment-rules.md`.
+- **Rule still open** (the website keeps its current behaviour until KREIS decides): whether an
+  empty local seat can go to a child from another taluk. See `docs/allotment-rules.md`.
 - **Repository:** keep the code repository private.
 
 ## 9. Security checklist

@@ -23,7 +23,7 @@ followed (KREIS decision); GO 27-04-2026 is the latest on special seats.
 
 - KEA sends **marks, not ranks** (KREIS, 21-12-2026). The website ranks each district's children by marks,
   highest first. A child's options must all be in their own district, so children compete only within it.
-- **Equal marks (provisional, until KREIS decides):** the older child first (date of birth), then the lower
+- **Equal marks (KREIS, 24-12-2026):** the older child first (date of birth), then the lower
   application number. The preview marks every child whose marks equal another child's in the district.
 - If KEA does send a rank for every child, that rank is used as given (a file with ranks for only some
   children is refused).
@@ -85,7 +85,7 @@ keeping the seat's social category and gender:
    number. The child appears in that school's login like any other allotted student.
 
 "Nearest" uses a list of neighbouring districts in each division (in the code, `Divisions.Neighbours`),
-drawn from the map as a default for KREIS to check:
+drawn from the map and confirmed by KREIS (24-12-2026):
 
 | Division | District: nearest districts first |
 |---|---|
@@ -159,16 +159,16 @@ decision).
   then head office's division round for special children.
 - **SC internal groups:** an empty SC-A seat passes to SC-B and SC-C first, then ST.
 - **GM seats (22-12-2026):** open to every child by marks, not only GM-category children.
-- **Nearest districts for Belagavi (24-12-2026):** the default order is kept: Bagalkote, Vijayapura,
-  Dharwad, Uttara Kannada, then Gadag and Haveri.
+- **Equal marks (24-12-2026):** the older child first, then the lower application number.
+- **Nearest districts (24-12-2026):** the map-based order in the table above is confirmed for every
+  district of all four divisions (for Belagavi: Bagalkote, Vijayapura, Dharwad, Uttara Kannada, then
+  Gadag and Haveri).
+- **Seat matrix as given (24-12-2026):** the website allots seats exactly as the KREIS seat matrix lists
+  them. A school's seats are not reshaped to match its type, for example an SC school whose seats
+  follow another type's pattern.
 
 ## Open questions (current behaviour until KREIS decides)
-
-0. **Equal marks:** who comes first. Now: the older child, then the lower application number.
 
 1. **Local seats with no local child:** can an empty local (75%) seat go to a child from another
    taluk of the same district, and from which round? Now: local seats stay for children of the
    school's taluk.
-2. **Neighbouring districts** used by the division round (table above): a default from the map.
-   KREIS to check, especially where two districts are equally near. Belagavi's order is settled
-   (24-12-2026); the other districts' orders are still the default.

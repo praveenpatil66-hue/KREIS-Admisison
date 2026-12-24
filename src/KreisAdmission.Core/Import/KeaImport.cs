@@ -37,9 +37,9 @@ public static class KeaImport
 
     /// <summary>
     /// How children with equal marks in a district are ordered when KEA sends marks without ranks.
-    /// PROVISIONAL (KREIS to decide): the older child first, then the lower application number.
+    /// Decided by KREIS (24-12-2026): the older child first, then the lower application number.
     /// </summary>
-    public const string TieBreak = "older child first, then lower application number (provisional)";
+    public const string TieBreak = "older child first, then lower application number";
 
     public static KeaFile Read(Stream stream, string fileName)
     {
