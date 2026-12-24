@@ -164,7 +164,9 @@ public sealed class AllotmentRunner(AdmissionDb db, TimeProvider clock)
         var students = new List<EngineStudent>();
         var holdingSchool = new Dictionary<int, int>();
         // Extra seats (staff children) are outside the merit rounds.
-        var inPlay = new HashSet<int>(seatRows.Where(s => !s.IsExtra && !heldSeats.Contains(s.Id) && inRound(s.SchoolCode)).Select(s => s.Id));
+        // The division round fills special seats only (GO 27-04-2026): a regular seat is never offered there.
+        var inPlay = new HashSet<int>(seatRows.Where(s => !s.IsExtra && !heldSeats.Contains(s.Id) && inRound(s.SchoolCode)
+            && (division is null || s.Group != SeatCode.Regular)).Select(s => s.Id));
         foreach (var p in people.Values)
         {
             if (req.Kind != RoundKind.State && !InArea(p.District)) continue;

@@ -340,6 +340,23 @@ public class GoRulesTests
     }
 
     [Fact]
+    public async Task Division_round_gives_only_special_seats_even_to_a_child_with_a_kea_rank()
+    {
+        // Found in the Belagavi demo: an unplaced special claimant with a KEA rank was given an empty regular seat in
+        // the nearest district. The division round is for special seats only.
+        using var t = new TestDb();
+        var file = SeatMatrixImport.Parse(
+            TestDb.SeatSheet([(1, "STF_REG_L", 202, "GIRLS"), (1, "SCBF_REG_L", 303, "GIRLS"), (1, "SCBFCN", 404, "GIRLS")]),
+            TestDb.AbstractSheet([(202, "MYSURU", "HUNSUR", 1), (303, "MANDYA", "MADDUR", 1), (404, "HASSAN", "ARKALGUD", 1)]),
+            TestDb.Year);
+        await SeatMatrixImport.SaveAsync(t.Db, file, TestDb.Year, "ho");
+        await ImportKeaAsync(t, new K("K1", 1, "ANUSHA", "F", "SC-B", "MYSURU", "HUNSUR", "C1", 202));
+        await Runner(t).HandOverAsync(TestDb.Year, TestDb.HeadOffice);
+        var p = await Runner(t).PreviewAsync(new RunRequest(TestDb.Year, RoundKind.Division, "Mysuru"), TestDb.HeadOffice);
+        Assert.Equal(("ANUSHA", 404, "SCBFCN"), (p.Allotted.Single().Name, p.Allotted.Single().School, p.Allotted.Single().SeatCode));
+    }
+
+    [Fact]
     public async Task District_round_gives_a_special_seat_to_another_group_when_its_own_group_has_no_child()
     {
         using var t = new TestDb();
