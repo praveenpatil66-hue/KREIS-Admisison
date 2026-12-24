@@ -21,7 +21,14 @@ On a computer with the .NET 8 SDK, from the repository folder:
 ./deploy/publish.ps1          # writes the site to .\publish
 ```
 
-Copy the `publish` folder to the server, for example to `D:\Sites\KreisAdmission`.
+On a Mac (with the .NET 8 SDK for macOS), from the repository folder in Terminal:
+
+```bash
+./deploy/publish-mac.sh       # runs the tests, writes the site to ./publish and packs it as kreis-site.zip
+```
+
+Both give the same package. Copy the `publish` folder (or unzip `kreis-site.zip`) on the server,
+for example to `D:\Sites\KreisAdmission`.
 
 ## 3. Create the database
 
@@ -117,6 +124,10 @@ the KEA list and seat matrix a few MB). Raise `maxAllowedContentLength` only if 
   Typical scans are about 300 KB, so plan for ~60 GB a year, and up to ~400 GB a year at the limits.
 - To update: stop the app pool, copy the new `publish` folder over the old one (keep
   `App_Data` and `appsettings.Production.json`), start the app pool.
+- From a Mac: run `./deploy/publish-mac.sh`, copy `kreis-site.zip` to the server (for example
+  through a folder shared in the Remote Desktop app), back up, stop the app pool, unzip it over
+  the site folder and replace the files, then start the app pool. The zip holds neither
+  `App_Data` nor `appsettings.Production.json`, so those stay as they are.
 
 ## 8. Before the first admission season
 

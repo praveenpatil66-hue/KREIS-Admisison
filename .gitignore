@@ -20,3 +20,4 @@ App_Data/
 
 # Blank download formats (made-up example rows only) are allowed.
 !src/KreisAdmission.Web/wwwroot/formats/*.xlsx
+kreis-site.zip
