@@ -159,6 +159,8 @@ decision).
   then head office's division round for special children.
 - **SC internal groups:** an empty SC-A seat passes to SC-B and SC-C first, then ST.
 - **GM seats (22-12-2026):** open to every child by marks, not only GM-category children.
+- **Nearest districts for Belagavi (24-12-2026):** the default order is kept: Bagalkote, Vijayapura,
+  Dharwad, Uttara Kannada, then Gadag and Haveri.
 
 ## Open questions (current behaviour until KREIS decides)
 
@@ -168,4 +170,5 @@ decision).
    taluk of the same district, and from which round? Now: local seats stay for children of the
    school's taluk.
 2. **Neighbouring districts** used by the division round (table above): a default from the map.
-   KREIS to check, especially where two districts are equally near.
+   KREIS to check, especially where two districts are equally near. Belagavi's order is settled
+   (24-12-2026); the other districts' orders are still the default.
