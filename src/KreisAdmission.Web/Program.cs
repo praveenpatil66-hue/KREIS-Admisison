@@ -104,6 +104,7 @@ Directory.CreateDirectory(uploads);
 builder.Services.AddSingleton(new FileStoreOptions { Folder = uploads });
 builder.Services.AddScoped<StudentFiles>();
 builder.Services.AddScoped<Reports>();
+builder.Services.AddScoped<AllotmentBySchool>();
 builder.Services.AddScoped<AdmissionProgress>();
 builder.Services.AddScoped<ParentMessages>();
 // Sends SMS to parents from the queue. "Sms:Worker" = false turns the sender off (for example on a second server).

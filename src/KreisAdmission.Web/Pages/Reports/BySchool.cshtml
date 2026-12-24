@@ -1,0 +1,68 @@
+@page
+@model BySchoolModel
+@{ ViewData["Title"] = T["Allotment by school"]; }
+@if (Model.Detail is { } d)
+{
+    <div class="mb-3">
+        <div class="text-muted small"><a href="@Url.Page("/Reports/BySchool", new { district = d.School.District })">@T["Allotment by school"]</a> · @Model.Year</div>
+        <h1 class="h3 mb-0">@d.School.Code @d.School.Name</h1>
+        <div class="text-muted">@d.School.District · @d.School.Taluk · @d.School.SchoolCategory · @T.SchoolType(d.School.Type)</div>
+    </div>
+    <partial name="_SchoolAllotment" model="d" />
+}
+else
+{
+<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+    <div>
+        <div class="text-muted small">@T["Class 6 admissions"] · @Model.Year</div>
+        <h1 class="h3 mb-0">@T["Allotment by school"]</h1>
+    </div>
+    <div class="ms-auto"><a class="btn btn-sm btn-outline-success" href="@Url.Page("/Reports/BySchool", "Excel", new { division = Model.Division, district = Model.District })">@T["Download Excel"]</a></div>
+</div>
+<p class="text-muted">@T["How many children each round placed in each school, the seats held and empty now, and the lowest marks on a regular seat. Open a school to see each seat and each child."]</p>
+<form method="get" class="d-flex flex-wrap gap-2 mb-3">
+    <select class="form-select w-auto" name="division">
+        <option value="">@T["All divisions"]</option>
+        @foreach (var x in Model.Divisions) { <option value="@x" selected="@(x == Model.Division)">@x</option> }
+    </select>
+    <select class="form-select w-auto" name="district">
+        <option value="">@T["All districts"]</option>
+        @foreach (var x in Model.Districts) { <option value="@x" selected="@(x == Model.District)">@x</option> }
+    </select>
+    <button class="btn btn-primary">@T["Show"]</button>
+</form>
+<div class="table-responsive">
+<table class="table table-sm align-middle data-table">
+    <thead><tr><th>@T["School"]</th><th>@T["Taluk"]</th><th>@T["School type"]</th><th class="text-end">@T["Seats"]</th>
+        @foreach (var r in Model.Rounds) { <th class="text-end">@r.Name</th> }
+        <th class="text-end">@T["Held"]</th><th class="text-end">@T["Admitted"]</th><th class="text-end">@T["Empty regular"]</th><th class="text-end">@T["Empty special"]</th><th class="text-end">@T["Lowest marks on a regular seat"]</th></tr></thead>
+    <tbody>
+    @foreach (var l in Model.Lines)
+    {
+        <tr>
+            <td><a href="@Url.Page("/Reports/BySchool", new { school = l.Code })">@l.Code @l.Name</a><div class="small text-muted">@l.District</div></td>
+            <td>@l.Taluk</td>
+            <td>@l.SchoolCategory · @T.SchoolType(l.Type)</td>
+            <td class="text-end">@l.Seats</td>
+            @foreach (var r in Model.Rounds) { <td class="text-end">@(l.ByRound.GetValueOrDefault(r.Id) is var n && n > 0 ? n.ToString() : "")</td> }
+            <td class="text-end">@l.Held</td>
+            <td class="text-end">@l.Admitted</td>
+            <td class="text-end @(l.EmptyRegular > 0 ? "cell-empty" : "")">@(l.EmptyRegular > 0 ? l.EmptyRegular.ToString() : "")</td>
+            <td class="text-end @(l.EmptySpecial > 0 ? "cell-empty" : "")">@(l.EmptySpecial > 0 ? l.EmptySpecial.ToString() : "")</td>
+            <td class="text-end">@l.LowestRegularMarks?.ToString("0.##")</td>
+        </tr>
+    }
+    @if (Model.Lines.Count == 0) { <tr><td colspan="@(9 + Model.Rounds.Count)" class="text-muted">@T["No schools in this area."]</td></tr> }
+    else
+    {
+        <tr class="fw-bold">
+            <td>@T.F("{0} schools", Model.Lines.Count)</td><td></td><td></td><td class="text-end">@Model.Lines.Sum(l => l.Seats)</td>
+            @foreach (var r in Model.Rounds) { <td class="text-end">@Model.Lines.Sum(l => l.ByRound.GetValueOrDefault(r.Id))</td> }
+            <td class="text-end">@Model.Lines.Sum(l => l.Held)</td><td class="text-end">@Model.Lines.Sum(l => l.Admitted)</td>
+            <td class="text-end">@Model.Lines.Sum(l => l.EmptyRegular)</td><td class="text-end">@Model.Lines.Sum(l => l.EmptySpecial)</td><td></td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>
+}

@@ -108,6 +108,14 @@ public sealed class Text
     public string Gender(char g) => g == 'F' ? this["Girl"] : this["Boy"];
     public string Locality(char l) => l == 'L' ? this["Local"] : this["Non-local"];
 
+    /// <summary>Who a school is for: BOYS, GIRLS or CO-EDU in the seat matrix.</summary>
+    public string SchoolType(string? type) => (type ?? "").ToUpperInvariant() switch
+    {
+        "BOYS" => this["Boys"],
+        "GIRLS" => this["Girls"],
+        _ => this["Co-ed"],
+    };
+
     /// <summary>Boys' or girls' seat.</summary>
     public string SeatGender(char g) => g == 'F' ? this["Girls"] : this["Boys"];
 

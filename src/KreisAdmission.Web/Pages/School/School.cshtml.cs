@@ -440,3 +440,16 @@ public class ReportsModel(AdmissionDb db, CurrentUser me, YearSetting years, Tim
         return Page();
     }
 }
+
+/// <summary>The principal's view of how their school was allotted: seats by kind, and every child placed here, round by round.</summary>
+public class AllotmentModel(AdmissionDb db, CurrentUser me, YearSetting years, AllotmentBySchool report) : SchoolPage(db, me, years)
+{
+    public SchoolAllotmentDetail Detail { get; private set; } = null!;
+
+    public async Task<IActionResult> OnGetAsync()
+    {
+        if (!await LoadSchoolAsync()) return Scope.IsHeadOffice ? RedirectToPage("/Admin/Students") : NotFound();
+        Detail = (await report.DetailAsync(Year, Scope, School.Code))!;
+        return Page();
+    }
+}

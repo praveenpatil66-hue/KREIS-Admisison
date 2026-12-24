@@ -1,0 +1,6 @@
+@page
+@model AllotmentModel
+@{ ViewData["Title"] = T["How my seats were allotted"]; }
+<partial name="_SchoolHeader" model="Model" />
+<p class="text-muted">@T["Each kind of seat in your school, how many are held and empty, and every child the website allotted here, round by round."]</p>
+<partial name="_SchoolAllotment" model="Model.Detail" />

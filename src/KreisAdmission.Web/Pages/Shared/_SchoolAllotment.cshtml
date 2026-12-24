@@ -1,0 +1,43 @@
+@model SchoolAllotmentDetail
+@{ var d = Model; }
+<h2 class="h5 mt-3">@T["Seats"]</h2>
+<p class="text-muted small">@T.F("{0} seats: {1} held, {2} empty.", d.Seats.Sum(s => s.Seats), d.Seats.Sum(s => s.Held), d.Seats.Sum(s => s.Empty))</p>
+<table class="table table-sm align-middle data-table stack-table">
+    <thead><tr><th>@T["Seat"]</th><th>@T["Seat type"]</th><th>@T["Category"]</th><th>@T["Gender"]</th><th>@T["Local"]</th><th class="text-end">@T["Seats"]</th><th class="text-end">@T["Held"]</th><th class="text-end">@T["Empty"]</th></tr></thead>
+    <tbody>
+    @foreach (var s in d.Seats)
+    {
+        <tr class="@(s.Empty > 0 ? "row-empty" : "")">
+            <td data-label="@T["Seat"]"><code>@s.Code</code>@if (s.Retagged > 0) {<div class="small text-muted">@T.F("{0} re-tagged into this kind", s.Retagged)</div>}</td>
+            <td data-label="@T["Seat type"]">@T.Group(s.Code.Group)</td>
+            <td data-label="@T["Category"]">@s.Code.ReportCategory</td>
+            <td data-label="@T["Gender"]">@T.SeatGender(s.Code.Gender)</td>
+            <td data-label="@T["Local"]">@T.Locality(s.Code.Locality)</td>
+            <td data-label="@T["Seats"]" class="text-end">@s.Seats</td>
+            <td data-label="@T["Held"]" class="text-end">@s.Held</td>
+            <td data-label="@T["Empty"]" class="text-end">@(s.Empty > 0 ? s.Empty.ToString() : "")</td>
+        </tr>
+    }
+    </tbody>
+</table>
+<h2 class="h5 mt-4">@T.F("Children allotted ({0})", d.Children.Count)</h2>
+<p class="text-muted small">@T["In round order, then regular seats by KEA rank, then special seats."]</p>
+<table class="table table-sm align-middle data-table stack-table">
+    <thead><tr><th>@T["Round"]</th><th>@T["Student"]</th><th class="text-end">@T["Marks"]</th><th class="text-end">@T["KEA rank"]</th><th>@T["Category"]</th><th>@T["Seat"]</th><th>@T["Option"]</th><th>@T["Status"]</th></tr></thead>
+    <tbody>
+    @foreach (var c in d.Children)
+    {
+        <tr>
+            <td data-label="@T["Round"]">@c.RoundName</td>
+            <td data-label="@T["Student"]">@c.Name<div class="small text-muted">@(c.ApplicationNo ?? c.AllotmentNo)</div></td>
+            <td data-label="@T["Marks"]" class="text-end">@c.Marks?.ToString("0.##")</td>
+            <td data-label="@T["KEA rank"]" class="text-end">@c.Rank</td>
+            <td data-label="@T["Category"]">@c.Category@if (!string.IsNullOrEmpty(c.Claims)) {<div class="small text-muted">@T["Special"]: @c.Claims</div>}</td>
+            <td data-label="@T["Seat"]"><code>@c.Seat</code><div class="small text-muted">@T.Group(c.Seat.Group)@(c.Seat.Category == SeatCode.GeneralMerit ? " · GM" : "")</div></td>
+            <td data-label="@T["Option"]">@if (c.OptionNo is > 0) { @T.F("{0} of {1}", c.OptionNo, c.OptionCount) } else { <span class="small">@T["Placed by head office, outside the child's list"]</span> }</td>
+            <td data-label="@T["Status"]"><span class="status status-@c.Status.ToString().ToLowerInvariant()">@T.Status(c.Status)</span></td>
+        </tr>
+    }
+    @if (d.Children.Count == 0) { <tr><td colspan="8" class="text-muted">@T["No child has been allotted to this school yet."]</td></tr> }
+    </tbody>
+</table>

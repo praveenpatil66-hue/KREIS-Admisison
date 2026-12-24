@@ -218,4 +218,29 @@ public class AllotmentRunnerTests
         await t.AdmitAsync(a.Id, t.GoodAdmission() with { WantsUpgrade = true }, TestDb.HeadOffice);
         Assert.False((await t.Db.Allotments.FindAsync(a.Id))!.WantsUpgrade);
     }
+
+    [Fact]
+    public async Task Allotment_by_school_counts_each_round_and_keeps_to_the_users_area()
+    {
+        using var t = new TestDb();
+        await t.SeedAsync();
+        await ImportKeaAsync(t, new K("A1", 1, "ANU", "F", "C1", "MYSURU", "TALUK", null, 202), new K("A2", 2, "BINDU", "F", "C1", "MYSURU", "TALUK", null, 202),
+            new K("B1", 1, "ARJUN", "M", "2A", "BAGALKOTE", "TALUK", null, 101));
+        var round = await ConfirmAsync(t, State, TestDb.HeadOffice);
+        var report = new AllotmentBySchool(t.Db);
+
+        var (rounds, lines) = await report.SummaryAsync(TestDb.Year, TestDb.HeadOffice);
+        Assert.Equal([round.Id], rounds.Select(r => r.Id));
+        var mysuru = lines.Single(l => l.Code == 202);
+        Assert.Equal((4, 2, 2, 0, 2, (decimal?)80.5m), (mysuru.Seats, mysuru.ByRound[round.Id], mysuru.Held, mysuru.EmptyRegular, mysuru.EmptySpecial, mysuru.LowestRegularMarks));
+        Assert.Equal([202], (await report.SummaryAsync(TestDb.Year, TestDb.District("MYSURU"))).Lines.Select(l => l.Code));
+
+        Assert.Null(await report.DetailAsync(TestDb.Year, TestDb.School(101), 202)); // another school's page is not shown
+        var detail = (await report.DetailAsync(TestDb.Year, TestDb.School(202), 202))!;
+        Assert.Equal(["ANU", "BINDU"], detail.Children.Select(c => c.Name));
+        Assert.Equal(("A1", 1, 1), (detail.Children[0].ApplicationNo, detail.Children[0].Rank, detail.Children[0].OptionNo));
+        var c1 = detail.Seats.Single(x => x.Code.ToString() == "C1F_REG_L");
+        Assert.Equal((2, 2, 0), (c1.Seats, c1.Held, c1.Empty));
+        Assert.Equal(2, detail.Seats.Where(x => x.Code.Group != SeatCode.Regular).Sum(x => x.Empty));
+    }
 }
